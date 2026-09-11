@@ -21,7 +21,7 @@ function buildMenu(items) {
   items.forEach(item => {
     const li = document.createElement('li');
     const a = document.createElement('a');
-    a.href = item.link;
+    a.href = pathToRoot + item.link;
     a.textContent = item.title;
     li.appendChild(a);
 

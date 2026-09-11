@@ -1,7 +1,8 @@
 <xsl:stylesheet
     version="3.0"
     xmlns:xsl="http://www.w3.org/1999/XSL/Transform"
-    xmlns:h="http://www.w3.org/1999/xhtml">   <!-- Default XHTML -->
+    xmlns:h="http://www.w3.org/1999/xhtml"
+    xmlns:func="urn:my-functions">   <!-- Default XHTML -->
   <xsl:include href="../util/util.xsl"/>
 
   <!-- Root page -->
@@ -35,23 +36,16 @@
 
       <xsl:copy-of select="@*"/>
       <xsl:apply-templates select="node()"/>
-
-      <!-- blank line   -->
       <xsl:text>
 </xsl:text>
+      <script>const pathToRoot = '<xsl:value-of select="func:pathToRoot($scriptPrefix,'')"/>';</script><xsl:text>
+</xsl:text>
       <!-- Script einfügen -->
-      <script src="{concat($scriptPrefix,
-                         if ($scriptPrefix != '') then '/' else '',
-                         'index.js')}"/>
-      <xsl:text>
-</xsl:text><script src="{concat($scriptPrefix,
-                         if ($scriptPrefix != '') then '/' else '',
-                         'header.js')}"/><xsl:text>
-</xsl:text><link rel="stylesheet" href="{concat($scriptPrefix,
-                         if ($scriptPrefix != '') then '/' else '',
-                         'sitemenu.css')}"/>                               
-      <!-- blank line   -->
-      <xsl:text>
+      <script src="{func:pathToRoot($scriptPrefix,'index.js')}"/><xsl:text>
+</xsl:text>
+      <script src="{func:pathToRoot($scriptPrefix,'header.js')}"/><xsl:text>
+</xsl:text>
+      <link rel="stylesheet" href="{func:pathToRoot($scriptPrefix,'sitemenu.css')}"/><xsl:text>
 </xsl:text>
     </head>
   </xsl:template>
