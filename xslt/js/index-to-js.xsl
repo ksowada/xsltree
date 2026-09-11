@@ -5,7 +5,9 @@
     <xsl:output method="text" encoding="UTF-8"/>
 
     <xsl:template match="/pages">
-const menuData = [ <xsl:apply-templates select="*"/> ];
+const menuData = [
+<xsl:apply-templates select="page[1]/page"/><!-- main page will not be rendered in menu, so you have multiple cols build with subpages -->
+];
     </xsl:template>
 
     <xsl:template match="page">
@@ -13,11 +15,10 @@ const menuData = [ <xsl:apply-templates select="*"/> ];
     "title": "<xsl:value-of select="@title"/>",
     "link": "<xsl:value-of select="@link"/>"<xsl:if test="page">,
     "children": [
-        <xsl:for-each select="page">
-            <xsl:apply-templates select="."/><xsl:if test="position() != last()">,</xsl:if>
-        </xsl:for-each>
+        <xsl:apply-templates select="page"/>
     ]</xsl:if>
-},
+}
+<xsl:if test="following-sibling::page">,</xsl:if>
     </xsl:template>
 
 </xsl:stylesheet>

@@ -9,11 +9,15 @@
 
   <!-- Root page -->
   <xsl:template match="/pages">
-    <xsl:apply-templates select="*"/>
+    <xsl:variable name="all" select="all"/>
+    <xsl:apply-templates select="*">
+        <xsl:with-param name="all" select="$all"/>
+      </xsl:apply-templates>
   </xsl:template>
  
   <!-- Jede page erzeugt ein neues XHTML-Dokument -->
   <xsl:template match="page">
+    <xsl:param name="all"/>
     <xsl:variable name="src" select="@link"/>
 
     <!-- Pfadtiefe berechnen -->
@@ -25,17 +29,20 @@
     <xsl:result-document href="{$src}">
       <xsl:apply-templates select="$doc">
         <xsl:with-param name="scriptPrefix" select="$scriptPrefix"/>
+        <xsl:with-param name="all" select="$all"/>
       </xsl:apply-templates>
     </xsl:result-document>
     <!-- Auch verschachtelte pages weiter verarbeiten -->
-    <xsl:apply-templates select="page"/>
+    <xsl:apply-templates select="page">
+        <xsl:with-param name="all" select="$all"/>
+      </xsl:apply-templates>
   </xsl:template>
 
   <!-- HEAD erweitern – ohne Prefix -->
   <xsl:template match="h:head">
     <xsl:param name="scriptPrefix"/>
+    <xsl:param name="all"/>
     <head>
-
       <xsl:copy-of select="@*"/>
       <xsl:apply-templates select="node()"/>
       <xsl:text>
@@ -53,9 +60,14 @@
   </xsl:template>
 
 <xsl:template match="h:body">
+  <xsl:param name="scriptPrefix"/>
+  <xsl:param name="all"/>
   <body>
     <!-- Header einfügen -->
-    <xsl:call-template name="menu-header"/>
+    <xsl:call-template name="menu-header">
+        <xsl:with-param name="scriptPrefix" select="$scriptPrefix"/>
+        <xsl:with-param name="all" select="$all"/>
+    </xsl:call-template>
 
     <!-- Originaler Body-Inhalt -->
     <xsl:apply-templates select="@* | node()"/>
@@ -63,9 +75,15 @@
 </xsl:template>
 
 <xsl:template name="menu-header">
+  <xsl:param name="scriptPrefix"/>
+  <xsl:param name="all"/>
   <header class="site-header">
-    <div class="logo">MeinLogo</div>
-    
+    <a href="{func:pathToRoot($scriptPrefix,'index.html')}">
+      <div class="logo">
+        <xsl:if test="$all/logo"><img src="{func:pathToRoot($scriptPrefix,$all/logo)}" alt="logo" class="logo" /></xsl:if>
+        <xsl:if test="$all/name"><span class="logo"><xsl:value-of select="$all/name"/></span></xsl:if>
+      </div>
+    </a>
     <button class="menu-toggle" id="menuToggle" aria-label="Menü öffnen" aria-expanded="false">
       <span class="hamburger"></span>
     </button>
@@ -76,9 +94,11 @@
 
 <xsl:template match="*">
   <xsl:param name="scriptPrefix"/>
+  <xsl:param name="all"/>
   <xsl:element name="{local-name()}">
     <xsl:apply-templates select="@* | node()">
       <xsl:with-param name="scriptPrefix" select="$scriptPrefix"/>
+      <xsl:with-param name="all" select="$all"/>
     </xsl:apply-templates>
   </xsl:element>
 </xsl:template>
@@ -86,9 +106,11 @@
   <!-- Standard-Kopie -->
 <xsl:template match="node()|@*" priority="-1">
   <xsl:param name="scriptPrefix"/>
+  <xsl:param name="all"/>
   <xsl:copy>
     <xsl:apply-templates select="node()|@*">
       <xsl:with-param name="scriptPrefix" select="$scriptPrefix"/>
+      <xsl:with-param name="all" select="$all"/>
     </xsl:apply-templates>
   </xsl:copy>
 </xsl:template>

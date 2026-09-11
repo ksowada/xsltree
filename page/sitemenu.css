@@ -21,12 +21,22 @@ body {
   z-index: 100;
 }
 
-.logo {
+div.logo {
   font-size: 1.25rem;
   font-weight: 700;
   color: #0d6efd;
+  display: flex;
+  align-items: stretch;  
 }
 
+div.logo > img.logo {
+    height: 32px;         /* Bild füllt die Höhe */
+    width: auto;          /* proportional skalieren */
+    object-fit: contain;  /* nicht beschneiden */
+}
+div.logo > span.logo {
+		margin-left: 1rem;
+}
 /* Base Navigation */
 .nav-menu ul {
   list-style: none;
