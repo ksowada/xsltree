@@ -50,21 +50,6 @@ function buildMenu(items) {
 // 3. Menü initialisieren, sobald das DOM geladen ist
 document.addEventListener('DOMContentLoaded', () => {
 
-  // header insert automatically
-  const header = document.createElement("header");
-  header.className = "site-header";
-
-  header.innerHTML = `
-      <div class="logo">MeinLogo</div>
-
-      <button class="menu-toggle" id="menuToggle" aria-label="Menü öffnen" aria-expanded="false">
-          <span class="hamburger"></span>
-      </button>
-
-      <nav class="nav-menu" id="navMenu"></nav>
-  `;
-  document.body.prepend(header);
-
   const navMenu = document.getElementById('navMenu');
   const toggleBtn = document.getElementById('menuToggle');
 
