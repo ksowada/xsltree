@@ -67,6 +67,10 @@ public class Cms {
         
         System.out.println("jarDirectory:"+jarDirectory);
         
+        // declare XSLT files
+        File xslInputFile = null;
+        File xslOutputFile = null;
+        File xsltFile = null;
            
         // remove old outputDir
         try {
@@ -74,17 +78,53 @@ public class Cms {
             FileUtil.deleteDirectory(outputDir.toPath());
         } catch (IOException ex) {
             System.getLogger(Cms.class.getName()).log(System.Logger.Level.ERROR, (String) null, ex);
+            System.exit(0);
         }
 
         // copy source to outputDir
         try {
-            System.out.println("copyDirectory:"+outputDir.toString());
+            System.out.println("copyDirectory:"+sourceDir.toString());
             FileUtil.copyDirectory(sourceDir.toPath(),outputDir.toPath());
         } catch (IOException ex) {
             System.getLogger(Cms.class.getName()).log(System.Logger.Level.ERROR, (String) null, ex);
+            System.exit(0);
         }
 
+        // index-to-js.xsl
+        xslInputFile = inputFile;
+        xslOutputFile = new File(outputDir, "index.js");
+        xsltFile = new File(webtoolDir,"xslt/js/index-to-js.xsl");
+        System.out.println(xslInputFile.getName()+" => "+xsltFile.getName()+" => "+xslOutputFile.getName());
+        try {
+            XsltRunner.transform(xslInputFile, xsltFile, xslOutputFile);
+        } catch (Exception ex) {
+            System.getLogger(Cms.class.getName()).log(System.Logger.Level.ERROR, (String) null, ex);
+            System.exit(0);
+        }
+        
+        // copy page/ to outputDir
+        File copySource = new File(webtoolDir,"page");
+        System.out.println("copyDirectory: page/ to outputDir"+copySource.toString());
+        try {
+            FileUtil.copyDirectory(copySource.toPath(),outputDir.toPath());
+        } catch (IOException ex) {
+            System.getLogger(Cms.class.getName()).log(System.Logger.Level.ERROR, (String) null, ex);
+            System.exit(0);
+        }
 
+        // index-pages-add-js.xsl
+        xslInputFile = inputFile;
+        xslOutputFile = new File(outputDir, "temp.xml");
+        xsltFile = new File(webtoolDir,"xslt/html/index-pages-add-js.xsl");
+        System.out.println(xslInputFile.getName()+" => "+xsltFile.getName()+" => "+xslOutputFile.getName());
+        try {
+            XsltRunner.transform(xslInputFile, xsltFile, xslOutputFile);
+        } catch (Exception ex) {
+            System.getLogger(Cms.class.getName()).log(System.Logger.Level.ERROR, (String) null, ex);
+            System.exit(0);
+        }        
+        
+        
 //            // DITA-OT execute
 //            System.out.println("DITA-OT execute");
 //            boolean ditaSuccess = runDitaOT(inputDita, outputDir, "xhtml");

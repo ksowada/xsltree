@@ -1,0 +1,158 @@
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  background-color: #f8f9fa;
+  color: #212529;
+}
+
+.site-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background-color: #ffffff;
+  padding: 1rem 2rem;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+  position: relative;
+  z-index: 100;
+}
+
+.logo {
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: #0d6efd;
+}
+
+/* Base Navigation */
+.nav-menu ul {
+  list-style: none;
+  display: flex;
+  gap: 0.5rem;
+}
+
+.nav-menu li {
+  position: relative;
+}
+
+.nav-menu a {
+  color: #495057;
+  text-decoration: none;
+  padding: 0.6rem 1rem;
+  display: block;
+  font-weight: 500;
+  border-radius: 6px;
+  transition: all 0.25s ease;
+}
+
+.nav-menu a:hover {
+  color: #0d6efd;
+  background-color: #f1f3f5;
+}
+
+/* Desktop Submenu Animation */
+@media (min-width: 769px) {
+  .nav-menu ul ul {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    background-color: #ffffff;
+    min-width: 200px;
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.08);
+    border: 1px solid #e9ecef;
+    border-radius: 8px;
+    flex-direction: column;
+    gap: 0;
+    padding: 0.5rem 0;
+    
+    /* Animation: Fade-in & Slide-down */
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(10px);
+    transition: opacity 0.25s ease, transform 0.25s ease, visibility 0.25s;
+  }
+
+  .nav-menu ul ul a {
+    border-radius: 0;
+    padding: 0.6rem 1.2rem;
+  }
+
+  .nav-menu li:hover > ul {
+    opacity: 1;
+    visibility: visible;
+    transform: translateY(0);
+  }
+}
+
+/* Mobile Hamburger Toggle Button */
+.menu-toggle {
+  display: none;
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 0.5rem;
+  z-index: 101;
+}
+
+.hamburger, .hamburger::before, .hamburger::after {
+  content: '';
+  display: block;
+  width: 24px;
+  height: 2px;
+  background: #212529;
+  transition: transform 0.3s ease, background-color 0.3s ease;
+}
+
+.hamburger { position: relative; }
+.hamburger::before { position: absolute; top: -7px; }
+.hamburger::after { position: absolute; top: 7px; }
+
+/* Mobile Menu Animation */
+@media (max-width: 768px) {
+  .menu-toggle { display: block; }
+
+  .nav-menu {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    width: 100%;
+    background-color: #ffffff;
+    box-shadow: 0 10px 15px rgba(0,0,0,0.05);
+    border-bottom: 1px solid #e9ecef;
+    
+    /* Collapsed Animation State */
+    max-height: 0;
+    overflow: hidden;
+    transition: max-height 0.4s cubic-bezier(0, 1, 0, 1);
+  }
+
+  .nav-menu.active {
+    /* Expand Animation */
+    max-height: 1000px;
+    transition: max-height 0.4s cubic-bezier(0.9, 0, 0.8, 0.2);
+  }
+
+  .nav-menu ul {
+    flex-direction: column;
+    gap: 0;
+    padding: 1rem;
+  }
+
+  /* Submenu Accordion Animation */
+  .nav-menu ul ul {
+    max-height: 0;
+    overflow: hidden;
+    background-color: #f8f9fa;
+    border-radius: 6px;
+    transition: max-height 0.3s ease, padding 0.3s ease;
+    padding: 0 1rem;
+  }
+
+  .nav-menu li.open > ul {
+    max-height: 300px;
+    padding: 0.5rem 1rem;
+  }
+}
