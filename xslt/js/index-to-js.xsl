@@ -4,8 +4,8 @@
 
     <xsl:output method="text" encoding="UTF-8"/>
 
-    <xsl:template match="/">
-const menuData = [ <xsl:apply-templates select="page"/> ];
+    <xsl:template match="/pages">
+const menuData = [ <xsl:apply-templates select="*"/> ];
 
     </xsl:template>
 

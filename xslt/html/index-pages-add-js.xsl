@@ -2,7 +2,11 @@
     version="3.0"
     xmlns:xsl="http://www.w3.org/1999/XSL/Transform"
     xmlns:h="http://www.w3.org/1999/xhtml">   <!-- Default XHTML -->
-
+  
+  <!-- Root page -->
+  <xsl:template match="/pages">
+    <xsl:apply-templates select="*"/>
+  </xsl:template>
  
   <!-- Jede page erzeugt ein neues XHTML-Dokument -->
   <xsl:template match="page">
