@@ -2,7 +2,8 @@
     version="3.0"
     xmlns:xsl="http://www.w3.org/1999/XSL/Transform"
     xmlns:h="http://www.w3.org/1999/xhtml">   <!-- Default XHTML -->
-  
+  <xsl:include href="../util/util.xsl"/>
+
   <!-- Root page -->
   <xsl:template match="/pages">
     <xsl:apply-templates select="*"/>
@@ -17,7 +18,7 @@
     <xsl:variable name="scriptPrefix" select="string-join(for $i in 1 to $depth return '..', '/')"/>
 
     <xsl:variable name="doc" select="document($src)"/>
-    <xsl:message>transform: <xsl:value-of select="$src"/> scriptPrefix: <xsl:value-of select="$scriptPrefix"/></xsl:message>
+    <xsl:message>transform: <xsl:value-of select="$src"/></xsl:message>
     <xsl:result-document href="{$src}">
       <xsl:apply-templates select="$doc">
         <xsl:with-param name="scriptPrefix" select="$scriptPrefix"/>
@@ -42,10 +43,11 @@
       <script src="{concat($scriptPrefix,
                          if ($scriptPrefix != '') then '/' else '',
                          'index.js')}"/>
-      <script src="{concat($scriptPrefix,
+      <xsl:text>
+</xsl:text><script src="{concat($scriptPrefix,
                          if ($scriptPrefix != '') then '/' else '',
-                         'header.js')}"/>    
-      <link rel="stylesheet" href="{concat($scriptPrefix,
+                         'header.js')}"/><xsl:text>
+</xsl:text><link rel="stylesheet" href="{concat($scriptPrefix,
                          if ($scriptPrefix != '') then '/' else '',
                          'sitemenu.css')}"/>                               
       <!-- blank line   -->

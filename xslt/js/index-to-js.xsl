@@ -6,7 +6,6 @@
 
     <xsl:template match="/pages">
 const menuData = [ <xsl:apply-templates select="*"/> ];
-
     </xsl:template>
 
     <xsl:template match="page">
@@ -18,7 +17,7 @@ const menuData = [ <xsl:apply-templates select="*"/> ];
             <xsl:apply-templates select="."/><xsl:if test="position() != last()">,</xsl:if>
         </xsl:for-each>
     ]</xsl:if>
-}
+},
     </xsl:template>
 
 </xsl:stylesheet>
