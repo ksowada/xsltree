@@ -56,6 +56,8 @@
 </xsl:text>
       <link rel="stylesheet" href="{func:pathToRoot($scriptPrefix,'sitemenu.css')}"/><xsl:text>
 </xsl:text>
+      <link rel="stylesheet" href="{func:pathToRoot($scriptPrefix,'style.css')}"/><xsl:text>
+</xsl:text>
     </head>
   </xsl:template>
 
@@ -63,14 +65,22 @@
   <xsl:param name="scriptPrefix"/>
   <xsl:param name="all"/>
   <body>
-    <!-- Header einfügen -->
+    <!-- header insert -->
     <xsl:call-template name="menu-header">
         <xsl:with-param name="scriptPrefix" select="$scriptPrefix"/>
         <xsl:with-param name="all" select="$all"/>
     </xsl:call-template>
 
-    <!-- Originaler Body-Inhalt -->
-    <xsl:apply-templates select="@* | node()"/>
+    <!-- move former body content into main -->
+    <main>
+      <xsl:apply-templates select="@* | node()"/>
+    </main>
+
+    <!-- footer insert -->
+    <xsl:call-template name="menu-footer">
+      <xsl:with-param name="scriptPrefix" select="$scriptPrefix"/>
+      <xsl:with-param name="all" select="$all"/>
+    </xsl:call-template>
   </body>
 </xsl:template>
 
@@ -90,6 +100,34 @@
     
     <nav class="nav-menu" id="navMenu"></nav>
   </header>
+</xsl:template>
+
+<xsl:template name="menu-footer">
+  <xsl:param name="scriptPrefix"/>
+  <xsl:param name="all"/>
+  <footer>
+    <div class="footer-container">
+      
+      <!-- Linke Seite: Copyright / Info -->
+      <div class="footer-info">
+        <p>© <xsl:value-of select="$all/copyright"/> - <xsl:value-of select="$all/author"/></p>
+      </div>
+
+      <!-- Mitte: Social Media Links -->
+      <div class="footer-social">
+        <a href="https://github.com" target="_blank" rel="noopener">GitHub</a>
+        <a href="https://linkedin.com" target="_blank" rel="noopener">LinkedIn</a>
+        <a href="https://instagram.com" target="_blank" rel="noopener">Instagram</a>
+      </div>
+
+      <!-- Rechte Seite: Rechtliches -->
+      <div class="footer-legal">
+        <a href="/impressum">Impressum</a>
+        <a href="/datenschutz">Datenschutz</a>
+      </div>
+
+    </div>
+  </footer>
 </xsl:template>
 
 <xsl:template match="*">

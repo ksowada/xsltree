@@ -9,8 +9,10 @@ you need this file, as index for menu
 <?xml version="1.0" encoding="UTF-8"?>
 <pages>
   <all>
-    <logo>logo.png</logo>
-    <name>football-better.com</name>
+    <logo>logo.png</logo> <!-- for header -->
+    <name>football-better.com</name> <!-- for header -->
+    <author>Karl Sowada</author> <!-- for copyright info in footer -->
+    <copyright>2026</copyright> <!-- for copyright info in footer -->
   </all>
   <page title="Einleitung" link="index.html"> <!-- always use index.html as mainpage, it is linked at click at logo -->
     <page title="Fussballwetten" link="Fussballwetten/Fussballwetten.html">
