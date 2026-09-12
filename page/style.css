@@ -222,3 +222,44 @@ blockquote cite {
 blockquote cite::before {
   content: "— "; /* Gedankenstrich vor dem Autor */
 }
+
+/* Bottom Page Navigation */
+nav:empty {
+  display: none;
+}
+
+.page-nav {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 1rem 2rem;
+  margin: 2rem 0;
+  background-color: #ffffff;
+  border-top: 1px solid #e9ecef;
+  border-bottom: 1px solid #e9ecef;
+}
+
+.page-nav a {
+  color: #0d6efd;
+  text-decoration: none;
+  font-weight: 500;
+  padding: 0.5rem 1rem;
+  border-radius: 4px;
+  transition: background-color 0.2s ease;
+}
+
+.page-nav a:hover {
+  background-color: #f1f3f5;
+}
+
+.page-nav .nav-placeholder {
+  visibility: hidden; /* Hält das Layout stabil, wenn kein Vor/Zurück existiert */
+}
+
+@media (max-width: 600px) {
+  .page-nav {
+    flex-direction: column;
+    gap: 0.5rem;
+    text-align: center;
+  }
+}

@@ -30,7 +30,7 @@ function buildMenu(items, depth=0) {
         
         // Mobile Klick-Interaktion für Untermenüs
         a.addEventListener('click', (e) => {
-          if (window.innerWidth <= 768 && item.url === '#') {
+          if (window.innerWidth <= 768 && item.link === '#') {
             e.preventDefault();
             li.classList.toggle('open');
           }
@@ -43,22 +43,80 @@ function buildMenu(items, depth=0) {
       ul.appendChild(li);
     });
   }
-
   return ul;
 }
+// Helper: Traversiert den Baum, flacht ihn ab und speichert Eltern-Referenzen
+function flattenMenu(items, parent = null, flatList = []) {
+  items.forEach(item => {
+    const node = { title: item.title, link: item.link, parent: parent };
+    flatList.push(node);
 
+    if (item.children && item.children.length > 0) {
+      flattenMenu(item.children, node, flatList);
+    }
+  });
+  return flatList;
+}
+
+// 2. Erstellt die Bottom Navigation basierend auf der aktuellen URL
+function buildPageNavigation(data) {
+  const pageNavContainer = document.getElementById('pageNav');
+  if (!pageNavContainer) return;
+
+  const flatList = flattenMenu(data);
+  const currentPath = pathToThis;
+
+  // Aktuelle Seite in der Liste finden (Fallback auf Index/Home, falls Pfad "/")
+  let currentIndex = flatList.findIndex(item => item.link === currentPath);
+  if (currentIndex === -1) {
+    currentIndex = flatList.findIndex(item => item.link === '/');
+  }
+
+  if (currentIndex === -1) return;
+
+  const currentItem = flatList[currentIndex];
+  const prevItem = flatList[currentIndex - 1] || null;
+  const nextItem = flatList[currentIndex + 1] || null;
+  const parentItem = currentItem.parent;
+
+  // Link-Element Helfer
+  const createLink = (item, prefix) => {
+    if (!item) {
+      const span = document.createElement('span');
+      span.className = 'nav-placeholder';
+      return span;
+    }
+    const a = document.createElement('a');
+    a.href = pathToRoot + item.link;
+    a.textContent = `${prefix} ${item.title}`;
+    return a;
+  };
+
+  // HTML aufbauen
+  pageNavContainer.appendChild(createLink(prevItem, '← Vorherige:'));
+  pageNavContainer.appendChild(createLink(parentItem, '↑ Übergeordnet:'));
+  pageNavContainer.appendChild(createLink(nextItem, 'Nächste: →'));
+}
 // 3. Menü initialisieren, sobald das DOM geladen ist
 document.addEventListener('DOMContentLoaded', () => {
 
   const navMenu = document.getElementById('navMenu');
   const toggleBtn = document.getElementById('menuToggle');
 
-  // Menü direkt aufbauen (ohne fetch)
-  navMenu.appendChild(buildMenu(menuData));
+  // Prüfen, ob das erste Element Kinder hat, und erst ab dort rendern
+  if (menuData[0] && menuData[0].children) {
+    navMenu.appendChild(buildMenu(menuData[0].children));
+  } else {
+    // Fallback, falls keine Kinder vorhanden sind
+    navMenu.appendChild(buildMenu(menuData));
+  }
 
   // Toggle für mobiles Hamburger-Menü
   toggleBtn.addEventListener('click', () => {
     const isActive = navMenu.classList.toggle('active');
     toggleBtn.setAttribute('aria-expanded', isActive);
   });
+
+  // Neue Seiten-Navigation unten
+  buildPageNavigation(menuData);
 });

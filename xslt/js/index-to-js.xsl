@@ -6,7 +6,7 @@
 
     <xsl:template match="/pages">
 const menuData = [
-<xsl:apply-templates select="page[1]/page"/><!-- main page will not be rendered in menu, so you have multiple cols build with subpages -->
+<xsl:apply-templates select="page"/><!-- main page will not be rendered in menu, so you have multiple cols build with subpages -->
 ];
     </xsl:template>
 

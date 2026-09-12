@@ -69,7 +69,9 @@
 
       <!-- scripts and css-links -->
       <xsl:text>&#10;</xsl:text>
-      <script>const pathToRoot = '<xsl:value-of select="func:pathToRoot($scriptPrefix,'')"/>';</script>
+      <script>const pathToRoot = '<xsl:value-of select="func:pathToRoot($scriptPrefix,'')"/>';<xsl:text>&#10;</xsl:text>
+      const pathToThis = '<xsl:value-of select="$src"/>';<xsl:text>&#10;</xsl:text>
+      </script>
       <xsl:text>&#10;</xsl:text>
       <!-- Script einfügen -->
       <script src="{func:pathToRoot($scriptPrefix,'index.js')}" defer="defer"/>
@@ -138,6 +140,9 @@
   <xsl:param name="all"/>
   <xsl:param name="src"/>
   <xsl:param name="img"/>
+  <!-- Seiten-Navigation vor dem Footer -->
+  <nav class="page-nav" id="pageNav" aria-label="Seiten-Navigation"></nav>
+
   <footer>
     <div class="footer-container">
       
