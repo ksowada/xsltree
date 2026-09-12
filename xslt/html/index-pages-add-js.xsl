@@ -148,15 +148,17 @@
 
       <!-- Mitte: Social Media Links -->
       <div class="footer-social">
-        <a href="https://github.com" target="_blank" rel="noopener">GitHub</a>
-        <a href="https://linkedin.com" target="_blank" rel="noopener">LinkedIn</a>
-        <a href="https://instagram.com" target="_blank" rel="noopener">Instagram</a>
+          <xsl:for-each select="$all/social/*">
+              <a href="{.}" target="_blank">
+                <xsl:value-of select="name()"/>
+              </a>
+          </xsl:for-each>
       </div>
 
       <!-- Rechte Seite: Rechtliches -->
       <div class="footer-legal">
-        <a href="/impressum">Impressum</a>
-        <a href="/datenschutz">Datenschutz</a>
+        <a href="{func:pathToRoot($scriptPrefix,'Impressum.html')}">Impressum</a>
+        <a href="{func:pathToRoot($scriptPrefix,'Datenschutz.html')}">Datenschutz</a>
       </div>
 
     </div>

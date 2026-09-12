@@ -3,13 +3,13 @@
   --font-base: clamp(1rem, 0.8rem + 0.8vw, 1.25rem);
   --font-h1: clamp(1.5rem, 1rem + 2vw, 2.5rem);
   --font-h2: clamp(1.2rem, 0.9rem + 1.5vw, 2.0rem);
-  
+
   --color-bg: #fbfbfb;
   --color-text: #1a1a1a;
   --color-accent: #0056b3;
   --color-frame-bg: #eeeeee;
   --color-frame: #333333;
-  
+
   --line-height: 1.6;
   --max-width: 80ch; /* Optimal für Lesbarkeit: 60-75 Zeichen pro Zeile */
 }
@@ -36,6 +36,10 @@ body {
   font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   font-size: var(--font-base);
   line-height: var(--line-height);
+  min-height: 100vh; /* Macht die Seite mindestens 100% des Bildschirms hoch */
+  display: flex;
+  flex-direction: column;
+
 }
 
 header {
@@ -78,6 +82,7 @@ footer {
   font-family: system-ui, -apple-system, sans-serif;
   font-size: 14px;
   border-top: 1px solid #e9ecef;
+  margin-top: auto;
 }
 
 /* Layout-Box für Ausrichtung */
