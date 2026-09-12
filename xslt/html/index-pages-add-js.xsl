@@ -19,6 +19,7 @@
   <xsl:template match="page">
     <xsl:param name="all"/>
     <xsl:variable name="src" select="@link"/>
+    <xsl:variable name="img" select="@img"/>
 
     <!-- Pfadtiefe berechnen -->
     <xsl:variable name="depth" select="string-length(@link) - string-length(translate(@link, '/', ''))"/>
@@ -30,6 +31,8 @@
       <xsl:apply-templates select="$doc">
         <xsl:with-param name="scriptPrefix" select="$scriptPrefix"/>
         <xsl:with-param name="all" select="$all"/>
+        <xsl:with-param name="src" select="$src"/>
+        <xsl:with-param name="img" select="$img"/>
       </xsl:apply-templates>
     </xsl:result-document>
     <!-- Auch verschachtelte pages weiter verarbeiten -->
@@ -42,33 +45,57 @@
   <xsl:template match="h:head">
     <xsl:param name="scriptPrefix"/>
     <xsl:param name="all"/>
+    <xsl:param name="src"/>
+    <xsl:param name="img"/>
+
+    <xsl:variable name="pageUrl" select="concat($all/address,replace($src, '\.[^.]*$', ''))"/>
     <head>
       <xsl:copy-of select="@*"/>
       <xsl:apply-templates select="node()"/>
-      <xsl:text>
-</xsl:text>
-      <script>const pathToRoot = '<xsl:value-of select="func:pathToRoot($scriptPrefix,'')"/>';</script><xsl:text>
-</xsl:text>
+      <xsl:text>&#10;</xsl:text>
+      <meta name="viewport" content="width=device-width, initial-scale=1.0"/> <!-- extreme important for mobile first indexing -->
+      <xsl:text>&#10;</xsl:text>
+      <meta name="robots" content="index, follow"/>
+      <xsl:text>&#10;</xsl:text>
+      <link rel="canonical" href="{$pageUrl}"/> <!-- avoid duplicate content. remove file-ending. f.e. https://football-better.com/index -->
+      <xsl:text>&#10;</xsl:text>
+
+      <!-- OPEN GRAPH (Social Media Vorschau) -->
+      <meta property="og:type" content="website"/>
+      <meta property="og:title" content="{//h:title}"/>
+      <meta property="og:description" content="{//h:meta[@name='description']/@content}"/>
+      <meta property="og:url" content="{$pageUrl}"/>
+      <meta property="og:image" content="{concat($all/address,$img)}"/>
+
+      <!-- scripts and css-links -->
+      <xsl:text>&#10;</xsl:text>
+      <script>const pathToRoot = '<xsl:value-of select="func:pathToRoot($scriptPrefix,'')"/>';</script>
+      <xsl:text>&#10;</xsl:text>
       <!-- Script einfügen -->
-      <script src="{func:pathToRoot($scriptPrefix,'index.js')}"/><xsl:text>
-</xsl:text>
-      <script src="{func:pathToRoot($scriptPrefix,'header.js')}"/><xsl:text>
-</xsl:text>
-      <link rel="stylesheet" href="{func:pathToRoot($scriptPrefix,'sitemenu.css')}"/><xsl:text>
-</xsl:text>
-      <link rel="stylesheet" href="{func:pathToRoot($scriptPrefix,'style.css')}"/><xsl:text>
-</xsl:text>
+      <script src="{func:pathToRoot($scriptPrefix,'index.js')}" defer="defer"/>
+      <xsl:text>&#10;</xsl:text>
+      <script src="{func:pathToRoot($scriptPrefix,'header.js')}" defer="defer"/>
+      <xsl:text>&#10;</xsl:text>
+      <link rel="stylesheet" href="{func:pathToRoot($scriptPrefix,'sitemenu.css')}"/>
+      <xsl:text>&#10;</xsl:text>
+      <link rel="stylesheet" href="{func:pathToRoot($scriptPrefix,'style.css')}"/>
+      <xsl:text>&#10;</xsl:text>
+
     </head>
   </xsl:template>
 
 <xsl:template match="h:body">
   <xsl:param name="scriptPrefix"/>
   <xsl:param name="all"/>
+  <xsl:param name="src"/>
+  <xsl:param name="img"/>
   <body>
     <!-- header insert -->
     <xsl:call-template name="menu-header">
         <xsl:with-param name="scriptPrefix" select="$scriptPrefix"/>
         <xsl:with-param name="all" select="$all"/>
+        <xsl:with-param name="src" select="$src"/>
+        <xsl:with-param name="img" select="$img"/>
     </xsl:call-template>
 
     <!-- move former body content into main -->
@@ -80,6 +107,8 @@
     <xsl:call-template name="menu-footer">
       <xsl:with-param name="scriptPrefix" select="$scriptPrefix"/>
       <xsl:with-param name="all" select="$all"/>
+      <xsl:with-param name="src" select="$src"/>
+      <xsl:with-param name="img" select="$img"/>
     </xsl:call-template>
   </body>
 </xsl:template>
@@ -87,6 +116,8 @@
 <xsl:template name="menu-header">
   <xsl:param name="scriptPrefix"/>
   <xsl:param name="all"/>
+  <xsl:param name="src"/>
+  <xsl:param name="img"/>
   <header class="site-header">
     <a href="{func:pathToRoot($scriptPrefix,'index.html')}">
       <div class="logo">
@@ -105,6 +136,8 @@
 <xsl:template name="menu-footer">
   <xsl:param name="scriptPrefix"/>
   <xsl:param name="all"/>
+  <xsl:param name="src"/>
+  <xsl:param name="img"/>
   <footer>
     <div class="footer-container">
       
@@ -133,10 +166,14 @@
 <xsl:template match="*">
   <xsl:param name="scriptPrefix"/>
   <xsl:param name="all"/>
+  <xsl:param name="src"/>
+  <xsl:param name="img"/>
   <xsl:element name="{local-name()}">
     <xsl:apply-templates select="@* | node()">
       <xsl:with-param name="scriptPrefix" select="$scriptPrefix"/>
       <xsl:with-param name="all" select="$all"/>
+      <xsl:with-param name="src" select="$src"/>
+      <xsl:with-param name="img" select="$img"/>
     </xsl:apply-templates>
   </xsl:element>
 </xsl:template>
@@ -145,10 +182,14 @@
 <xsl:template match="node()|@*" priority="-1">
   <xsl:param name="scriptPrefix"/>
   <xsl:param name="all"/>
+  <xsl:param name="src"/>
+  <xsl:param name="img"/>
   <xsl:copy>
     <xsl:apply-templates select="node()|@*">
       <xsl:with-param name="scriptPrefix" select="$scriptPrefix"/>
       <xsl:with-param name="all" select="$all"/>
+      <xsl:with-param name="src" select="$src"/>
+      <xsl:with-param name="img" select="$img"/>
     </xsl:apply-templates>
   </xsl:copy>
 </xsl:template>

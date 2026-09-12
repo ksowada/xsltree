@@ -11,6 +11,7 @@ you need this file, as index for menu
   <all>
     <logo>logo.png</logo> <!-- for header -->
     <name>football-better.com</name> <!-- for header -->
+    <address>https://football-better.com/</address>
     <author>Karl Sowada</author> <!-- for copyright info in footer -->
     <copyright>2026</copyright> <!-- for copyright info in footer -->
   </all>
