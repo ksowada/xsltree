@@ -124,7 +124,18 @@ public class Cms {
             System.exit(0);
         }        
         
-        
+        // sitemap.xsl
+        xslInputFile = inputFile;
+        xslOutputFile = new File(outputDir, "sitemap.xml");
+        xsltFile = new File(webtoolDir,"xslt/xml/sitemap.xsl");
+        System.out.println(xslInputFile.getName()+" => "+xsltFile.getName()+" => "+xslOutputFile.getName());
+        try {
+            XsltRunner.transform(xslInputFile, xsltFile, xslOutputFile);
+        } catch (Exception ex) {
+            System.getLogger(Cms.class.getName()).log(System.Logger.Level.ERROR, (String) null, ex);
+            System.exit(0);
+        }        
+                
 //            // DITA-OT execute
 //            System.out.println("DITA-OT execute");
 //            boolean ditaSuccess = runDitaOT(inputDita, outputDir, "xhtml");
