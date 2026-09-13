@@ -52,25 +52,28 @@
     <head>
       <xsl:copy-of select="@*"/>
       <xsl:apply-templates select="node()"/>
-      <xsl:text>&#10;</xsl:text>
-      <meta name="viewport" content="width=device-width, initial-scale=1.0"/> <!-- extreme important for mobile first indexing -->
-      <xsl:text>&#10;</xsl:text>
-      <meta name="robots" content="index, follow"/>
-      <xsl:text>&#10;</xsl:text>
-      <link rel="canonical" href="{$pageUrl}"/> <!-- avoid duplicate content. remove file-ending. f.e. https://football-better.com/index -->
-      <xsl:text>&#10;</xsl:text>
+      <xsl:if test="not(//h:meta[@name='viewport'])"><meta name="viewport" content="width=device-width, initial-scale=1.0"/></xsl:if> <!-- extreme important for mobile first indexing -->
+      <xsl:if test="not(//h:meta[@name='robots'])"><meta name="robots" content="index, follow"/></xsl:if>
+      <xsl:if test="not(//h:link[@rel='canonical'])"><link rel="canonical" href="{$pageUrl}"/></xsl:if> <!-- avoid duplicate content. remove file-ending. f.e. https://football-better.com/index -->
 
       <!-- OPEN GRAPH (Social Media Vorschau) -->
-      <meta property="og:type" content="website"/>
-      <meta property="og:title" content="{//h:title}"/>
-      <meta property="og:description" content="{//h:meta[@name='description']/@content}"/>
-      <meta property="og:url" content="{$pageUrl}"/>
-      <meta property="og:image" content="{concat($all/address,$img)}"/>
+      <xsl:if test="not(//h:meta[@property='og:type'])"><meta property="og:type" content="website"/></xsl:if>
+      <xsl:if test="not(//h:meta[@property='og:title'])"><meta property="og:title" content="{//h:title}"/></xsl:if>
+      <xsl:if test="not(//h:meta[@property='og:description'])"><meta property="og:description" content="{//h:meta[@name='description']/@content}"/></xsl:if>
+      <xsl:if test="not(//h:meta[@property='og:url'])"><meta property="og:url" content="{$pageUrl}"/></xsl:if>
+      <xsl:if test="not(//h:meta[@property='og:image'])"><meta property="og:image" content="{concat($all/address,$img)}"/></xsl:if>
+
+
+      <!-- Standard-Favicon für Browser-Tabs (.ico oder .png) -->
+      <link rel="icon" href="{func:pathToRoot($scriptPrefix,'favicon.ico')}" sizes="any"/>
+
+      <!-- Für Apple-Geräte (Home-Bildschirm) -->
+      <link rel="apple-touch-icon" href="{func:pathToRoot($scriptPrefix,'apple-touch-icon.png')}"/>
 
       <!-- scripts and css-links -->
       <xsl:text>&#10;</xsl:text>
-      <script>const pathToRoot = '<xsl:value-of select="func:pathToRoot($scriptPrefix,'')"/>';<xsl:text>&#10;</xsl:text>
-      const pathToThis = '<xsl:value-of select="$src"/>';<xsl:text>&#10;</xsl:text>
+      <script>const pathToRoot = '<xsl:value-of select="func:pathToRoot($scriptPrefix,'')"/>';
+      const pathToThis = '<xsl:value-of select="$src"/>';
       </script>
       <xsl:text>&#10;</xsl:text>
       <!-- Script einfügen -->
@@ -79,9 +82,7 @@
       <script src="{func:pathToRoot($scriptPrefix,'header.js')}" defer="defer"/>
       <xsl:text>&#10;</xsl:text>
       <link rel="stylesheet" href="{func:pathToRoot($scriptPrefix,'sitemenu.css')}"/>
-      <xsl:text>&#10;</xsl:text>
       <link rel="stylesheet" href="{func:pathToRoot($scriptPrefix,'style.css')}"/>
-      <xsl:text>&#10;</xsl:text>
 
     </head>
   </xsl:template>
