@@ -1,8 +1,8 @@
 :root {
   /* Fluide Typografie: Skaliert nahtlos zwischen 16px und 20px */
-  --font-base: clamp(1rem, 0.8rem + 0.8vw, 1.25rem);
-  --font-h1: clamp(1.5rem, 1rem + 2vw, 2.5rem);
-  --font-h2: clamp(1.2rem, 0.9rem + 1.5vw, 2.0rem);
+  --font-base: 1.1rem;
+  --font-h1: 1.5rem;
+  --font-h2: 1.3rem;
 
   --color-bg: #fbfbfb;
   --color-text: #1a1a1a;
@@ -11,7 +11,7 @@
   --color-frame: #333333;
 
   --line-height: 1.6;
-  --max-width: 80ch; /* Optimal für Lesbarkeit: 60-75 Zeichen pro Zeile */
+  --max-width: 85ch; /* Optimal für Lesbarkeit: 60-75 Zeichen pro Zeile */
 }
 
 @media (prefers-color-scheme: dark) {
@@ -69,11 +69,30 @@ a { color: var(--color-accent); text-decoration-skip-ink: auto; }
 img.hero-img {
   width: 100%;
 }
+img.float-right {
+  float: right;
+  margin-left: 1rem; /* Abstand zum Text */
+  max-width: 250px;  /* optional */
+}
 
 ul {
   padding-left: 18px; /* shift point rightwards to edge of top container */
 }
 
+dt {
+  font-weight: bold;
+}
+.note {
+  background-color: #f9f2bd;
+  border-radius: 1rem;
+  border-color: #8a815b;
+  border-style: solid;
+  border-width: 1px;
+  padding: 0.5rem;
+}
+img {
+  width: 100%;
+}
 /* Hauptcontainer des Footers */
 footer {
   background-color: var(--color-frame-bg);
@@ -145,15 +164,8 @@ footer .footer-legal {
   border-radius: 12px;
   overflow: hidden; /* Bild an den abgerundeten Ecken abschneiden */
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
-  transition: transform 0.2s ease, box-shadow 0.2s ease;
   display: flex;
   flex-direction: column;
-}
-
-/* Hover-Effekt für die Karte */
-.card:hover {
-  transform: translateY(-4px);
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.12);
 }
 
 /* Kartenbild */

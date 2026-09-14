@@ -41,12 +41,6 @@ public class Cms {
         System.out.println("sourceDir:"+sourceDir.getPath());
         File outputDir = new File(workingDir, "dest");
         String outputDirUri = outputDir.toPath().toUri().toString();
-        File configFile = new File(workingDir, "cms-config.xml");
-        
-        if (!configFile.exists()) {
-            System.out.println("config file not found, at: "+configFile.toString());
-            System.exit(0);            
-        }
         
         // Pfad zur JAR-Datei inkl. Dateiname ermitteln
         File jarFile = null;
@@ -104,7 +98,7 @@ public class Cms {
         
         // copy page/ to outputDir
         File copySource = new File(webtoolDir,"page");
-        System.out.println("copyDirectory: page/ to outputDir"+copySource.toString());
+        System.out.println("copyDirectory: page/ to outputDir:"+outputDir.toPath());
         try {
             FileUtil.copyDirectory(copySource.toPath(),outputDir.toPath());
         } catch (IOException ex) {
