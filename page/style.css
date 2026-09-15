@@ -4,7 +4,7 @@
   --font-h1: 1.5rem;
   --font-h2: 1.3rem;
 
-  --color-bg: #fbfbfb;
+  --color-bg: #ffffff;
   --color-text: #1a1a1a;
   --color-accent: #0056b3;
   --color-frame-bg: #eeeeee;
@@ -82,16 +82,26 @@ ul {
 dt {
   font-weight: bold;
 }
+img {
+  width: 100%;
+}
+th {
+  text-align: left;
+}
+iframe {
+  border: 0;
+  width: 100%;
+  margin: 0 0 0 1%
+}
+
 .note {
+  clear: both;     /* ends float for img.float-right */
   background-color: #f9f2bd;
   border-radius: 1rem;
   border-color: #8a815b;
   border-style: solid;
   border-width: 1px;
   padding: 0.5rem;
-}
-img {
-  width: 100%;
 }
 /* Hauptcontainer des Footers */
 footer {
