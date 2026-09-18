@@ -1,0 +1,377 @@
+:root {
+    --font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+
+    /* Color Palette */
+    --color-primary: #2563eb;
+    --color-primary-hover: #1d4ed8;
+    --color-primary-light: #eff6ff;
+    --color-primary-border: #bfdbfe;
+
+    --color-bg-body: #f8fafc;
+    --color-bg-surface: #ffffff;
+    --color-bg-hover: #f1f5f9;
+    --color-bg-active: #e2e8f0;
+
+    --color-text-main: #0f172a;
+    --color-text-muted: #64748b;
+    --color-border: #cbd5e1;
+    --color-border-subtle: #e2e8f0;
+    --color-overlay: rgba(15, 23, 42, 0.5);
+
+    /* Sizes & Layout */
+    --sidebar-width: 320px;
+    --header-height: 64px;
+    --touch-target-min: 52px;
+    --radius-sm: 6px;
+    --radius-md: 10px;
+    --radius-lg: 16px;
+
+    --transition-speed: 0.25s;
+    --transition-timing: cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+body {
+    font-family: var(--font-family);
+    background-color: var(--color-bg-body);
+    color: var(--color-text-main);
+    line-height: 1.5;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+}
+
+.app-header {
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    height: var(--header-height);
+    background-color: rgba(255, 255, 255, 0.9);
+    backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--color-border-subtle);
+    padding: 0 1.25rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.header-left {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+}
+
+.brand-logo {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    font-weight: 700;
+    font-size: 1.15rem;
+    color: var(--color-text-main);
+}
+
+.brand-badge {
+    width: 34px;
+    height: 34px;
+    background-color: var(--color-primary);
+    color: white;
+    border-radius: var(--radius-sm);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 800;
+}
+
+/* Accordion Toggle Hamburger Button */
+.btn-hamburger {
+    width: 48px;
+    height: 48px;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--color-border-subtle);
+    background: var(--color-bg-surface);
+    color: var(--color-text-main);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
+    touch-action: manipulation;
+}
+
+.btn-hamburger:hover {
+    background-color: var(--color-bg-hover);
+    border-color: var(--color-border);
+}
+
+.btn-hamburger:active {
+    background-color: var(--color-bg-active);
+}
+
+.hamburger-icon {
+    width: 22px;
+    height: 22px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.sidebar-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 40;
+    background-color: var(--color-overlay);
+    backdrop-filter: blur(3px);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity var(--transition-speed) var(--transition-timing);
+}
+
+.sidebar-backdrop.is-active {
+    opacity: 1;
+    pointer-events: auto;
+}
+
+.sidebar-drawer {
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 50;
+    width: var(--sidebar-width);
+    max-width: 85vw;
+    background-color: var(--color-bg-surface);
+    border-right: 1px solid var(--color-border-subtle);
+    box-shadow: 6px 0 24px rgba(0, 0, 0, 0.12);
+    transform: translateX(-100%);
+    transition: transform var(--transition-speed) var(--transition-timing);
+    display: flex;
+    flex-direction: column;
+}
+
+.sidebar-drawer.is-open {
+    transform: translateX(0);
+}
+
+.sidebar-header {
+    height: var(--header-height);
+    padding: 0 1.25rem;
+    border-bottom: 1px solid var(--color-border-subtle);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background-color: var(--color-bg-surface);
+    flex-shrink: 0;
+}
+
+.sidebar-title {
+    font-weight: 700;
+    font-size: 1.05rem;
+}
+
+.sidebar-close-btn {
+    width: 40px;
+    height: 40px;
+    border: none;
+    background: transparent;
+    border-radius: var(--radius-sm);
+    color: var(--color-text-muted);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+}
+
+.sidebar-close-btn:hover {
+    background-color: var(--color-bg-hover);
+    color: var(--color-text-main);
+}
+
+/* Search Box Container */
+.sidebar-search-container {
+    padding: 0.85rem 1rem;
+    border-bottom: 1px solid var(--color-border-subtle);
+    background-color: var(--color-bg-body);
+    flex-shrink: 0;
+}
+
+.search-input-wrapper {
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+
+.search-icon {
+    position: absolute;
+    left: 10px;
+    width: 16px;
+    height: 16px;
+    color: var(--color-text-muted);
+    pointer-events: none;
+}
+
+.sidebar-search-input {
+    width: 100%;
+    height: 38px;
+    padding: 0 0.75rem 0 2.1rem;
+    font-size: 0.875rem;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    background: var(--color-bg-surface);
+    color: var(--color-text-main);
+    outline: none;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.sidebar-search-input:focus {
+    border-color: var(--color-primary);
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+}
+
+.sidebar-body {
+    flex: 1;
+    overflow-y: auto;
+    padding: 0.5rem 0.75rem 1.5rem 0.75rem;
+}
+
+.menu-tree {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+}
+
+.menu-item-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: var(--touch-target-min);
+    border-radius: var(--radius-md);
+    transition: background-color 0.15s ease;
+    position: relative;
+}
+
+.menu-item-row:hover {
+    background-color: var(--color-bg-hover);
+}
+
+/* Active Highlighted State */
+.menu-item-row.is-active {
+    background-color: var(--color-primary-light);
+}
+
+.menu-item-row.is-active .menu-link-target {
+    color: var(--color-primary);
+    font-weight: 700;
+}
+
+/* Left Link Area */
+.menu-link-target {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    min-height: var(--touch-target-min);
+    padding-top: 0.5rem;
+    padding-bottom: 0.5rem;
+    padding-right: 0.5rem;
+    text-decoration: none;
+    color: var(--color-text-main);
+    font-size: 0.95rem;
+    font-weight: 500;
+    cursor: pointer;
+    user-select: none;
+}
+
+.menu-link-target:focus-visible {
+    outline: 2px solid var(--color-primary);
+    border-radius: var(--radius-sm);
+}
+
+/* Fixed 20x20px Custom Image Icon */
+.menu-icon-img {
+    width: 20px;
+    height: 20px;
+    object-fit: contain;
+    margin-right: 0.75rem;
+    flex-shrink: 0;
+}
+
+.tree-bullet {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background-color: var(--color-text-muted);
+    margin-right: 0.85rem;
+    flex-shrink: 0;
+    opacity: 0.6;
+}
+
+/* Right Expand/Collapse Arrow Button */
+.btn-toggle-accordion {
+    width: 48px;
+    height: 48px;
+    border: none;
+    background: transparent;
+    color: var(--color-text-muted);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    border-radius: var(--radius-sm);
+    transition: color 0.15s ease, background-color 0.15s ease;
+    flex-shrink: 0;
+    margin-right: 0.25rem;
+    touch-action: manipulation;
+}
+
+.btn-toggle-accordion:hover {
+    color: var(--color-primary);
+    background-color: var(--color-primary-light);
+}
+
+.arrow-svg {
+    width: 18px;
+    height: 18px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    transition: transform var(--transition-speed) var(--transition-timing);
+}
+
+.arrow-svg.is-rotated {
+    transform: rotate(90deg);
+}
+
+/* Smooth CSS Grid Submenu Expand */
+.submenu-container {
+    display: grid;
+    grid-template-rows: 0fr;
+    transition: grid-template-rows var(--transition-speed) var(--transition-timing);
+}
+
+.submenu-container.is-expanded {
+    grid-template-rows: 1fr;
+}
+
+.submenu-inner {
+    overflow: hidden;
+    border-left: 2px solid var(--color-border-subtle);
+    margin-left: 1.25rem;
+    padding-left: 0.25rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    margin-top: 0.125rem;
+    margin-bottom: 0.125rem;
+}
+
+.hidden {
+    display: none !important;
+}
