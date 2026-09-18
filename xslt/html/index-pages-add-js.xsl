@@ -81,8 +81,8 @@
       <xsl:text>&#10;</xsl:text>
       <script src="{func:pathToRoot($scriptPrefix,'header.js')}" defer="defer"/>
       <xsl:text>&#10;</xsl:text>
-      <link rel="stylesheet" href="{func:pathToRoot($scriptPrefix,'sitemenu.css')}"/>
-      <link rel="stylesheet" href="{func:pathToRoot($scriptPrefix,'style.css')}"/>
+<!--      <link rel="stylesheet" href="{func:pathToRoot($scriptPrefix,'sitemenu.css')}"/>
+      <link rel="stylesheet" href="{func:pathToRoot($scriptPrefix,'style.css')}"/>-->
 
     </head>
   </xsl:template>
@@ -131,7 +131,7 @@
     <button class="menu-toggle" id="menuToggle" aria-label="Menü öffnen" aria-expanded="false">
       <span class="hamburger"></span>
     </button>
-    
+
     <nav class="nav-menu" id="navMenu"></nav>
   </header>
 </xsl:template>
