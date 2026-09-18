@@ -18,8 +18,8 @@
   <!-- Jede page erzeugt ein neues XHTML-Dokument -->
   <xsl:template match="page">
     <xsl:param name="all"/>
+    <xsl:variable name="page" select="."/>
     <xsl:variable name="src" select="@link"/>
-    <xsl:variable name="img" select="@img"/>
 
     <!-- Pfadtiefe berechnen -->
     <xsl:variable name="depth" select="string-length(@link) - string-length(translate(@link, '/', ''))"/>
@@ -31,8 +31,7 @@
       <xsl:apply-templates select="$doc">
         <xsl:with-param name="scriptPrefix" select="$scriptPrefix"/>
         <xsl:with-param name="all" select="$all"/>
-        <xsl:with-param name="src" select="$src"/>
-        <xsl:with-param name="img" select="$img"/>
+        <xsl:with-param name="page" select="$page"/>
       </xsl:apply-templates>
     </xsl:result-document>
     <!-- Auch verschachtelte pages weiter verarbeiten -->
@@ -45,10 +44,9 @@
   <xsl:template match="h:head">
     <xsl:param name="scriptPrefix"/>
     <xsl:param name="all"/>
-    <xsl:param name="src"/>
-    <xsl:param name="img"/>
+    <xsl:param name="page"/>
 
-    <xsl:variable name="pageUrl" select="concat($all/address,replace($src, '\.[^.]*$', ''))"/>
+    <xsl:variable name="pageUrl" select="concat($all/address,replace($page/@src, '\.[^.]*$', ''))"/>
     <head>
       <xsl:copy-of select="@*"/>
       <xsl:apply-templates select="node()"/>
@@ -61,7 +59,7 @@
       <xsl:if test="not(//h:meta[@property='og:title'])"><meta property="og:title" content="{//h:title}"/></xsl:if>
       <xsl:if test="not(//h:meta[@property='og:description'])"><meta property="og:description" content="{//h:meta[@name='description']/@content}"/></xsl:if>
       <xsl:if test="not(//h:meta[@property='og:url'])"><meta property="og:url" content="{$pageUrl}"/></xsl:if>
-      <xsl:if test="not(//h:meta[@property='og:image'])"><meta property="og:image" content="{concat($all/address,$img)}"/></xsl:if>
+      <xsl:if test="not(//h:meta[@property='og:image'])"><meta property="og:image" content="{concat($all/address,$page/@img)}"/></xsl:if>
 
 
       <!-- Standard-Favicon für Browser-Tabs (.ico oder .png) -->
@@ -73,7 +71,7 @@
       <!-- scripts and css-links -->
       <xsl:text>&#10;</xsl:text>
       <script>const pathToRoot = '<xsl:value-of select="func:pathToRoot($scriptPrefix,'')"/>';
-      const pathToThis = '<xsl:value-of select="$src"/>';
+      const pathToThis = '<xsl:value-of select="$page/@link"/>';
       </script>
       <xsl:text>&#10;</xsl:text>
       <!-- Script einfügen -->
@@ -90,36 +88,48 @@
 <xsl:template match="h:body">
   <xsl:param name="scriptPrefix"/>
   <xsl:param name="all"/>
-  <xsl:param name="src"/>
-  <xsl:param name="img"/>
+  <xsl:param name="page"/>
   <body>
     <!-- header insert -->
     <xsl:call-template name="menu-header">
         <xsl:with-param name="scriptPrefix" select="$scriptPrefix"/>
         <xsl:with-param name="all" select="$all"/>
-        <xsl:with-param name="src" select="$src"/>
-        <xsl:with-param name="img" select="$img"/>
+        <xsl:with-param name="page" select="$page"/>
     </xsl:call-template>
 
     <xsl:call-template name="menu-sidebar">
       <xsl:with-param name="scriptPrefix" select="$scriptPrefix"/>
       <xsl:with-param name="all" select="$all"/>
-      <xsl:with-param name="src" select="$src"/>
-      <xsl:with-param name="img" select="$img"/>
+      <xsl:with-param name="page" select="$page"/>
     </xsl:call-template>
 
 
     <!-- move former body content into main -->
     <main>
       <xsl:apply-templates select="@* | node()"/>
+      <xsl:if test="$page/page">
+        <div class="card-container">
+        <xsl:for-each select="$page/page">
+          <div class="card">
+<!--            <xsl:message>base: <xsl:value-of select="$page/@link"/> target: <xsl:value-of select="@imgsmall"/> relative:<xsl:value-of select="func:relative-path($page/@link,@imgsmall)"/></xsl:message>-->
+            <img src="{func:relative-path($page/@link,@imgsmall)}" class="card-image" alt="Vorschaubild" />
+            <div class="card-content">
+              <h2 class="card-title"><xsl:value-of select="@title"/></h2>
+              <p class="card-description"><xsl:value-of select="@description"/></p>
+              <a href="{func:relative-path($page/@link,@link)}" class="card-button"><xsl:value-of select="@title"/></a>
+            </div>
+          </div>
+        </xsl:for-each>
+        </div>
+      </xsl:if>
+
     </main>
 
     <!-- footer insert -->
     <xsl:call-template name="menu-footer">
       <xsl:with-param name="scriptPrefix" select="$scriptPrefix"/>
       <xsl:with-param name="all" select="$all"/>
-      <xsl:with-param name="src" select="$src"/>
-      <xsl:with-param name="img" select="$img"/>
+      <xsl:with-param name="page" select="$page"/>
     </xsl:call-template>
   </body>
 </xsl:template>
@@ -127,8 +137,7 @@
   <xsl:template name="menu-header">
     <xsl:param name="scriptPrefix"/>
     <xsl:param name="all"/>
-    <xsl:param name="src"/>
-    <xsl:param name="img"/>
+    <xsl:param name="page"/>
     <header class="site-header">
         <button id="sidebar-toggle" class="menu-toggle" aria-label="Menü öffnen">
           <span>☰</span>
@@ -146,8 +155,7 @@
   <xsl:template name="menu-sidebar">
     <xsl:param name="scriptPrefix"/>
     <xsl:param name="all"/>
-    <xsl:param name="src"/>
-    <xsl:param name="img"/>
+    <xsl:param name="page"/>
 
     <!-- Sidebar Overlay Backdrop -->
     <div id="backdrop" class="backdrop"></div>
@@ -172,8 +180,7 @@
 <xsl:template name="menu-footer">
   <xsl:param name="scriptPrefix"/>
   <xsl:param name="all"/>
-  <xsl:param name="src"/>
-  <xsl:param name="img"/>
+  <xsl:param name="page"/>
   <!-- Seiten-Navigation vor dem Footer -->
   <nav class="page-nav" id="pageNav" aria-label="Seiten-Navigation"></nav>
 
@@ -207,14 +214,12 @@
 <xsl:template match="*">
   <xsl:param name="scriptPrefix"/>
   <xsl:param name="all"/>
-  <xsl:param name="src"/>
-  <xsl:param name="img"/>
+  <xsl:param name="page"/>
   <xsl:element name="{local-name()}">
     <xsl:apply-templates select="@* | node()">
       <xsl:with-param name="scriptPrefix" select="$scriptPrefix"/>
       <xsl:with-param name="all" select="$all"/>
-      <xsl:with-param name="src" select="$src"/>
-      <xsl:with-param name="img" select="$img"/>
+      <xsl:with-param name="page" select="$page"/>
     </xsl:apply-templates>
   </xsl:element>
 </xsl:template>
@@ -223,14 +228,12 @@
 <xsl:template match="node()|@*" priority="-1">
   <xsl:param name="scriptPrefix"/>
   <xsl:param name="all"/>
-  <xsl:param name="src"/>
-  <xsl:param name="img"/>
+  <xsl:param name="page"/>
   <xsl:copy>
     <xsl:apply-templates select="node()|@*">
       <xsl:with-param name="scriptPrefix" select="$scriptPrefix"/>
       <xsl:with-param name="all" select="$all"/>
-      <xsl:with-param name="src" select="$src"/>
-      <xsl:with-param name="img" select="$img"/>
+      <xsl:with-param name="page" select="$page"/>
     </xsl:apply-templates>
   </xsl:copy>
 </xsl:template>

@@ -44,6 +44,7 @@ function createTreeNav(items) {
     const ul = document.createElement('ul');
     const expandedNodes = getExpandedNodes();
     const activeNodeId = getActiveNode();
+    const iconEn = false;
 
     items.forEach(item => {
         const li = document.createElement('li');
@@ -63,18 +64,19 @@ function createTreeNav(items) {
         a.href = (pathToRoot + item.link) || '#';
 
         // 20x20 Image Icon Rendering
-        if (item.icon) {
-            const img = document.createElement('img');
-            img.src = item.icon;
-            img.className = 'item-icon';
-            img.alt = '';
-            a.appendChild(img);
-        } else {
-            const placeholder = document.createElement('span');
-            placeholder.className = 'item-icon-placeholder';
-            a.appendChild(placeholder);
+        if (iconEn) {
+            if (item.icon) {
+                const img = document.createElement('img');
+                img.src = item.icon;
+                img.className = 'item-icon';
+                img.alt = '';
+                a.appendChild(img);
+            } else {
+                const placeholder = document.createElement('span');
+                placeholder.className = 'item-icon-placeholder';
+                a.appendChild(placeholder);
+            }
         }
-
         const textSpan = document.createElement('span');
         textSpan.className = 'item-text';
         textSpan.textContent = item.title;

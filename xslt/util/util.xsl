@@ -13,5 +13,53 @@
                      if ($prefix != '') then '/' else '',
                      $file)"/>
   </xsl:function>
+  <xsl:function name="func:relative-path">
+    <xsl:param name="base"/>
+    <xsl:param name="target"/>
+
+    <!-- Basisverzeichnis: wenn kein '/', dann leer -->
+    <xsl:variable name="baseDir"
+                  select="
+      if (contains($base, '/'))
+      then replace($base, '/[^/]*$', '')
+      else ''
+    "/>
+
+    <!-- Segmente, leere raus -->
+    <xsl:variable name="baseSegs"   select="tokenize($baseDir, '/')[. != '']"/>
+    <xsl:variable name="targetSegs" select="tokenize($target,   '/')[. != '']"/>
+
+    <!-- gemeinsamer Präfix -->
+    <xsl:variable name="common"
+                  select="
+      for $i in 1 to min((count($baseSegs), count($targetSegs)))
+      return
+        if ($baseSegs[$i] = $targetSegs[$i])
+        then $baseSegs[$i]
+        else ()
+    "/>
+
+    <xsl:variable name="commonLen" select="count($common)"/>
+
+    <!-- wie oft hoch? -->
+    <xsl:variable name="upCount" select="count($baseSegs) - $commonLen"/>
+
+    <xsl:variable name="up"
+                  select="string-join(for $i in 1 to $upCount return '..', '/')"/>
+
+    <!-- Rest des Zielpfads -->
+    <xsl:variable name="rest"
+                  select="string-join(subsequence($targetSegs, $commonLen + 1), '/')"/>
+
+    <!-- Ergebnis -->
+    <xsl:sequence
+            select="
+      if ($up = '')
+      then $rest
+      else concat($up, '/', $rest)
+    "/>
+  </xsl:function>
+
+
 
 </xsl:stylesheet>

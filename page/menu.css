@@ -4,7 +4,7 @@
 :root {
     --bg-header: #ffffff;
     --bg-sidebar: #ffffff;
-    --bg-main: #f8fafc;
+    --bg-main: #ffffff;
     --bg-hover: #f1f5f9;
     --bg-active: #e0f2fe;
 
@@ -22,6 +22,8 @@
     --z-sidebar: 1000;
     --z-backdrop: 990;
     --z-header: 500;
+
+    --indention: 16px;
 }
 
 *, *::before, *::after {
@@ -182,6 +184,7 @@ body {
 
 .tree-nav ul {
     list-style: none;
+    padding-left: 0;
 }
 
 .tree-nav li {
@@ -219,7 +222,7 @@ body {
     flex: 1;
     height: 100%;
     min-height: var(--touch-target);
-    padding-left: 16px;
+    padding-left: calc(1*var(--indention));
     text-decoration: none;
     color: var(--text-main);
     overflow: hidden;
@@ -290,47 +293,12 @@ body {
 }
 
 /* Indentation for Submenus */
-.submenu .item-link { padding-left: 32px; }
-.submenu .submenu .item-link { padding-left: 48px; }
-.submenu .submenu .submenu .item-link { padding-left: 64px; }
+.submenu .item-link { padding-left: calc(2*var(--indention)); }
+.submenu .submenu .item-link { padding-left: calc(3*var(--indention)); }
+.submenu .submenu .submenu .item-link { padding-left: calc(4*var(--indention));; }
+.submenu .submenu .submenu .submenu .item-link { padding-left: calc(5*var(--indention));; }
 
 /* Hidden State for Search */
 .tree-node.is-hidden {
     display: none !important;
-}
-
-/* ==========================================================================
-   5. MAIN CONTENT AREA
-   ========================================================================== */
-.main-content {
-    margin-top: var(--header-height);
-    padding: 24px 16px;
-    max-width: 900px;
-    margin-left: auto;
-    margin-right: auto;
-}
-
-.card {
-    background: #ffffff;
-    border: 1px solid var(--border-color);
-    border-radius: 12px;
-    padding: 24px;
-    box-shadow: 0 1px 3px rgba(0,0,0,0.05);
-}
-
-.card h2 {
-    margin-bottom: 12px;
-    font-size: 20px;
-}
-
-.card p {
-    color: var(--text-muted);
-    margin-bottom: 12px;
-}
-
-code {
-    background: var(--bg-hover);
-    padding: 2px 6px;
-    border-radius: 4px;
-    font-size: 13px;
 }
