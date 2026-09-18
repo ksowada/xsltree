@@ -130,13 +130,9 @@
     <xsl:param name="src"/>
     <xsl:param name="img"/>
     <header class="site-header">
-      <div class="header-left">
-        <button id="sidebar-toggle" class="btn-hamburger" aria-label="Menü öffnen" aria-expanded="false">
-          <svg class="hamburger-icon" viewBox="0 0 24 24">
-            <line x1="3" y1="12" x2="21" y2="12"></line>
-            <line x1="3" y1="6" x2="21" y2="6"></line>
-            <line x1="3" y1="18" x2="21" y2="18"></line>
-          </svg>
+        <button id="sidebar-toggle" class="menu-toggle" aria-label="Menü öffnen">
+          <span>☰</span>
+          <span>Menü</span>
         </button>
         <a href="{func:pathToRoot($scriptPrefix,'index.html')}">
           <div class="logo">
@@ -144,7 +140,6 @@
             <xsl:if test="$all/name"><span class="logo"><xsl:value-of select="$all/name"/></span></xsl:if>
           </div>
         </a>
-      </div>
     </header>
   </xsl:template>
 
@@ -153,33 +148,24 @@
     <xsl:param name="all"/>
     <xsl:param name="src"/>
     <xsl:param name="img"/>
+
     <!-- Sidebar Overlay Backdrop -->
-    <div id="sidebar-backdrop" class="sidebar-backdrop"></div>
+    <div id="backdrop" class="backdrop"></div>
 
-    <!-- Off-Canvas Sidebar Drawer -->
-    <aside id="sidebar-drawer" class="sidebar-drawer" aria-label="Hauptnavigation">
+    <!-- Off-Canvas Sidebar -->
+    <aside id="sidebar" class="sidebar">
       <div class="sidebar-header">
-        <span class="sidebar-title">Menü Navigation</span>
-        <button id="sidebar-close" class="sidebar-close-btn" aria-label="Menü schließen">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <line x1="18" y1="6" x2="6" y2="18"></line>
-            <line x1="6" y1="6" x2="18" y2="18"></line>
-          </svg>
-        </button>
+        <div class="sidebar-title">Navigation</div>
+        <button id="sidebar-close" class="close-btn" aria-label="Menü schließen">✕</button>
       </div>
 
-      <!-- Live Search Filter -->
-      <div class="sidebar-search-container">
-        <div class="search-input-wrapper">
-          <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <circle cx="11" cy="11" r="8"></circle>
-            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-          </svg>
-          <input type="text" id="sidebar-search-input" class="sidebar-search-input" placeholder="Menü durchsuchen..."/>
-        </div>
+      <div class="search-container">
+        <input type="text" id="menu-search" class="search-input" placeholder="Menü durchsuchen..."/>
       </div>
 
-      <nav id="sidebar-tree-root" class="sidebar-body"></nav>
+      <nav class="tree-nav">
+        <ul id="tree-root"></ul>
+      </nav>
     </aside>
   </xsl:template>
 

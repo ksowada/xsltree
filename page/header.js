@@ -1,276 +1,163 @@
-// 1. JSON-Struktur direkt im Script hinterlegt
-// const menuData = [
-//   { "title": "Home", "url": "/" },
-//   { 
-//     "title": "Leistungen", "url": "#", 
-//     "children": [
-//       { "title": "Webdesign", "url": "/webdesign" },
-//       { "title": "SEO", "url": "/seo" },
-//       { "title": "Hosting", "url": "/hosting" }
-//     ] 
-//   },
-//   { "title": "Über uns", "url": "/about" },
-//   { "title": "Kontakt", "url": "/kontakt" }
-// ];
-
-// SessionStorage Helpers
-const STORAGE_KEY_EXPANDED = "sidebar_expanded_nodes";
-const STORAGE_KEY_ACTIVE = "sidebar_active_link";
+/* ==========================================================================
+   2. SESSION STORAGE MANAGEMENT
+   ========================================================================== */
+const STORAGE_KEY_EXPANDED = "expandedNodeIds";
+const STORAGE_KEY_ACTIVE = "sidebar_active_node";
 
 function getExpandedNodes() {
     try {
-        return new Set(JSON.parse(sessionStorage.getItem(STORAGE_KEY_EXPANDED) || "[]"));
+        const data = sessionStorage.getItem(STORAGE_KEY_EXPANDED);
+        return data ? JSON.parse(data) : [];
     } catch (e) {
-        return new Set();
+        return [];
     }
 }
 
-function saveExpandedNodes(expandedSet) {
-    sessionStorage.setItem(STORAGE_KEY_EXPANDED, JSON.stringify(Array.from(expandedSet)));
+function saveExpandedNodes(nodesArray) {
+    try {
+        sessionStorage.setItem(STORAGE_KEY_EXPANDED, JSON.stringify(nodesArray));
+    } catch (e) {}
 }
 
-function setNodeExpandedState(nodeId, isExpanded) {
-    const expandedSet = getExpandedNodes();
-    if (isExpanded) {
-        expandedSet.add(nodeId);
+function toggleNodeStorage(nodeId) {
+    let expanded = getExpandedNodes();
+    if (expanded.includes(nodeId)) {
+        expanded = expanded.filter(id => id !== nodeId);
     } else {
-        expandedSet.delete(nodeId);
+        expanded.push(nodeId);
     }
-    saveExpandedNodes(expandedSet);
+    saveExpandedNodes(expanded);
 }
 
-function getActiveLink() {
-    return window.location.hash || sessionStorage.getItem(STORAGE_KEY_ACTIVE) || "#dashboard";
+function getActiveNode() {
+    return sessionStorage.getItem(STORAGE_KEY_ACTIVE);
 }
 
-function setActiveLink(link) {
-    sessionStorage.setItem(STORAGE_KEY_ACTIVE, link);
+function setActiveNode(nodeId) {
+    sessionStorage.setItem(STORAGE_KEY_ACTIVE, nodeId);
 }
 
-// DOM References
-const sidebarDrawer = document.getElementById('sidebar-drawer');
-const sidebarBackdrop = document.getElementById('sidebar-backdrop');
-const sidebarToggleBtn = document.getElementById('sidebar-toggle');
-const sidebarCloseBtn = document.getElementById('sidebar-close');
-const sidebarTreeRoot = document.getElementById('sidebar-tree-root');
-const searchInput = document.getElementById('sidebar-search-input');
-
-
-// Sidebar Off-Canvas Open/Close Controls
-function openSidebar() {
-    sidebarDrawer.classList.add('is-open');
-    sidebarBackdrop.classList.add('is-active');
-    sidebarToggleBtn.setAttribute('aria-expanded', 'true');
-    document.body.style.overflow = 'hidden';
-}
-
-function closeSidebar() {
-    sidebarDrawer.classList.remove('is-open');
-    sidebarBackdrop.classList.remove('is-active');
-    sidebarToggleBtn.setAttribute('aria-expanded', 'false');
-    document.body.style.overflow = '';
-}
-
-sidebarToggleBtn.addEventListener('click', () => {
-    sidebarDrawer.classList.contains('is-open') ? closeSidebar() : openSidebar();
-});
-
-sidebarCloseBtn.addEventListener('click', closeSidebar);
-sidebarBackdrop.addEventListener('click', closeSidebar);
-
-document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && sidebarDrawer.classList.contains('is-open')) {
-        closeSidebar();
-    }
-});
-
-
-/**
- * Finds and expands parent nodes if a child is active
- */
-function ensureParentsExpanded(items, targetLink, parentPath = []) {
-    for (const item of items) {
-        const currentPath = [...parentPath, item.id];
-        if (item.link === targetLink) {
-            const expandedSet = getExpandedNodes();
-            parentPath.forEach(id => expandedSet.add(id));
-            saveExpandedNodes(expandedSet);
-            return true;
-        }
-        if (item.children && item.children.length > 0) {
-            if (ensureParentsExpanded(item.children, targetLink, currentPath)) {
-                return true;
-            }
-        }
-    }
-    return false;
-}
-
-/**
- * Main Recursive Function to build DOM elements from JSON
- */
-function createTree(items, level = 0) {
-    const container = document.createElement('div');
-    container.className = 'menu-tree';
-
-    const expandedSet = getExpandedNodes();
-    const currentActiveLink = getActiveLink();
+/* ==========================================================================
+   3. RECURSIVE TREE GENERATOR
+   ========================================================================== */
+function createTreeNav(items) {
+    const ul = document.createElement('ul');
+    const expandedNodes = getExpandedNodes();
+    const activeNodeId = getActiveNode();
 
     items.forEach(item => {
-        const hasChildren = item.children && item.children.length > 0;
-        const isExpanded = expandedSet.has(item.id);
-        const isActive = (item.link === currentActiveLink);
+        const li = document.createElement('li');
+        li.className = 'tree-node';
+        li.dataset.id = item.id;
+        li.dataset.title = item.title.toLowerCase();
 
-        const itemWrapper = document.createElement('div');
-        itemWrapper.className = 'menu-item-wrapper';
-        itemWrapper.setAttribute('data-title', item.title.toLowerCase());
-
-        // Row container
         const row = document.createElement('div');
-        row.className = `menu-item-row ${isActive ? 'is-active' : ''}`;
-        row.setAttribute('data-node-id', item.id);
-
-        // 1. Text Link Target (<a href="...">)
-        const linkBtn = document.createElement('a');
-        linkBtn.className = 'menu-link-target';
-        linkBtn.href = (pathToRoot + item.link) || '#';
-
-        // Calculate left padding for indentation
-        const paddingLeft = 12 + (level * 16);
-        linkBtn.style.paddingLeft = `${paddingLeft}px`;
-
-        // Render Image Icon (<img src="...">) or Bullet
-        if (item.icon) {
-            const imgEl = document.createElement('img');
-            imgEl.src = item.icon;
-            imgEl.alt = "";
-            imgEl.className = 'menu-icon-img';
-            linkBtn.appendChild(imgEl);
-        } else if (level > 0) {
-            const bullet = document.createElement('span');
-            bullet.className = 'tree-bullet';
-            linkBtn.appendChild(bullet);
+        row.className = 'item-row';
+        if (item.id === activeNodeId) {
+            row.classList.add('is-active');
         }
 
-        const labelSpan = document.createElement('span');
-        labelSpan.textContent = item.title;
-        linkBtn.appendChild(labelSpan);
+        // Left Link Area (Text / Icon click)
+        const a = document.createElement('a');
+        a.className = 'item-link';
+        a.href = (pathToRoot + item.link) || '#';
 
-        // Click Event on Text Link -> Navigate & Save Active State
-        linkBtn.addEventListener('click', (e) => {
-            setActiveLink(item.link);
-            updateActiveHighlight(item.link, item.title);
-            closeSidebar();
+        // 20x20 Image Icon Rendering
+        if (item.icon) {
+            const img = document.createElement('img');
+            img.src = item.icon;
+            img.className = 'item-icon';
+            img.alt = '';
+            a.appendChild(img);
+        } else {
+            const placeholder = document.createElement('span');
+            placeholder.className = 'item-icon-placeholder';
+            a.appendChild(placeholder);
+        }
+
+        const textSpan = document.createElement('span');
+        textSpan.className = 'item-text';
+        textSpan.textContent = item.title;
+        a.appendChild(textSpan);
+
+        // Click Handler: Mark Active & Navigate
+        a.addEventListener('click', () => {
+            document.querySelectorAll('.item-row.is-active').forEach(el => el.classList.remove('is-active'));
+            row.classList.add('is-active');
+            setActiveNode(item.id);
+
+            if (window.innerWidth < 1024) {
+                closeSidebar();
+            }
         });
 
-        row.appendChild(linkBtn);
+        row.appendChild(a);
 
-        // 2. Expand/Collapse Arrow Button (Toggles Accordion & Storage)
-        if (hasChildren) {
+        // Right Toggle Button for Submenu (Accordion)
+        if (item.children && item.children.length > 0) {
             const toggleBtn = document.createElement('button');
-            toggleBtn.className = 'btn-toggle-accordion';
+            toggleBtn.className = 'toggle-btn';
             toggleBtn.setAttribute('aria-label', `${item.title} Untermenü umschalten`);
+            toggleBtn.innerHTML = '<span class="arrow-icon"></span>';
 
-            const arrowSvg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-            arrowSvg.setAttribute("class", `arrow-svg ${isExpanded ? 'is-rotated' : ''}`);
-            arrowSvg.setAttribute("viewBox", "0 0 24 24");
-
-            const polyline = document.createElementNS("http://www.w3.org/2000/svg", "polyline");
-            polyline.setAttribute("points", "9 18 15 12 9 6");
-            arrowSvg.appendChild(polyline);
-            toggleBtn.appendChild(arrowSvg);
-
-            // Submenu Container
-            const submenuContainer = document.createElement('div');
-            submenuContainer.className = `submenu-container ${isExpanded ? 'is-expanded' : ''}`;
-
-            const submenuInner = document.createElement('div');
-            submenuInner.className = 'submenu-inner';
-
-            submenuInner.appendChild(createTree(item.children, level + 1));
-            submenuContainer.appendChild(submenuInner);
-
-            // Arrow Click Event -> Toggle Submenu & Save to sessionStorage
             toggleBtn.addEventListener('click', (e) => {
                 e.stopPropagation();
-                const nowExpanded = !submenuContainer.classList.contains('is-expanded');
-
-                if (nowExpanded) {
-                    submenuContainer.classList.add('is-expanded');
-                    arrowSvg.classList.add('is-rotated');
-                } else {
-                    submenuContainer.classList.remove('is-expanded');
-                    arrowSvg.classList.remove('is-rotated');
-                }
-
-                setNodeExpandedState(item.id, nowExpanded);
+                li.classList.toggle('is-expanded');
+                toggleNodeStorage(item.id);
             });
 
             row.appendChild(toggleBtn);
-            itemWrapper.appendChild(row);
-            itemWrapper.appendChild(submenuContainer);
+
+            const submenuDiv = document.createElement('div');
+            submenuDiv.className = 'submenu';
+            submenuDiv.appendChild(createTreeNav(item.children));
+
+            li.appendChild(row);
+            li.appendChild(submenuDiv);
+
+            // Restore expanded state
+            if (expandedNodes.includes(item.id)) {
+                li.classList.add('is-expanded');
+            }
         } else {
-            itemWrapper.appendChild(row);
+            li.appendChild(row);
         }
 
-        container.appendChild(itemWrapper);
+        ul.appendChild(li);
     });
 
-    return container;
+    return ul;
 }
 
-/**
- * Updates active class in DOM and main content status
- */
-function updateActiveHighlight(activeLink, titleOverride) {
-    document.querySelectorAll('.menu-item-row').forEach(row => {
-        row.classList.remove('is-active');
-    });
+function autoExpandActivePath() {
+    const activeNodeId = getActiveNode();
+    if (!activeNodeId) return;
 
-    // Find matching item by link attribute
-    const matchingLink = document.querySelector(`.menu-link-target[href="${activeLink}"]`);
-    if (matchingLink) {
-        const parentRow = matchingLink.closest('.menu-item-row');
-        if (parentRow) {
-            parentRow.classList.add('is-active');
+    const activeLi = document.querySelector(`.tree-node[data-id="${activeNodeId}"]`);
+    if (activeLi) {
+        let parent = activeLi.parentElement;
+        let expandedNodes = getExpandedNodes();
+
+        while (parent) {
+            if (parent.classList && parent.classList.contains('tree-node')) {
+                parent.classList.add('is-expanded');
+                const parentId = parent.dataset.id;
+                if (parentId && !expandedNodes.includes(parentId)) {
+                    expandedNodes.push(parentId);
+                }
+            }
+            parent = parent.parentElement;
         }
+        saveExpandedNodes(expandedNodes);
     }
 }
-
-// searchInput.addEventListener('input', (e) => {
-//     const query = e.target.value.toLowerCase().trim();
-//     const allWrappers = sidebarTreeRoot.querySelectorAll('.menu-item-wrapper');
-//
-//     if (!query) {
-//         // Restore default tree view
-//         allWrappers.forEach(w => w.classList.remove('hidden'));
-//         return;
-//     }
-//
-//     allWrappers.forEach(wrapper => {
-//         const title = wrapper.getAttribute('data-title') || "";
-//         const matches = title.includes(query);
-//
-//         if (matches) {
-//             wrapper.classList.remove('hidden');
-//             // Expand parent submenus if a child matches search query
-//             let parentSubmenu = wrapper.closest('.submenu-container');
-//             while (parentSubmenu) {
-//                 parentSubmenu.classList.add('is-expanded');
-//                 const toggleArrow = parentSubmenu.previousElementSibling?.querySelector('.arrow-svg');
-//                 if (toggleArrow) toggleArrow.classList.add('is-rotated');
-//                 parentSubmenu = parentSubmenu.parentElement.closest('.submenu-container');
-//             }
-//         } else {
-//             wrapper.classList.add('hidden');
-//         }
-//     });
-// });
 
 /* ==========================================================================
    4. REALTIME SEARCH & FILTER LOGIC
    ========================================================================== */
-   // const searchInput = document.getElementById('menu-search');
+function initSearch() {
+    const searchInput = document.getElementById('menu-search');
+    if (!searchInput) return;
 
     searchInput.addEventListener('input', (e) => {
         const query = e.target.value.toLowerCase().trim();
@@ -318,34 +205,52 @@ function updateActiveHighlight(activeLink, titleOverride) {
             }
         });
     });
-
-
-// Initialize Menu on Page Load
-function initSidebar() {
-    const currentActive = getActiveLink();
-    ensureParentsExpanded(menuData, currentActive);
-
-    sidebarTreeRoot.innerHTML = '';
-
-    // Menü erst ab den Kindern des 1. Elements aufbauen
-    if (menuData[0] && menuData[0].children) {
-        sidebarTreeRoot.appendChild(createTree(menuData[0].children));
-    } else {
-        sidebarTreeRoot.appendChild(createTree(menuData));
-    }
-
-    updateActiveHighlight(currentActive);
 }
 
-// Listen for hash changes (e.g. from test buttons)
-window.addEventListener('hashchange', () => {
-    const activeLink = window.location.hash;
-    setActiveLink(activeLink);
-    initSidebar();
+/* ==========================================================================
+   5. SIDEBAR DRAWER CONTROLLER
+   ========================================================================== */
+const sidebar = document.getElementById('sidebar');
+const backdrop = document.getElementById('backdrop');
+const toggleBtn = document.getElementById('sidebar-toggle');
+const closeBtn = document.getElementById('sidebar-close');
+
+function openSidebar() {
+    sidebar.classList.add('is-open');
+    backdrop.classList.add('is-open');
+    document.body.style.overflow = 'hidden';
+}
+
+function closeSidebar() {
+    sidebar.classList.remove('is-open');
+    backdrop.classList.remove('is-open');
+    document.body.style.overflow = '';
+}
+
+toggleBtn.addEventListener('click', openSidebar);
+closeBtn.addEventListener('click', closeSidebar);
+backdrop.addEventListener('click', closeSidebar);
+
+/* ==========================================================================
+   6. INITIALIZATION
+   ========================================================================== */
+document.addEventListener('DOMContentLoaded', () => {
+    const treeRoot = document.getElementById('tree-root');
+    if (treeRoot) {
+        // Menü erst ab den Kindern des 1. Elements aufbauen
+        if (menuData[0] && menuData[0].children) {
+            treeRoot.appendChild(createTreeNav(menuData[0].children));
+        } else {
+            treeRoot.appendChild(createTreeNav(menuData));
+        }
+        //treeRoot.appendChild(createTreeNav(menuData));
+        autoExpandActivePath();
+        initSearch();
+    }
 });
-
-window.addEventListener('DOMContentLoaded', initSidebar);
-
+/* ==========================================================================
+   6. IN-PAGE-NAVIGATION
+   ========================================================================== */
 // Helper: Traversiert den Baum, flacht ihn ab und speichert Eltern-Referenzen
 function flattenMenu(items, parent = null, flatList = []) {
   items.forEach(item => {
