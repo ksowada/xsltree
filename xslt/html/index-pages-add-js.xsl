@@ -1,242 +1,298 @@
 <xsl:stylesheet
-    version="3.0"
-    xmlns:xsl="http://www.w3.org/1999/XSL/Transform"
-    xmlns:h="http://www.w3.org/1999/xhtml"
-    xmlns:func="urn:my-functions"
-    exclude-result-prefixes="func h">   <!-- Default XHTML -->
-  <xsl:include href="../util/util.xsl"/>
-  <xsl:output method="html" version="5" omit-xml-declaration="yes" />
+        version="3.0"
+        xmlns:xsl="http://www.w3.org/1999/XSL/Transform"
+        xmlns:h="http://www.w3.org/1999/xhtml"
+        xmlns:func="urn:my-functions"
+        exclude-result-prefixes="func h">   <!-- Default XHTML -->
+    <xsl:include href="../util/util.xsl"/>
+    <xsl:output method="html" version="5" omit-xml-declaration="yes"/>
 
-  <!-- Root page -->
-  <xsl:template match="/pages">
-    <xsl:variable name="all" select="all"/>
-    <xsl:apply-templates select="*">
-        <xsl:with-param name="all" select="$all"/>
-      </xsl:apply-templates>
-  </xsl:template>
- 
-  <!-- Jede page erzeugt ein neues XHTML-Dokument -->
-  <xsl:template match="page">
-    <xsl:param name="all"/>
-    <xsl:variable name="page" select="."/>
-    <xsl:variable name="src" select="@link"/>
+    <!-- Root page -->
+    <xsl:template match="/pages">
+        <xsl:variable name="all" select="all"/>
+        <xsl:apply-templates select="*">
+            <xsl:with-param name="all" select="$all"/>
+        </xsl:apply-templates>
+    </xsl:template>
 
-    <!-- Pfadtiefe berechnen -->
-    <xsl:variable name="depth" select="string-length(@link) - string-length(translate(@link, '/', ''))"/>
-    <xsl:variable name="scriptPrefix" select="string-join(for $i in 1 to $depth return '..', '/')"/>
+    <!-- Jede page erzeugt ein neues XHTML-Dokument -->
+    <xsl:template match="page">
+        <xsl:param name="all"/>
+        <xsl:variable name="page" select="."/>
+        <xsl:variable name="src" select="@link"/>
 
-    <xsl:variable name="doc" select="document($src)"/>
-    <xsl:message>transform: <xsl:value-of select="$src"/></xsl:message>
-    <xsl:result-document href="{$src}">
-      <xsl:apply-templates select="$doc">
-        <xsl:with-param name="scriptPrefix" select="$scriptPrefix"/>
-        <xsl:with-param name="all" select="$all"/>
-        <xsl:with-param name="page" select="$page"/>
-      </xsl:apply-templates>
-    </xsl:result-document>
-    <!-- Auch verschachtelte pages weiter verarbeiten -->
-    <xsl:apply-templates select="page">
-        <xsl:with-param name="all" select="$all"/>
-      </xsl:apply-templates>
-  </xsl:template>
+        <!-- Pfadtiefe berechnen -->
+        <xsl:variable name="depth" select="string-length(@link) - string-length(translate(@link, '/', ''))"/>
+        <xsl:variable name="scriptPrefix" select="string-join(for $i in 1 to $depth return '..', '/')"/>
 
-  <!-- HEAD erweitern – ohne Prefix -->
-  <xsl:template match="h:head">
-    <xsl:param name="scriptPrefix"/>
-    <xsl:param name="all"/>
-    <xsl:param name="page"/>
+        <xsl:variable name="doc" select="document($src)"/>
+        <xsl:message>transform: <xsl:value-of select="$src"/></xsl:message>
+        <xsl:result-document href="{$src}">
+            <xsl:apply-templates select="$doc">
+                <xsl:with-param name="scriptPrefix" select="$scriptPrefix"/>
+                <xsl:with-param name="all" select="$all"/>
+                <xsl:with-param name="page" select="$page"/>
+            </xsl:apply-templates>
+        </xsl:result-document>
+        <!-- Auch verschachtelte pages weiter verarbeiten -->
+        <xsl:apply-templates select="page">
+            <xsl:with-param name="all" select="$all"/>
+        </xsl:apply-templates>
+    </xsl:template>
 
-    <xsl:variable name="pageUrl" select="concat($all/address,replace($page/@src, '\.[^.]*$', ''))"/>
-    <head>
-      <xsl:copy-of select="@*"/>
-      <xsl:apply-templates select="node()"/>
-      <xsl:if test="not(//h:meta[@name='viewport'])"><meta name="viewport" content="width=device-width, initial-scale=1.0"/></xsl:if> <!-- extreme important for mobile first indexing -->
-      <xsl:if test="not(//h:meta[@name='robots'])"><meta name="robots" content="index, follow"/></xsl:if>
-      <xsl:if test="not(//h:link[@rel='canonical'])"><link rel="canonical" href="{$pageUrl}"/></xsl:if> <!-- avoid duplicate content. remove file-ending. f.e. https://football-better.com/index -->
+    <!-- HEAD erweitern – ohne Prefix -->
+    <xsl:template match="h:head">
+        <xsl:param name="scriptPrefix"/>
+        <xsl:param name="all"/>
+        <xsl:param name="page"/>
 
-      <!-- OPEN GRAPH (Social Media Vorschau) -->
-      <xsl:if test="not(//h:meta[@property='og:type'])"><meta property="og:type" content="website"/></xsl:if>
-      <xsl:if test="not(//h:meta[@property='og:title'])"><meta property="og:title" content="{//h:title}"/></xsl:if>
-      <xsl:if test="not(//h:meta[@property='og:description'])"><meta property="og:description" content="{//h:meta[@name='description']/@content}"/></xsl:if>
-      <xsl:if test="not(//h:meta[@property='og:url'])"><meta property="og:url" content="{$pageUrl}"/></xsl:if>
-      <xsl:if test="not(//h:meta[@property='og:image'])"><meta property="og:image" content="{concat($all/address,$page/@img)}"/></xsl:if>
+        <xsl:variable name="pageUrl" select="concat($all/address,replace($page/@src, '\.[^.]*$', ''))"/>
+        <head>
+            <xsl:copy-of select="@*"/>
+            <xsl:apply-templates select="node()">
+                <xsl:with-param name="scriptPrefix" select="$scriptPrefix"/>
+                <xsl:with-param name="all" select="$all"/>
+                <xsl:with-param name="page" select="$page"/>
+            </xsl:apply-templates>
+            <xsl:if test="not(//h:meta[@name='viewport'])">
+                <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+            </xsl:if> <!-- extreme important for mobile first indexing -->
+            <xsl:if test="not(//h:meta[@name='robots'])">
+                <meta name="robots" content="index, follow"/>
+            </xsl:if>
+            <xsl:if test="not(//h:link[@rel='canonical'])">
+                <link rel="canonical" href="{$pageUrl}"/>
+            </xsl:if> <!-- avoid duplicate content. remove file-ending. f.e. https://football-better.com/index -->
 
-
-      <!-- Standard-Favicon für Browser-Tabs (.ico oder .png) -->
-      <link rel="icon" href="{func:pathToRoot($scriptPrefix,'favicon.ico')}" sizes="any"/>
-
-      <!-- Für Apple-Geräte (Home-Bildschirm) -->
-      <link rel="apple-touch-icon" href="{func:pathToRoot($scriptPrefix,'apple-touch-icon.png')}"/>
-
-      <!-- scripts and css-links -->
-      <xsl:text>&#10;</xsl:text>
-      <script>const pathToRoot = '<xsl:value-of select="func:pathToRoot($scriptPrefix,'')"/>';
-      const pathToThis = '<xsl:value-of select="$page/@link"/>';
-      </script>
-      <xsl:text>&#10;</xsl:text>
-      <!-- Script einfügen -->
-      <script src="{func:pathToRoot($scriptPrefix,'index.js')}" defer="defer"/>
-      <xsl:text>&#10;</xsl:text>
-      <script src="{func:pathToRoot($scriptPrefix,'header.js')}" defer="defer"/>
-      <xsl:text>&#10;</xsl:text>
-     <link rel="stylesheet" href="{func:pathToRoot($scriptPrefix,'menu.css')}"/>
-<!--       <link rel="stylesheet" href="{func:pathToRoot($scriptPrefix,'style.css')}"/>-->
-
-    </head>
-  </xsl:template>
-
-<xsl:template match="h:body">
-  <xsl:param name="scriptPrefix"/>
-  <xsl:param name="all"/>
-  <xsl:param name="page"/>
-  <body>
-    <!-- header insert -->
-    <xsl:call-template name="menu-header">
-        <xsl:with-param name="scriptPrefix" select="$scriptPrefix"/>
-        <xsl:with-param name="all" select="$all"/>
-        <xsl:with-param name="page" select="$page"/>
-    </xsl:call-template>
-
-    <xsl:call-template name="menu-sidebar">
-      <xsl:with-param name="scriptPrefix" select="$scriptPrefix"/>
-      <xsl:with-param name="all" select="$all"/>
-      <xsl:with-param name="page" select="$page"/>
-    </xsl:call-template>
+            <!-- OPEN GRAPH (Social Media Vorschau) -->
+            <xsl:if test="not(//h:meta[@property='og:type'])">
+                <meta property="og:type" content="website"/>
+            </xsl:if>
+            <xsl:if test="not(//h:meta[@property='og:title'])">
+                <meta property="og:title" content="{//h:title}"/>
+            </xsl:if>
+            <xsl:if test="not(//h:meta[@property='og:description'])">
+                <meta property="og:description" content="{//h:meta[@name='description']/@content}"/>
+            </xsl:if>
+            <xsl:if test="not(//h:meta[@property='og:url'])">
+                <meta property="og:url" content="{$pageUrl}"/>
+            </xsl:if>
+            <xsl:if test="not(//h:meta[@property='og:image'])">
+                <meta property="og:image" content="{concat($all/address,$page/@img)}"/>
+            </xsl:if>
 
 
-    <!-- move former body content into main -->
-    <main>
-      <xsl:apply-templates select="@* | node()"/>
-      <xsl:if test="$page/page">
-        <div class="card-container">
-        <xsl:for-each select="$page/page">
-          <div class="card">
-<!--            <xsl:message>base: <xsl:value-of select="$page/@link"/> target: <xsl:value-of select="@imgsmall"/> relative:<xsl:value-of select="func:relative-path($page/@link,@imgsmall)"/></xsl:message>-->
-            <img src="{func:relative-path($page/@link,@imgsmall)}" class="card-image" alt="Vorschaubild" />
-            <div class="card-content">
-              <h2 class="card-title"><xsl:value-of select="@title"/></h2>
-              <p class="card-description"><xsl:value-of select="@description"/></p>
-              <a href="{func:relative-path($page/@link,@link)}" class="card-button"><xsl:value-of select="@title"/></a>
+            <!-- Standard-Favicon für Browser-Tabs (.ico oder .png) -->
+            <link rel="icon" href="{func:pathToRoot($scriptPrefix,'favicon.ico')}" sizes="any"/>
+
+            <!-- Für Apple-Geräte (Home-Bildschirm) -->
+            <link rel="apple-touch-icon" href="{func:pathToRoot($scriptPrefix,'apple-touch-icon.png')}"/>
+
+            <!-- scripts and css-links -->
+            <xsl:text>&#10;</xsl:text>
+            <script>const pathToRoot = '<xsl:value-of select="func:pathToRoot($scriptPrefix,'')"/>';
+                const pathToThis = '<xsl:value-of select="$page/@link"/>';
+            </script>
+            <xsl:text>&#10;</xsl:text>
+            <!-- Script einfügen -->
+            <script src="{func:pathToRoot($scriptPrefix,'index.js')}" defer="defer"/>
+            <xsl:text>&#10;</xsl:text>
+            <script src="{func:pathToRoot($scriptPrefix,'header.js')}" defer="defer"/>
+            <xsl:text>&#10;</xsl:text>
+            <link rel="stylesheet" href="{func:pathToRoot($scriptPrefix,'menu.css')}"/>
+            <!--       <link rel="stylesheet" href="{func:pathToRoot($scriptPrefix,'style.css')}"/>-->
+
+        </head>
+    </xsl:template>
+
+    <xsl:template match="h:body">
+        <xsl:param name="scriptPrefix"/>
+        <xsl:param name="all"/>
+        <xsl:param name="page"/>
+        <body>
+            <!-- header insert -->
+            <xsl:call-template name="menu-header">
+                <xsl:with-param name="scriptPrefix" select="$scriptPrefix"/>
+                <xsl:with-param name="all" select="$all"/>
+                <xsl:with-param name="page" select="$page"/>
+            </xsl:call-template>
+
+            <xsl:call-template name="menu-sidebar">
+                <xsl:with-param name="scriptPrefix" select="$scriptPrefix"/>
+                <xsl:with-param name="all" select="$all"/>
+                <xsl:with-param name="page" select="$page"/>
+            </xsl:call-template>
+
+
+            <!-- move former body content into main -->
+            <main>
+                <xsl:apply-templates select="@* | node()"/>
+                <xsl:if test="$page/page">
+                    <div class="card-container">
+                        <xsl:for-each select="$page/page">
+                            <div class="card">
+                                <!--            <xsl:message>base: <xsl:value-of select="$page/@link"/> target: <xsl:value-of select="@imgsmall"/> relative:<xsl:value-of select="func:relative-path($page/@link,@imgsmall)"/></xsl:message>-->
+                                <img src="{func:relative-path($page/@link,@imgsmall)}" class="card-image"
+                                     alt="Vorschaubild"/>
+                                <div class="card-content">
+                                    <h2 class="card-title">
+                                        <xsl:value-of select="@title"/>
+                                    </h2>
+                                    <p class="card-description">
+                                        <xsl:value-of select="@description"/>
+                                    </p>
+                                    <a href="{func:relative-path($page/@link,@link)}" class="card-button">
+                                        <xsl:value-of select="@title"/>
+                                    </a>
+                                </div>
+                            </div>
+                        </xsl:for-each>
+                    </div>
+                </xsl:if>
+
+            </main>
+
+            <!-- footer insert -->
+            <xsl:call-template name="menu-footer">
+                <xsl:with-param name="scriptPrefix" select="$scriptPrefix"/>
+                <xsl:with-param name="all" select="$all"/>
+                <xsl:with-param name="page" select="$page"/>
+            </xsl:call-template>
+        </body>
+    </xsl:template>
+
+    <!-- append domain name to page title if not already contained -->
+    <xsl:template match="h:title">
+        <xsl:param name="scriptPrefix"/>
+        <xsl:param name="all"/>
+        <xsl:param name="page"/>
+        <title>
+            <xsl:choose>
+                <xsl:when test="contains(., $all/name)">
+                    <xsl:value-of select="."/>
+                </xsl:when>
+                <xsl:otherwise>
+                    <xsl:value-of select="."/>
+                    <xsl:text> | </xsl:text>
+                    <xsl:value-of select="$all/name"/>
+                </xsl:otherwise>
+            </xsl:choose>
+        </title>
+    </xsl:template>
+
+    <xsl:template name="menu-header">
+        <xsl:param name="scriptPrefix"/>
+        <xsl:param name="all"/>
+        <xsl:param name="page"/>
+        <header class="site-header">
+            <button id="sidebar-toggle" class="menu-toggle" aria-label="Menü öffnen">
+                <span>☰</span>
+                <span>Menü</span>
+            </button>
+            <a href="{func:pathToRoot($scriptPrefix,'index.html')}">
+                <div class="logo">
+                    <xsl:if test="$all/logo">
+                        <img src="{func:pathToRoot($scriptPrefix,$all/logo)}" alt="logo" class="logo"/>
+                    </xsl:if>
+                    <xsl:if test="$all/name">
+                        <span class="logo">
+                            <xsl:value-of select="$all/name"/>
+                        </span>
+                    </xsl:if>
+                </div>
+            </a>
+        </header>
+    </xsl:template>
+
+    <xsl:template name="menu-sidebar">
+        <xsl:param name="scriptPrefix"/>
+        <xsl:param name="all"/>
+        <xsl:param name="page"/>
+
+        <!-- Sidebar Overlay Backdrop -->
+        <div id="backdrop" class="backdrop"></div>
+
+        <!-- Off-Canvas Sidebar -->
+        <aside id="sidebar" class="sidebar">
+            <div class="sidebar-header">
+                <div class="sidebar-title">Navigation</div>
+                <button id="sidebar-close" class="close-btn" aria-label="Menü schließen">✕</button>
             </div>
-          </div>
-        </xsl:for-each>
-        </div>
-      </xsl:if>
 
-    </main>
+            <div class="search-container">
+                <input type="text" id="menu-search" class="search-input" placeholder="Menü durchsuchen..."/>
+            </div>
 
-    <!-- footer insert -->
-    <xsl:call-template name="menu-footer">
-      <xsl:with-param name="scriptPrefix" select="$scriptPrefix"/>
-      <xsl:with-param name="all" select="$all"/>
-      <xsl:with-param name="page" select="$page"/>
-    </xsl:call-template>
-  </body>
-</xsl:template>
+            <nav class="tree-nav">
+                <ul id="tree-root"></ul>
+            </nav>
+        </aside>
+    </xsl:template>
 
-  <xsl:template name="menu-header">
-    <xsl:param name="scriptPrefix"/>
-    <xsl:param name="all"/>
-    <xsl:param name="page"/>
-    <header class="site-header">
-        <button id="sidebar-toggle" class="menu-toggle" aria-label="Menü öffnen">
-          <span>☰</span>
-          <span>Menü</span>
-        </button>
-        <a href="{func:pathToRoot($scriptPrefix,'index.html')}">
-          <div class="logo">
-            <xsl:if test="$all/logo"><img src="{func:pathToRoot($scriptPrefix,$all/logo)}" alt="logo" class="logo" /></xsl:if>
-            <xsl:if test="$all/name"><span class="logo"><xsl:value-of select="$all/name"/></span></xsl:if>
-          </div>
-        </a>
-    </header>
-  </xsl:template>
+    <xsl:template name="menu-footer">
+        <xsl:param name="scriptPrefix"/>
+        <xsl:param name="all"/>
+        <xsl:param name="page"/>
+        <!-- Seiten-Navigation vor dem Footer -->
+        <nav class="page-nav" id="pageNav" aria-label="Seiten-Navigation"></nav>
 
-  <xsl:template name="menu-sidebar">
-    <xsl:param name="scriptPrefix"/>
-    <xsl:param name="all"/>
-    <xsl:param name="page"/>
+        <footer>
+            <div class="footer-container">
 
-    <!-- Sidebar Overlay Backdrop -->
-    <div id="backdrop" class="backdrop"></div>
+                <!-- Linke Seite: Copyright / Info -->
+                <div class="footer-info">
+                    <p>©
+                        <xsl:value-of select="$all/copyright"/> -
+                        <xsl:value-of select="$all/author"/>
+                    </p>
+                </div>
 
-    <!-- Off-Canvas Sidebar -->
-    <aside id="sidebar" class="sidebar">
-      <div class="sidebar-header">
-        <div class="sidebar-title">Navigation</div>
-        <button id="sidebar-close" class="close-btn" aria-label="Menü schließen">✕</button>
-      </div>
+                <!-- Mitte: Social Media Links -->
+                <div class="footer-social">
+                    <xsl:for-each select="$all/social/*">
+                        <a href="{.}" target="_blank">
+                            <xsl:value-of select="name()"/>
+                        </a>
+                    </xsl:for-each>
+                </div>
 
-      <div class="search-container">
-        <input type="text" id="menu-search" class="search-input" placeholder="Menü durchsuchen..."/>
-      </div>
+                <!-- Rechte Seite: Rechtliches -->
+                <div class="footer-legal">
+                    <a href="{func:pathToRoot($scriptPrefix,'Impressum.html')}">Impressum</a>
+                    <a href="{func:pathToRoot($scriptPrefix,'Datenschutz.html')}">Datenschutz</a>
+                    <a href="{func:pathToRoot($scriptPrefix,'contact/contact.html ')}">Kontakt</a>
+                </div>
 
-      <nav class="tree-nav">
-        <ul id="tree-root"></ul>
-      </nav>
-    </aside>
-  </xsl:template>
+            </div>
+        </footer>
+    </xsl:template>
 
-<xsl:template name="menu-footer">
-  <xsl:param name="scriptPrefix"/>
-  <xsl:param name="all"/>
-  <xsl:param name="page"/>
-  <!-- Seiten-Navigation vor dem Footer -->
-  <nav class="page-nav" id="pageNav" aria-label="Seiten-Navigation"></nav>
+    <xsl:template match="*">
+        <xsl:param name="scriptPrefix"/>
+        <xsl:param name="all"/>
+        <xsl:param name="page"/>
+        <xsl:element name="{local-name()}">
+            <xsl:apply-templates select="@* | node()">
+                <xsl:with-param name="scriptPrefix" select="$scriptPrefix"/>
+                <xsl:with-param name="all" select="$all"/>
+                <xsl:with-param name="page" select="$page"/>
+            </xsl:apply-templates>
+        </xsl:element>
+    </xsl:template>
 
-  <footer>
-    <div class="footer-container">
-      
-      <!-- Linke Seite: Copyright / Info -->
-      <div class="footer-info">
-        <p>© <xsl:value-of select="$all/copyright"/> - <xsl:value-of select="$all/author"/></p>
-      </div>
-
-      <!-- Mitte: Social Media Links -->
-      <div class="footer-social">
-          <xsl:for-each select="$all/social/*">
-              <a href="{.}" target="_blank">
-                <xsl:value-of select="name()"/>
-              </a>
-          </xsl:for-each>
-      </div>
-
-      <!-- Rechte Seite: Rechtliches -->
-      <div class="footer-legal">
-        <a href="{func:pathToRoot($scriptPrefix,'Impressum.html')}">Impressum</a>
-        <a href="{func:pathToRoot($scriptPrefix,'Datenschutz.html')}">Datenschutz</a>
-      </div>
-
-    </div>
-  </footer>
-</xsl:template>
-
-<xsl:template match="*">
-  <xsl:param name="scriptPrefix"/>
-  <xsl:param name="all"/>
-  <xsl:param name="page"/>
-  <xsl:element name="{local-name()}">
-    <xsl:apply-templates select="@* | node()">
-      <xsl:with-param name="scriptPrefix" select="$scriptPrefix"/>
-      <xsl:with-param name="all" select="$all"/>
-      <xsl:with-param name="page" select="$page"/>
-    </xsl:apply-templates>
-  </xsl:element>
-</xsl:template>
-
-  <!-- Standard-Kopie -->
-<xsl:template match="node()|@*" priority="-1">
-  <xsl:param name="scriptPrefix"/>
-  <xsl:param name="all"/>
-  <xsl:param name="page"/>
-  <xsl:copy>
-    <xsl:apply-templates select="node()|@*">
-      <xsl:with-param name="scriptPrefix" select="$scriptPrefix"/>
-      <xsl:with-param name="all" select="$all"/>
-      <xsl:with-param name="page" select="$page"/>
-    </xsl:apply-templates>
-  </xsl:copy>
-</xsl:template>
+    <!-- Standard-Kopie -->
+    <xsl:template match="node()|@*" priority="-1">
+        <xsl:param name="scriptPrefix"/>
+        <xsl:param name="all"/>
+        <xsl:param name="page"/>
+        <xsl:copy>
+            <xsl:apply-templates select="node()|@*">
+                <xsl:with-param name="scriptPrefix" select="$scriptPrefix"/>
+                <xsl:with-param name="all" select="$all"/>
+                <xsl:with-param name="page" select="$page"/>
+            </xsl:apply-templates>
+        </xsl:copy>
+    </xsl:template>
 
 
 </xsl:stylesheet>
