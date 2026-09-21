@@ -253,8 +253,7 @@ body {
 .toggle-btn {
     width: var(--touch-target);
     height: var(--touch-target);
-    background: none;
-    border: none;
+    background: #eed;
     cursor: pointer;
     display: flex;
     align-items: center;
@@ -262,6 +261,10 @@ body {
     color: var(--text-muted);
     transition: transform var(--transition-speed), color var(--transition-speed);
     flex-shrink: 0;
+    border-style: solid;
+    border-color: #888;
+    border-width: 1px;
+    margin-right: 0.5rem;
 }
 
 .toggle-btn:hover {

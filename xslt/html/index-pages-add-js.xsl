@@ -64,9 +64,12 @@
                 <link rel="canonical" href="{$pageUrl}"/>
             </xsl:if> <!-- avoid duplicate content. remove file-ending. f.e. https://football-better.com/index -->
 
-            <!-- OPEN GRAPH (Social Media Vorschau) -->
+            <!-- OPEN GRAPH (Social Media Vorschau) / Facebook / LinkedIn -->
             <xsl:if test="not(//h:meta[@property='og:type'])">
                 <meta property="og:type" content="website"/>
+            </xsl:if>
+            <xsl:if test="not(//h:meta[@property='og:url'])">
+                <meta property="og:url" content="{$pageUrl}"/>
             </xsl:if>
             <xsl:if test="not(//h:meta[@property='og:title'])">
                 <meta property="og:title" content="{//h:title}"/>
@@ -74,13 +77,35 @@
             <xsl:if test="not(//h:meta[@property='og:description'])">
                 <meta property="og:description" content="{//h:meta[@name='description']/@content}"/>
             </xsl:if>
-            <xsl:if test="not(//h:meta[@property='og:url'])">
-                <meta property="og:url" content="{$pageUrl}"/>
-            </xsl:if>
             <xsl:if test="not(//h:meta[@property='og:image'])">
                 <meta property="og:image" content="{concat($all/address,$page/@img)}"/>
             </xsl:if>
+            <xsl:if test="not(//h:meta[@property='og:locale'])">
+                <meta property="og:locale" content="{$all/locale}"/>
+            </xsl:if>
+            <xsl:if test="not(//h:meta[@property='og:site_name'])">
+                <meta property="og:site_name" content="{$all/name}"/>
+            </xsl:if>
 
+            <!-- Twitter / X -->
+            <xsl:if test="not(//h:meta[@name='twitter:card'])">
+                <meta name="twitter:card" content="summary_large_image"/>
+            </xsl:if>
+            <xsl:if test="not(//h:meta[@name='twitter:url'])">
+                <meta name="twitter:url" content="{$pageUrl}"/>
+            </xsl:if>
+            <xsl:if test="not(//h:meta[@name='twitter:title'])">
+                <meta name="twitter:title" content="{//h:title}"/>
+            </xsl:if>
+            <xsl:if test="not(//h:meta[@name='twitter:description'])">
+                <meta name="twitter:description" content="{//h:meta[@name='description']/@content}"/>
+            </xsl:if>
+            <xsl:if test="not(//h:meta[@name='twitter:image'])">
+                <meta name="twitter:image" content="{concat($all/address,$page/@img)}"/>
+            </xsl:if>
+            <xsl:if test="not(//h:meta[@name='twitter:creator'])">
+                <meta name="twitter:creator" content="{$all/twitter_creator}"/>
+            </xsl:if>
 
             <!-- Standard-Favicon für Browser-Tabs (.ico oder .png) -->
             <link rel="icon" href="{func:pathToRoot($scriptPrefix,'favicon.ico')}" sizes="any"/>
@@ -133,7 +158,7 @@
                             <div class="card">
                                 <!--            <xsl:message>base: <xsl:value-of select="$page/@link"/> target: <xsl:value-of select="@imgsmall"/> relative:<xsl:value-of select="func:relative-path($page/@link,@imgsmall)"/></xsl:message>-->
                                 <img src="{func:relative-path($page/@link,@imgsmall)}" class="card-image"
-                                     alt="Vorschaubild"/>
+                                     alt="{concat('Vorschaubild für ',@title)}"/>
                                 <div class="card-content">
                                     <h2 class="card-title">
                                         <xsl:value-of select="@title"/>
