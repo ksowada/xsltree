@@ -46,7 +46,7 @@
         <xsl:param name="all"/>
         <xsl:param name="page"/>
 
-        <xsl:variable name="pageUrl" select="concat($all/address,replace($page/@src, '\.[^.]*$', ''))"/>
+        <xsl:variable name="pageUrl" select="concat($all/address,replace($page/@link, '\.[^.]*$', ''))"/>
         <head>
             <xsl:copy-of select="@*"/>
             <xsl:apply-templates select="node()">
@@ -155,6 +155,7 @@
                 <xsl:if test="$page/page">
                     <div class="card-container">
                         <xsl:for-each select="$page/page">
+                        <a href="{func:relative-path($page/@link,@link)}">
                             <div class="card">
                                 <!--            <xsl:message>base: <xsl:value-of select="$page/@link"/> target: <xsl:value-of select="@imgsmall"/> relative:<xsl:value-of select="func:relative-path($page/@link,@imgsmall)"/></xsl:message>-->
                                 <img src="{func:relative-path($page/@link,@imgsmall)}" class="card-image"
@@ -166,11 +167,9 @@
                                     <p class="card-description">
                                         <xsl:value-of select="@description"/>
                                     </p>
-                                    <a href="{func:relative-path($page/@link,@link)}" class="card-button">
-                                        <xsl:value-of select="@title"/>
-                                    </a>
                                 </div>
                             </div>
+                        </a>
                         </xsl:for-each>
                     </div>
                 </xsl:if>
@@ -212,8 +211,8 @@
         <header class="site-header">
             <button id="sidebar-toggle" class="menu-toggle" aria-label="Menü öffnen">
                 <span>☰</span>
-                <span>Menü</span>
             </button>
+            <div id="breadcrumbNav"></div>
             <a href="{func:pathToRoot($scriptPrefix,'index.html')}">
                 <div class="logo">
                     <xsl:if test="$all/logo">
@@ -283,8 +282,8 @@
 
                 <!-- Rechte Seite: Rechtliches -->
                 <div class="footer-legal">
-                    <a href="{func:pathToRoot($scriptPrefix,'Impressum.html')}">Impressum</a>
-                    <a href="{func:pathToRoot($scriptPrefix,'Datenschutz.html')}">Datenschutz</a>
+                    <a href="{func:pathToRoot($scriptPrefix,'impressum/Impressum.html')}">Impressum</a>
+                    <a href="{func:pathToRoot($scriptPrefix,'impressum/Datenschutz.html')}">Datenschutz</a>
                     <a href="{func:pathToRoot($scriptPrefix,'contact/contact.html ')}">Kontakt</a>
                 </div>
 
