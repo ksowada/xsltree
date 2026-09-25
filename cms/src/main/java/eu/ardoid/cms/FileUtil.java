@@ -13,6 +13,7 @@ import java.nio.file.Paths;
 import java.nio.file.SimpleFileVisitor;
 import java.nio.file.StandardCopyOption;
 import java.nio.file.attribute.BasicFileAttributes;
+import java.util.Set;
 
 public class FileUtil {
 
@@ -38,6 +39,11 @@ public class FileUtil {
     }
     
     public static void copyDirectory(Path source, Path target) throws IOException {
+        // Auszuschließende Verzeichnisse
+        Set<String> excludedDirs = Set.of("node_modules");
+
+        // Auszuschließende Dateiendungen
+        Set<String> excludedExtensions = Set.of(".zip");
 
         // Zielverzeichnis anlegen
         if (!Files.exists(target)) {
@@ -48,6 +54,11 @@ public class FileUtil {
 
             @Override
             public FileVisitResult preVisitDirectory(Path dir, BasicFileAttributes attrs) throws IOException {
+                String dirName = dir.getFileName().toString();
+                if (excludedDirs.contains(dirName)) {
+                    return FileVisitResult.SKIP_SUBTREE;
+                }
+
                 Path relative = source.relativize(dir);
                 Path targetDir = target.resolve(relative);
 
@@ -60,6 +71,13 @@ public class FileUtil {
 
             @Override
             public FileVisitResult visitFile(Path file, BasicFileAttributes attrs) throws IOException {
+                String fileName = file.getFileName().toString().toLowerCase();
+
+                for (String extension : excludedExtensions) {
+                    if (fileName.endsWith(extension)) {
+                        return FileVisitResult.CONTINUE;
+                    }
+                }
                 Path relative = source.relativize(file);
                 Path targetFile = target.resolve(relative);
 

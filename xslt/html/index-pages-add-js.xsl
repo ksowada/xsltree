@@ -284,7 +284,7 @@
                 <div class="footer-legal">
                     <a href="{func:pathToRoot($scriptPrefix,'impressum/Impressum.html')}">Impressum</a>
                     <a href="{func:pathToRoot($scriptPrefix,'impressum/Datenschutz.html')}">Datenschutz</a>
-                    <a href="{func:pathToRoot($scriptPrefix,'contact/contact.html ')}">Kontakt</a>
+                    <a href="{func:pathToRoot($scriptPrefix,'contact/contact.html')}">Kontakt</a>
                 </div>
 
             </div>
