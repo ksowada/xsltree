@@ -131,8 +131,19 @@
             <link rel="stylesheet" href="{func:pathToRoot($scriptPrefix,'menu.css')}"/>
             <!--       <link rel="stylesheet" href="{func:pathToRoot($scriptPrefix,'style.css')}"/>-->
 
+            <!-- <script type="application/ld+json"> -->
+            <xsl:text>&#10;</xsl:text>
+            <xsl:if test="not(//h:script[@type='application/ld+json'])">
+                <xsl:call-template name="ld-json">
+                    <xsl:with-param name="scriptPrefix" select="$scriptPrefix"/>
+                    <xsl:with-param name="all" select="$all"/>
+                    <xsl:with-param name="page" select="$page"/>
+                </xsl:call-template>
+            </xsl:if>
+            <xsl:text>&#10;</xsl:text>
+
             <!-- matomo tracking code -->
-            <script>
+            <script defer="defer">
                 var _paq = window._paq = window._paq || [];
                 /* tracker methods like "setCustomDimension" should be called before "trackPageView" */
                 _paq.push(['trackPageView']);
@@ -179,9 +190,9 @@
                                 <img src="{func:relative-path($page/@link,@imgsmall)}" class="card-image"
                                      alt="{concat('Vorschaubild für ',@title)}"/>
                                 <div class="card-content">
-                                    <h2 class="card-title">
+                                    <h3 class="card-title">
                                         <xsl:value-of select="@title"/>
-                                    </h2>
+                                    </h3>
                                     <p class="card-description">
                                         <xsl:value-of select="@description"/>
                                     </p>
@@ -308,6 +319,107 @@
             </div>
         </footer>
     </xsl:template>
+
+    <xsl:template name="ld-json">
+        <xsl:param name="scriptPrefix"/>
+        <xsl:param name="all"/>
+        <xsl:param name="page"/>
+        <xsl:variable name="pageUrl" select="concat($all/address,func:shortenUrl($page/@link))"/>
+        <script type="application/ld+json">
+            <xsl:if test="$page/page">
+                {
+                "@context": "https://schema.org",
+                "@graph": [
+                {
+                "@type": "CollectionPage",
+                "@id": "<xsl:value-of select="$pageUrl"/>/#webpage",
+                "url": "<xsl:value-of select="$pageUrl"/>/",
+                "name": "<xsl:value-of select="//h:title"/>",
+                "headline": "<xsl:value-of select="//h:title"/>",
+                "description": "<xsl:value-of select="//h:meta[@name='description']/@content"/>",
+                "inLanguage": "de-DE",
+                "datePublished": "<xsl:value-of select="$all/datePublished"/>",
+                "dateModified": "<xsl:value-of select="format-dateTime(current-dateTime(), '[Y0001]-[M01]-[D01]T[H01]:[m01]:[s01][Z]')"/>",
+                "publisher": {
+                    "@type": "Organization",
+                    "name": "<xsl:value-of select="$all/name"/>",
+                    "url": "<xsl:value-of select="$all/address"/>"
+                },
+                "author": {
+                    "@type": "Organization",
+                    "name": "<xsl:value-of select="$all/name"/>",
+                    "url": "<xsl:value-of select="$all/address"/>"
+                },
+                "isPartOf": {
+                    "@type": "WebSite",
+                    "@id": "<xsl:value-of select="$all/address"/>#website"
+                },
+                "image": "<xsl:value-of select="concat($all/address,$page/@img)"/>",
+                "primaryImageOfPage": {
+                    "@type": "ImageObject",
+                    "url": "<xsl:value-of select="concat($all/address,$page/@img)"/>"
+                }
+                },
+                {
+                    "@type": "ItemList",
+                    "@id": "<xsl:value-of select="$pageUrl"/>/#topics",
+                    "name": "Spartipps nach Kategorien",
+                    "itemListElement": [
+                        <xsl:for-each select="$page/page">
+                            {
+                            "@type": "ListItem",
+                            "position": <xsl:value-of select="position()"/>,
+                            "name": "<xsl:value-of select="@title"/>",
+                            "url": "<xsl:value-of select="func:shortenUrl(@link)"/>"
+                            }
+                            <xsl:if test="position() != last()">,</xsl:if>
+                        </xsl:for-each>
+                    ]
+                }
+                ]
+                }
+            </xsl:if>
+            <xsl:if test="not($page/page)">
+                    {
+                        "@context": "https://schema.org",
+                        "@graph": [
+                            {
+                            "@type": "TechArticle",
+                            "@id": "<xsl:value-of select="$pageUrl"/>/#article",
+                            "url": "<xsl:value-of select="$pageUrl"/>/",
+                            "name": "<xsl:value-of select="//h:title"/>",
+                            "headline": "<xsl:value-of select="//h:title"/>",
+                            "description": "<xsl:value-of select="//h:meta[@name='description']/@content"/>",
+                            "isPartOf": {
+                                "@type": "WebSite",
+                                "@id": "<xsl:value-of select="$all/address"/>#website"
+                            },
+                            "image": "<xsl:value-of select="concat($all/address,$page/@img)"/>",
+                            "primaryImageOfPage": {
+                                "@type": "ImageObject",
+                                "url": "<xsl:value-of select="concat($all/address,$page/@img)"/>"
+                            },
+                            "datePublished": "<xsl:value-of select="$all/datePublished"/>",
+                            "dateModified": "<xsl:value-of select="format-dateTime(current-dateTime(), '[Y0001]-[M01]-[D01]T[H01]:[m01]:[s01][Z]')"/>",
+                            "mainEntityOfPage": "<xsl:value-of select="$pageUrl"/>/",
+                            "inLanguage": "de-DE",
+                            "publisher": {
+                                "@type": "Organization",
+                                "name": "<xsl:value-of select="$all/name"/>",
+                                "url": "<xsl:value-of select="$all/address"/>"
+                            },
+                            "author": {
+                                "@type": "Organization",
+                                "name": "<xsl:value-of select="$all/name"/>",
+                                "url": "<xsl:value-of select="$all/address"/>"
+                            }
+                            }
+                        ]
+                    }
+            </xsl:if>
+        </script>
+    </xsl:template>
+
 
     <xsl:template match="*">
         <xsl:param name="scriptPrefix"/>
