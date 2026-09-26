@@ -60,6 +60,12 @@
     "/>
   </xsl:function>
 
+  <!-- remove index.html or .html ending -->
+  <xsl:function name="func:shortenUrl" as="xs:string">
+    <xsl:param name="url"/>
+    <xsl:sequence select="replace(
+            replace($url, '/index\.html$', ''),'\.html$','')"/>
+  </xsl:function>
 
 
 </xsl:stylesheet>

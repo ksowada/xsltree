@@ -46,7 +46,11 @@
         <xsl:param name="all"/>
         <xsl:param name="page"/>
 
-        <xsl:variable name="pageUrl" select="concat($all/address,replace($page/@link, '\.[^.]*$', ''))"/>
+<!--        <xsl:variable name="pageUrl" select="concat($all/address,replace($page/@link, '\.[^.]*$', ''))"/>-->
+        <!-- remove index.html or .html ending -->
+<!--        <xsl:variable name="pageUrl" select="concat($all/address,replace(-->
+<!--            replace($page/@link, '/index\.html$', ''),'\.html$',''))"/>-->
+        <xsl:variable name="pageUrl" select="concat($all/address,func:shortenUrl($page/@link))"/>
         <head>
             <xsl:copy-of select="@*"/>
             <xsl:apply-templates select="node()">
@@ -155,7 +159,7 @@
                 <xsl:if test="$page/page">
                     <div class="card-container">
                         <xsl:for-each select="$page/page">
-                        <a href="{func:relative-path($page/@link,@link)}">
+                        <a href="{func:shortenUrl(func:relative-path($page/@link,@link))}">
                             <div class="card">
                                 <!--            <xsl:message>base: <xsl:value-of select="$page/@link"/> target: <xsl:value-of select="@imgsmall"/> relative:<xsl:value-of select="func:relative-path($page/@link,@imgsmall)"/></xsl:message>-->
                                 <img src="{func:relative-path($page/@link,@imgsmall)}" class="card-image"
@@ -282,9 +286,9 @@
 
                 <!-- Rechte Seite: Rechtliches -->
                 <div class="footer-legal">
-                    <a href="{func:pathToRoot($scriptPrefix,'impressum/Impressum.html')}">Impressum</a>
-                    <a href="{func:pathToRoot($scriptPrefix,'impressum/Datenschutz.html')}">Datenschutz</a>
-                    <a href="{func:pathToRoot($scriptPrefix,'contact/contact.html')}">Kontakt</a>
+                    <a href="{func:pathToRoot($scriptPrefix,'impressum')}">Impressum</a>
+                    <a href="{func:pathToRoot($scriptPrefix,'datenschutz')}">Datenschutz</a>
+                    <a href="{func:pathToRoot($scriptPrefix,'contact')}">Kontakt</a>
                 </div>
 
             </div>
