@@ -6,12 +6,17 @@
 
   <!-- Funktion: erzeugt einen Pfad wie ../meinScript.js -->
   <xsl:function name="func:pathToRoot" as="xs:string">
-    <xsl:param name="prefix"/>
-    <xsl:param name="file"/>
-    <xsl:sequence
-      select="concat($prefix,
-                     if ($prefix != '') then '/' else '',
-                     $file)"/>
+    <xsl:param name="prefix" as="xs:string?"/>
+    <xsl:param name="file" as="xs:string?"/>
+    <xsl:sequence select="
+if (string($prefix) = '' and string($file) = '')
+then '/'
+else concat(
+string($prefix),
+if (string($prefix) != '') then '/' else '',
+string($file)
+)
+"/>
   </xsl:function>
   <xsl:function name="func:relative-path">
     <xsl:param name="base"/>
