@@ -26,7 +26,7 @@
         <xsl:variable name="scriptPrefix" select="string-join(for $i in 1 to $depth return '..', '/')"/>
 
         <xsl:variable name="doc" select="document($src)"/>
-        <xsl:message>transform: <xsl:value-of select="$src"/></xsl:message>
+<!--        <xsl:message>transform: <xsl:value-of select="$src"/></xsl:message>-->
         <xsl:result-document href="{$src}">
             <xsl:apply-templates select="$doc">
                 <xsl:with-param name="scriptPrefix" select="$scriptPrefix"/>
@@ -50,7 +50,9 @@
         <!-- remove index.html or .html ending -->
 <!--        <xsl:variable name="pageUrl" select="concat($all/address,replace(-->
 <!--            replace($page/@link, '/index\.html$', ''),'\.html$',''))"/>-->
+
         <xsl:variable name="pageUrl" select="concat($all/address,func:shortenUrl($page/@link))"/>
+        <xsl:message select="$pageUrl"/>
         <head>
             <xsl:copy-of select="@*"/>
             <xsl:apply-templates select="node()">
@@ -64,6 +66,7 @@
             <xsl:if test="not(//h:meta[@name='robots'])">
                 <meta name="robots" content="index, follow"/>
             </xsl:if>
+
             <xsl:if test="not(//h:link[@rel='canonical'])">
                 <link rel="canonical" href="{$pageUrl}"/>
             </xsl:if> <!-- avoid duplicate content. remove file-ending. f.e. https://football-better.com/index -->
@@ -242,7 +245,7 @@
                 <span>☰</span>
             </button>
             <div id="breadcrumbNav"></div>
-            <a href="{func:pathToRoot($scriptPrefix,'index.html')}">
+            <a href="{func:pathToRoot($scriptPrefix,'')}">
                 <div class="logo">
                     <xsl:if test="$all/logo">
                         <img src="{func:pathToRoot($scriptPrefix,$all/logo)}" alt="logo" class="logo"/>
@@ -311,9 +314,9 @@
 
                 <!-- Rechte Seite: Rechtliches -->
                 <div class="footer-legal">
-                    <a href="{func:pathToRoot($scriptPrefix,'impressum')}">Impressum</a>
-                    <a href="{func:pathToRoot($scriptPrefix,'datenschutz')}">Datenschutz</a>
-                    <a href="{func:pathToRoot($scriptPrefix,'contact')}">Kontakt</a>
+                    <a href="{func:pathToRoot($scriptPrefix,'impressum/')}">Impressum</a>
+                    <a href="{func:pathToRoot($scriptPrefix,'datenschutz/')}">Datenschutz</a>
+                    <a href="{func:pathToRoot($scriptPrefix,'contact/')}">Kontakt</a>
                 </div>
 
             </div>

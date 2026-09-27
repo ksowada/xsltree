@@ -1,9 +1,12 @@
 
 function shortenLink(link) {
     if (link.endsWith('index.html')) {
-        return link.slice(0, -'index.html'.length).replace(/\/+$/, '');
+        if (link === 'index.html') return pathToRoot // no trailing / for index.html
+        return pathToRoot + link.slice(0, -'index.html'.length).replace(/\/+$/, '') + '/';
     }
-    return link;
+    // use pathToRoot to create non-relative link
+    // use trailing slash for unity with server without redirects
+    return pathToRoot + link + '/';
 }
 
 /* ==========================================================================
@@ -69,7 +72,7 @@ function createTreeNav(items) {
         // Left Link Area (Text / Icon click)
         const a = document.createElement('a');
         a.className = 'item-link';
-        a.href = shortenLink(pathToRoot + item.link) || '#';
+        a.href = shortenLink(item.link) || '#';
 
         // 20x20 Image Icon Rendering
         if (iconEn) {
@@ -302,7 +305,7 @@ function buildPageNavigation(data) {
             return span;
         }
         const a = document.createElement('a');
-        a.href = shortenLink(pathToRoot + item.link);
+        a.href = shortenLink(item.link);
         a.textContent = `${prefix} ${item.title}`;
         return a;
     };
@@ -351,7 +354,7 @@ function buildBreadcrumbs(data) {
             return `<li class="breadcrumb-item active" aria-current="page">${title}</li>`;
         }
 
-        return `<li class="breadcrumb-item"><a href="${shortenLink(pathToRoot + item.link)}">${title}</a></li>`;
+        return `<li class="breadcrumb-item"><a href="${shortenLink(item.link)}">${title}</a></li>`;
     }).join('<span class="separator"> / </span>');
 
     breadcrumbContainer.innerHTML = `<nav aria-label="Breadcrumb"><ol class="breadcrumb">${itemsHTML}</ol></nav>`;

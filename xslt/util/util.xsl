@@ -64,7 +64,7 @@
   <xsl:function name="func:shortenUrl" as="xs:string">
     <xsl:param name="url"/>
     <xsl:sequence select="replace(
-            replace($url, '/index\.html$', ''),'\.html$','')"/>
+            replace($url, 'index\.html$', ''),'\.html$','')"/>
   </xsl:function>
 
 

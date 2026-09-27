@@ -4,12 +4,14 @@
 <xsl:stylesheet
         xmlns:xsl="http://www.w3.org/1999/XSL/Transform"
         xmlns:xs="http://www.w3.org/2001/XMLSchema"
+        xmlns:func="urn:my-functions"
         xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
         expand-text="yes"
         version="3.0"
         exclude-result-prefixes="xs"
 >
 
+    <xsl:include href="../util/util.xsl"/>
     <xsl:strip-space elements="*"/>
     <xsl:output method="xml" indent="yes" exclude-result-prefixes="xs"/>
 
@@ -24,7 +26,7 @@
 
     <xsl:template match="page">
         <xsl:variable name="src" select="@link"/>
-        <xsl:variable name="pageUrl" select="concat(/pages/all/address,replace($src, '\.[^.]*$', ''))"/>
+        <xsl:variable name="pageUrl" select="concat(/pages/all/address,func:shortenUrl($src))"/>
         <url>
             <loc><xsl:value-of select="$pageUrl"/></loc>
         </url>
