@@ -185,6 +185,7 @@
             <main>
                 <xsl:apply-templates select="@* | node()"/>
                 <xsl:if test="$page/page">
+                    <h2>Unterkategorien</h2>
                     <div class="card-container">
                         <xsl:for-each select="$page/page">
                         <a href="{func:shortenUrl(func:relative-path($page/@link,@link))}">

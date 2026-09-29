@@ -24,16 +24,26 @@ import org.w3c.dom.Element;
 public class DirToXml {
 
     public static void main(String[] args) {
-        // Pfade hier anpassen oder als Argumente übergeben
-//        String targetDirPath = "C:/MeinProjekt/Ordner"; 
-//        String outputXmlPath = "input.xml";
-//
-//        try {
-//            createDirListing(targetDirPath, outputXmlPath);
-//            System.out.println("XML erfolgreich erstellt: " + outputXmlPath);
-//        } catch (Exception e) {
-//            e.printStackTrace();
-//        }
+        if (args.length != 2) {
+            System.err.println("Verwendung: DirToXml <input-dir> <output-file>");
+            System.exit(1);
+        }
+
+        File inputDir = new File(args[0]);
+        File outputFile = new File(args[1]);
+
+        if (!inputDir.isDirectory()) {
+            System.err.println("Fehler: Eingabepfad ist kein Verzeichnis: " + inputDir);
+            System.exit(2);
+        }
+
+        try {
+            createDirListing(inputDir, outputFile);
+            System.out.println("XML erfolgreich erstellt: " + outputFile.getAbsolutePath());
+        } catch (Exception e) {
+            e.printStackTrace();
+            System.exit(3);
+        }
     }
 
     public static void createDirListing(File sourceDir, File outputFile) 
