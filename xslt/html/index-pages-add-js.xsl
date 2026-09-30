@@ -242,22 +242,24 @@
         <xsl:param name="all"/>
         <xsl:param name="page"/>
         <header class="site-header">
-            <button id="sidebar-toggle" class="menu-toggle" aria-label="Menü öffnen">
-                <span>☰</span>
-            </button>
-            <div id="breadcrumbNav"></div>
-            <a href="{func:pathToRoot($scriptPrefix,'')}">
-                <div class="logo">
-                    <xsl:if test="$all/logo">
-                        <img src="{func:pathToRoot($scriptPrefix,$all/logo)}" alt="logo" class="logo"/>
-                    </xsl:if>
-                    <xsl:if test="$all/name">
-                        <span class="logo">
-                            <xsl:value-of select="$all/name"/>
-                        </span>
-                    </xsl:if>
-                </div>
-            </a>
+            <div class="header-container">
+                <button id="sidebar-toggle" class="menu-toggle" aria-label="Menü öffnen">
+                    <span>☰</span>
+                </button>
+                <div id="breadcrumbNav"></div>
+                <a href="{func:pathToRoot($scriptPrefix,'')}">
+                    <div class="logo">
+                        <xsl:if test="$all/logo">
+                            <img src="{func:pathToRoot($scriptPrefix,$all/logo)}" alt="logo" class="logo"/>
+                        </xsl:if>
+                        <xsl:if test="$all/name">
+                            <span class="logo">
+                                <xsl:value-of select="$all/name"/>
+                            </span>
+                        </xsl:if>
+                    </div>
+                </a>
+            </div>
         </header>
     </xsl:template>
 
@@ -291,7 +293,9 @@
         <xsl:param name="all"/>
         <xsl:param name="page"/>
         <!-- Seiten-Navigation vor dem Footer -->
-        <nav class="page-nav" id="pageNav" aria-label="Seiten-Navigation"></nav>
+        <div class="page-nav-container">
+            <nav class="page-nav" id="pageNav" aria-label="Seiten-Navigation"></nav>
+        </div>
 
         <footer>
             <div class="footer-container">

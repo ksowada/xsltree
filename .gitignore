@@ -1,2 +1,5 @@
 target/
 cms/bin/
+cms/manifest.txt
+cms/DirToXml.jar
+.idea/
