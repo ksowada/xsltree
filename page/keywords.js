@@ -132,6 +132,7 @@
     modalBackdrop.classList.add('is-active');
     modal.classList.add('is-active');
     document.body.style.overflow = 'hidden'; // Prevent background scroll
+    document.documentElement.style.overflow = 'hidden';
   }
 
   function closeAllModals() {
@@ -139,6 +140,7 @@
     if (kwModal) kwModal.classList.remove('is-active');
     if (cloudModal) cloudModal.classList.remove('is-active');
     document.body.style.overflow = '';
+    document.documentElement.style.overflow = '';
   }
 
   // ---------------------------------------------------------------------------
