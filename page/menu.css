@@ -167,6 +167,15 @@
     flex-shrink: 0;
 }
 
+.item-menu-sitemap {
+    font-size: 1.05rem;
+    width: 20px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
 /* Overlay Backdrop */
 .backdrop {
     position: fixed;

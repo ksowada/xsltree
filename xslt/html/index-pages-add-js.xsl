@@ -250,13 +250,16 @@
         <xsl:param name="page"/>
         <header class="site-header">
             <div class="header-container">
-                <button id="sidebar-toggle" class="menu-toggle" aria-label="Menü öffnen">
-                    <span>☰</span>
-                </button>
+                <div class="button-group">
+                    <button id="sidebar-toggle" class="menu-toggle" aria-label="Menü öffnen">
+                        <span>☰</span>
+                    </button>
+                    <button id="tagcloud-toggle" class="tagcloud-btn" aria-label="Schlagwörter / Tag-Cloud öffnen" title="Schlagwörter-Übersicht">
+                        <span>#</span>
+                    </button>
+                </div>
                 <div id="breadcrumbNav"></div>
-                <button id="tagcloud-toggle" class="tagcloud-btn" aria-label="Schlagwörter / Tag-Cloud öffnen" title="Schlagwörter-Übersicht">
-                    <span>#</span>
-                </button>
+                
                 <a href="{func:pathToRoot($scriptPrefix,'')}">
                     <div class="logo">
                         <xsl:if test="$all/logo">
@@ -302,6 +305,14 @@
                             </a>
                         </div>
                     </li>
+                    <li class="tree-node">
+                        <div class="item-row">
+                            <a class="item-link" href="{func:pathToRoot($scriptPrefix,'sitemap/')}">
+                                <span class="item-menu-sitemap">🗺️</span>
+                                <span class="item-text">Sitemap</span>
+                            </a>
+                        </div>
+                    </li>
                 </ul>
                 <ul id="tree-root"></ul>
             </nav>
@@ -339,6 +350,7 @@
 
                 <!-- Rechte Seite: Rechtliches -->
                 <div class="footer-legal">
+                    <a href="{func:pathToRoot($scriptPrefix,'sitemap/')}">Sitemap</a>
                     <a href="{func:pathToRoot($scriptPrefix,'impressum/')}">Impressum</a>
                     <a href="{func:pathToRoot($scriptPrefix,'datenschutz/')}">Datenschutz</a>
                     <a href="{func:pathToRoot($scriptPrefix,'contact/')}">Kontakt</a>

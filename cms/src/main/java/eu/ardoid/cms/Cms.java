@@ -75,6 +75,23 @@ public class Cms {
             System.exit(0);
         }
 
+        // Generate sitemap HTML before copyDirectory and index-pages-add-js
+        File sitemapContentDir = new File(sourceDir, "sitemap");
+        if (!sitemapContentDir.exists()) {
+            sitemapContentDir.mkdirs();
+        }
+        File sitemapHtmlFile = new File(sitemapContentDir, "index.html");
+        File sitemapXsltFile = new File(webtoolDir, "xslt/html/sitemap-html.xsl");
+        if (sitemapXsltFile.exists()) {
+            System.out.println(inputFile.getName() + " => " + sitemapXsltFile.getName() + " => " + sitemapHtmlFile.getName());
+            try {
+                XsltRunner.transform(inputFile, sitemapXsltFile, sitemapHtmlFile);
+            } catch (Exception ex) {
+                System.getLogger(Cms.class.getName()).log(System.Logger.Level.ERROR, (String) null, ex);
+                System.exit(0);
+            }
+        }
+
         // copy source to outputDir
         try {
             System.out.println("copyDirectory:"+sourceDir.toString());

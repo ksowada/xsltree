@@ -1,0 +1,314 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xsl:stylesheet version="3.0"
+    xmlns:xsl="http://www.w3.org/1999/XSL/Transform"
+    xmlns:func="urn:my-functions"
+    exclude-result-prefixes="func">
+
+    <xsl:include href="../util/util.xsl"/>
+    <xsl:output method="xml" encoding="UTF-8" indent="yes" omit-xml-declaration="yes"/>
+
+    <xsl:template match="/pages">
+        <xsl:variable name="all" select="all"/>
+        <xsl:variable name="homePage" select="page[@link='index.html']"/>
+        <xsl:variable name="metaPages" select="page[@link!='index.html' and @link!='404.html' and @link!='sitemap/index.html']"/>
+        <xsl:variable name="totalCount" select="count(//page[not(@link='404.html') and not(@link='sitemap/index.html')])"/>
+
+        <html xmlns="http://www.w3.org/1999/xhtml" xml:lang="de" lang="de">
+            <head>
+                <title>Sitemap | Inhaltsverzeichnis</title>
+                <meta name="description" content="Vollständige Übersicht aller Themen, Ratgeber und Verbrauchsrechner auf spare-benzin.de in übersichtlicher hierarchischer Struktur."/>
+                <link rel="stylesheet" href="../style.css"/>
+                <link rel="stylesheet" href="../sitemap.css"/>
+                <script src="../sitemap.js" defer="defer">&#160;</script>
+            </head>
+            <body>
+                <div class="sitemap-page">
+                    <!-- Hero / Intro -->
+                    <header class="sitemap-hero">
+                        <div class="sitemap-hero-icon" aria-hidden="true">🗺️</div>
+                        <h1 class="sitemap-title">Sitemap &amp; Inhaltsverzeichnis</h1>
+                        <p class="sitemap-lead">
+                            Vollständige Übersicht aller Kapitel, physikalischen Grundlagen, Spartipps und interaktiven Verbrauchsrechner auf <strong>spare-benzin.de</strong> in übersichtlicher Hierarchie.
+                        </p>
+
+                        <!-- Quick Jump Bar -->
+                        <nav class="sitemap-quicknav" aria-label="Schnellzugriff auf Kategorien">
+                            <span class="quicknav-label">Schnellzugriff:</span>
+                            <div class="quicknav-chips">
+                                <a href="#sec-home" class="quicknav-chip">🏠 Startseite</a>
+                                <xsl:for-each select="$homePage/page">
+                                    <xsl:variable name="catId" select="replace(replace(@link, '/index\.html$', ''), '/', '-')"/>
+                                    <xsl:variable name="catIcon">
+                                        <xsl:choose>
+                                            <xsl:when test="contains(lower-case(@title), 'fahrweise')">🚗 </xsl:when>
+                                            <xsl:when test="contains(lower-case(@title), 'physik')">⚙️ </xsl:when>
+                                            <xsl:when test="contains(lower-case(@title), 'fahrten')">🚲 </xsl:when>
+                                            <xsl:otherwise>📂 </xsl:otherwise>
+                                        </xsl:choose>
+                                    </xsl:variable>
+                                    <a href="#sec-{$catId}" class="quicknav-chip">
+                                        <xsl:value-of select="concat($catIcon, @title)"/>
+                                    </a>
+                                </xsl:for-each>
+                                <a href="#sec-meta" class="quicknav-chip">ℹ️ Rechtliches &amp; Kontakt</a>
+                            </div>
+                        </nav>
+
+                        <!-- Search / Filter & Actions Toolbar -->
+                        <div class="sitemap-toolbar">
+                            <div class="sitemap-search-wrap">
+                                <span class="search-icon" aria-hidden="true">🔍</span>
+                                <input type="search" id="sitemap-search" class="sitemap-search-input" placeholder="In Sitemap suchen (z. B. Rechner, Motor, Autobahn, Rollwiderstand...)" aria-label="In Sitemap suchen" autocomplete="off"/>
+                                <button type="button" id="sitemap-clear-search" class="sitemap-clear-btn" aria-label="Suche zurücksetzen" style="display:none;">✕</button>
+                            </div>
+                            <div class="sitemap-toolbar-actions">
+                                <button type="button" id="sitemap-toggle-subtrees" class="sitemap-action-btn" aria-label="Alle Unterebenen ein- oder ausklappen">
+                                    <span class="btn-icon">▼</span>
+                                    <span class="btn-text">Alle einklappen</span>
+                                </button>
+                                <span id="sitemap-counter" class="sitemap-counter-badge" title="Gesamtzahl aller indizierten Seiten">
+                                    <xsl:value-of select="concat($totalCount, ' Seiten')"/>
+                                </span>
+                            </div>
+                        </div>
+                    </header>
+
+                    <!-- Root Home Page Card -->
+                    <section class="sitemap-section section-home" id="sec-home">
+                        <div class="sitemap-card root-card sitemap-item" data-title="{$homePage/@title}" data-desc="{$homePage/@description}">
+                            <div class="card-thumb-wrap">
+                                <xsl:variable name="homeImg" select="if ($homePage/@imgsmall and string($homePage/@imgsmall) != '') then func:relative-path('sitemap/index.html', $homePage/@imgsmall) else ''"/>
+                                <xsl:choose>
+                                    <xsl:when test="$homeImg != ''">
+                                        <img src="{$homeImg}" alt="{$homePage/@title}" class="sitemap-thumb" loading="lazy" width="80" height="80"/>
+                                    </xsl:when>
+                                    <xsl:otherwise>
+                                        <div class="sitemap-thumb-placeholder">🏠</div>
+                                    </xsl:otherwise>
+                                </xsl:choose>
+                            </div>
+                            <div class="card-body">
+                                <div class="card-meta">
+                                    <span class="sitemap-badge badge-root">Portal-Startseite</span>
+                                </div>
+                                <h2 class="card-title">
+                                    <a href="{func:shortenUrl(func:relative-path('sitemap/index.html', $homePage/@link))}">
+                                        <xsl:value-of select="$homePage/@title"/>
+                                    </a>
+                                </h2>
+                                <p class="card-desc">
+                                    <xsl:value-of select="$homePage/@description"/>
+                                </p>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- Categories (Level 1) -->
+                    <div class="sitemap-categories-wrap">
+                        <xsl:for-each select="$homePage/page">
+                            <xsl:variable name="catIndex" select="position()"/>
+                            <xsl:variable name="catId" select="replace(replace(@link, '/index\.html$', ''), '/', '-')"/>
+                            <xsl:variable name="subCount" select="count(.//page)"/>
+                            <xsl:variable name="catLink" select="func:shortenUrl(func:relative-path('sitemap/index.html', @link))"/>
+                            <xsl:variable name="catImg" select="if (@imgsmall and string(@imgsmall) != '') then func:relative-path('sitemap/index.html', @imgsmall) else ''"/>
+
+                            <section class="sitemap-section cat-section" id="sec-{$catId}">
+                                <!-- Category Banner -->
+                                <div class="cat-banner sitemap-item" data-title="{@title}" data-desc="{@description}">
+                                    <div class="cat-banner-inner">
+                                        <div class="cat-banner-body">
+                                            <div class="cat-badge-row">
+                                                <span class="sitemap-badge badge-cat">Hauptkategorie <xsl:value-of select="$catIndex"/></span>
+                                                <span class="sitemap-badge badge-count"><xsl:value-of select="$subCount"/> Themen &amp; Rechner</span>
+                                            </div>
+                                            <h2 class="cat-title">
+                                                <a href="{$catLink}">
+                                                    <xsl:value-of select="@title"/>
+                                                </a>
+                                            </h2>
+                                            <p class="cat-desc">
+                                                <xsl:value-of select="@description"/>
+                                            </p>
+                                        </div>
+                                        <xsl:if test="$catImg != ''">
+                                            <div class="cat-banner-thumb">
+                                                <a href="{$catLink}">
+                                                    <img src="{$catImg}" alt="{@title}" class="cat-thumb-img" loading="lazy" width="96" height="96"/>
+                                                </a>
+                                            </div>
+                                        </xsl:if>
+                                    </div>
+                                </div>
+
+                                <!-- Level 2 & 3 Tree Container -->
+                                <div class="sitemap-tree">
+                                    <xsl:for-each select="page">
+                                        <xsl:call-template name="render-level-2-node"/>
+                                    </xsl:for-each>
+                                </div>
+                            </section>
+                        </xsl:for-each>
+                    </div>
+
+                    <!-- Meta / Service Pages Section -->
+                    <section class="sitemap-section meta-section" id="sec-meta">
+                        <div class="meta-section-header">
+                            <h2 class="meta-section-title">Rechtliches, Kontakt &amp; Service</h2>
+                            <p class="meta-section-desc">Impressum, Datenschutzerklärung und Kontaktmöglichkeiten.</p>
+                        </div>
+                        <div class="meta-cards-grid">
+                            <xsl:for-each select="$metaPages">
+                                <xsl:variable name="metaLink" select="func:shortenUrl(func:relative-path('sitemap/index.html', @link))"/>
+                                <xsl:variable name="metaIcon">
+                                    <xsl:choose>
+                                        <xsl:when test="contains(lower-case(@title), 'impressum')">📜</xsl:when>
+                                        <xsl:when test="contains(lower-case(@title), 'datenschutz')">🔒</xsl:when>
+                                        <xsl:when test="contains(lower-case(@title), 'kontakt')">✉️</xsl:when>
+                                        <xsl:otherwise>📄</xsl:otherwise>
+                                    </xsl:choose>
+                                </xsl:variable>
+                                <div class="sitemap-card meta-card sitemap-item" data-title="{@title}" data-desc="{@description}">
+                                    <div class="meta-icon-wrap" aria-hidden="true">
+                                        <span class="meta-icon"><xsl:value-of select="$metaIcon"/></span>
+                                    </div>
+                                    <div class="card-body">
+                                        <h3 class="card-title">
+                                            <a href="{$metaLink}"><xsl:value-of select="@title"/></a>
+                                        </h3>
+                                        <p class="card-desc">
+                                            <xsl:choose>
+                                                <xsl:when test="@description and string(@description) != ''">
+                                                    <xsl:value-of select="@description"/>
+                                                </xsl:when>
+                                                <xsl:otherwise>
+                                                    <xsl:value-of select="concat('Rechtliche Informationen und Hinweise zu ', @title, '.')"/>
+                                                </xsl:otherwise>
+                                            </xsl:choose>
+                                        </p>
+                                    </div>
+                                </div>
+                            </xsl:for-each>
+                        </div>
+                    </section>
+
+                    <!-- No Results Placeholder for Live Search -->
+                    <div id="sitemap-no-results" class="sitemap-no-results" style="display:none;">
+                        <div class="no-results-icon" aria-hidden="true">🔍</div>
+                        <h3>Keine passenden Seiten gefunden</h3>
+                        <p>Bitte versuchen Sie einen anderen Suchbegriff oder leeren Sie das Suchfeld.</p>
+                        <button type="button" class="sitemap-reset-search-btn">Suche zurücksetzen</button>
+                    </div>
+                </div>
+            </body>
+        </html>
+    </xsl:template>
+
+    <!-- Template for Level 2 Nodes (Topic) -->
+    <xsl:template name="render-level-2-node">
+        <xsl:variable name="nodeLink" select="func:shortenUrl(func:relative-path('sitemap/index.html', @link))"/>
+        <xsl:variable name="nodeImg" select="if (@imgsmall and string(@imgsmall) != '') then func:relative-path('sitemap/index.html', @imgsmall) else ''"/>
+        <xsl:variable name="hasChildren" select="boolean(page)"/>
+        <xsl:variable name="childCount" select="count(page)"/>
+        <xsl:variable name="lowerTitle" select="lower-case(@title)"/>
+        <xsl:variable name="isTool" select="contains($lowerTitle, 'rechner') or contains($lowerTitle, 'berechnen')"/>
+        <xsl:variable name="isDiagram" select="contains($lowerTitle, 'diagramm')"/>
+
+        <div class="tree-branch level-2-branch{if ($hasChildren) then ' has-children' else ''}">
+            <div class="sitemap-card level-2-card sitemap-item" data-title="{@title}" data-desc="{@description}">
+                <div class="tree-line-connector" aria-hidden="true"></div>
+                <div class="card-thumb-wrap">
+                    <xsl:choose>
+                        <xsl:when test="$nodeImg != ''">
+                            <a href="{$nodeLink}" tabindex="-1" aria-hidden="true">
+                                <img src="{$nodeImg}" alt="{@title}" class="sitemap-thumb" loading="lazy" width="64" height="64"/>
+                            </a>
+                        </xsl:when>
+                        <xsl:otherwise>
+                            <div class="sitemap-thumb-placeholder">📄</div>
+                        </xsl:otherwise>
+                    </xsl:choose>
+                </div>
+                <div class="card-body">
+                    <div class="card-meta">
+                        <span class="sitemap-badge badge-topic">Thema</span>
+                        <xsl:if test="$isTool">
+                            <span class="sitemap-badge badge-tool">🧮 Rechner</span>
+                        </xsl:if>
+                        <xsl:if test="$isDiagram">
+                            <span class="sitemap-badge badge-diagram">📈 Diagramm</span>
+                        </xsl:if>
+                        <xsl:if test="$hasChildren">
+                            <span class="sitemap-badge badge-subcount">
+                                <xsl:value-of select="concat($childCount, ' Unterseite', if ($childCount &gt; 1) then 'n' else '')"/>
+                            </span>
+                        </xsl:if>
+                    </div>
+                    <h3 class="card-title">
+                        <a href="{$nodeLink}">
+                            <xsl:value-of select="@title"/>
+                        </a>
+                    </h3>
+                    <p class="card-desc">
+                        <xsl:value-of select="@description"/>
+                    </p>
+                </div>
+            </div>
+
+            <!-- Nested Subtree for Level 3 Pages -->
+            <xsl:if test="$hasChildren">
+                <div class="sitemap-subtree level-3-subtree">
+                    <xsl:for-each select="page">
+                        <xsl:call-template name="render-level-3-node"/>
+                    </xsl:for-each>
+                </div>
+            </xsl:if>
+        </div>
+    </xsl:template>
+
+    <!-- Template for Level 3 Nodes (Subpage / Tool / Detail) -->
+    <xsl:template name="render-level-3-node">
+        <xsl:variable name="nodeLink" select="func:shortenUrl(func:relative-path('sitemap/index.html', @link))"/>
+        <xsl:variable name="nodeImg" select="if (@imgsmall and string(@imgsmall) != '') then func:relative-path('sitemap/index.html', @imgsmall) else ''"/>
+        <xsl:variable name="lowerTitle" select="lower-case(@title)"/>
+        <xsl:variable name="isTool" select="contains($lowerTitle, 'rechner') or contains($lowerTitle, 'berechnen')"/>
+        <xsl:variable name="isDiagram" select="contains($lowerTitle, 'diagramm')"/>
+
+        <div class="tree-branch level-3-branch">
+            <div class="sitemap-card level-3-card sitemap-item" data-title="{@title}" data-desc="{@description}">
+                <div class="tree-subline-connector" aria-hidden="true"></div>
+                <div class="card-thumb-wrap">
+                    <xsl:choose>
+                        <xsl:when test="$nodeImg != ''">
+                            <a href="{$nodeLink}" tabindex="-1" aria-hidden="true">
+                                <img src="{$nodeImg}" alt="{@title}" class="sitemap-thumb" loading="lazy" width="54" height="54"/>
+                            </a>
+                        </xsl:when>
+                        <xsl:otherwise>
+                            <div class="sitemap-thumb-placeholder sub-placeholder">🔹</div>
+                        </xsl:otherwise>
+                    </xsl:choose>
+                </div>
+                <div class="card-body">
+                    <div class="card-meta">
+                        <span class="sitemap-badge badge-detail">Detailseite</span>
+                        <xsl:if test="$isTool">
+                            <span class="sitemap-badge badge-tool">🧮 Rechner</span>
+                        </xsl:if>
+                        <xsl:if test="$isDiagram">
+                            <span class="sitemap-badge badge-diagram">📈 Diagramm</span>
+                        </xsl:if>
+                    </div>
+                    <h4 class="card-title">
+                        <a href="{$nodeLink}">
+                            <xsl:value-of select="@title"/>
+                        </a>
+                    </h4>
+                    <p class="card-desc">
+                        <xsl:value-of select="@description"/>
+                    </p>
+                </div>
+            </div>
+        </div>
+    </xsl:template>
+
+</xsl:stylesheet>
