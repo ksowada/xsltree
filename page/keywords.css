@@ -1,0 +1,607 @@
+/* ==========================================================================
+   Keywords, Hashtags, Popups, Related Topics & Tag Cloud
+   Mobile-First Styling (>60% mobile users)
+   ========================================================================== */
+
+:root {
+  /* Category Colors */
+  --kw-topic-color: #0284c7;
+  --kw-topic-bg: #f0f9ff;
+  --kw-topic-border: #bae6fd;
+  --kw-topic-hover: #e0f2fe;
+
+  --kw-func-color: #7c3aed;
+  --kw-func-bg: #faf5ff;
+  --kw-func-border: #e9d5ff;
+  --kw-func-hover: #f3e8ff;
+
+  --kw-obj-color: #059669;
+  --kw-obj-bg: #f0fdf4;
+  --kw-obj-border: #a7f3d0;
+  --kw-obj-hover: #d1fae5;
+
+  --kw-text-dark: #1e293b;
+  --kw-text-muted: #64748b;
+  --kw-card-bg: #ffffff;
+  --kw-modal-bg: #ffffff;
+}
+
+/* --------------------------------------------------------------------------
+   1. INLINE KEYWORD SPANS (In-Content Hashtags)
+   -------------------------------------------------------------------------- */
+span.kw:not(.kw-anchor),
+span[keyword]:not(.kw-anchor) {
+  display: inline-block;
+  padding: 1px 7px;
+  margin: 0 2px;
+  border-radius: 6px;
+  font-size: 0.95em;
+  font-weight: 500;
+  line-height: 1.35;
+  cursor: pointer;
+  text-decoration: none;
+  border: 1px solid transparent;
+  transition: all 0.18s ease-in-out;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+span.kw:not(.kw-anchor)::before,
+span[keyword]:not(.kw-anchor)::before {
+  content: "#";
+  font-weight: 700;
+  opacity: 0.75;
+  margin-right: 2px;
+  font-size: 0.9em;
+}
+
+/* Hidden Keyword Anchors (e.g. for calculators and diagrams) */
+span.kw-anchor {
+  display: inline-block !important;
+  width: 0 !important;
+  height: 0 !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  border: none !important;
+  background: transparent !important;
+  font-size: 0 !important;
+  line-height: 0 !important;
+  overflow: hidden !important;
+  pointer-events: none !important;
+  cursor: default !important;
+  visibility: hidden !important;
+  scroll-margin-top: 84px !important;
+}
+
+span.kw-anchor::before {
+  content: none !important;
+  display: none !important;
+}
+
+/* Topic Category (Blue) */
+span.kw[category="topic"],
+span[category="topic"] {
+  color: var(--kw-topic-color);
+  background-color: var(--kw-topic-bg);
+  border-color: var(--kw-topic-border);
+}
+span.kw[category="topic"]:hover,
+span.kw[category="topic"]:active {
+  background-color: var(--kw-topic-hover);
+  border-color: var(--kw-topic-color);
+  transform: translateY(-1px);
+}
+
+/* Function Category (Purple) */
+span.kw[category="function"],
+span[category="function"] {
+  color: var(--kw-func-color);
+  background-color: var(--kw-func-bg);
+  border-color: var(--kw-func-border);
+}
+span.kw[category="function"]:hover,
+span.kw[category="function"]:active {
+  background-color: var(--kw-func-hover);
+  border-color: var(--kw-func-color);
+  transform: translateY(-1px);
+}
+
+/* Object Category (Green) */
+span.kw[category="object"],
+span[category="object"] {
+  color: var(--kw-obj-color);
+  background-color: var(--kw-obj-bg);
+  border-color: var(--kw-obj-border);
+}
+span.kw[category="object"]:hover,
+span.kw[category="object"]:active {
+  background-color: var(--kw-obj-hover);
+  border-color: var(--kw-obj-color);
+  transform: translateY(-1px);
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+/* Target Anchor Glow Effect and Scroll Positioning */
+:target,
+.kw-highlight,
+span.kw,
+[id^="kw-"],
+[id^="form-"],
+[id^="diag-"],
+[id^="tab-"] {
+  scroll-margin-top: 84px;
+}
+
+:target,
+.kw-highlight {
+  animation: kwAnchorPulse 2.5s ease-out;
+}
+@keyframes kwAnchorPulse {
+  0% {
+    outline: 3px solid #0284c7;
+    background-color: #e0f2fe;
+    box-shadow: 0 0 16px rgba(2, 132, 199, 0.45);
+    border-radius: 4px;
+  }
+  40% {
+    outline: 3px solid #0284c7;
+    background-color: #bae6fd;
+    box-shadow: 0 0 16px rgba(2, 132, 199, 0.45);
+    border-radius: 4px;
+  }
+  100% {
+    outline: 3px solid transparent;
+    box-shadow: none;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   2. HEADER TAG-CLOUD BUTTON
+   -------------------------------------------------------------------------- */
+.tagcloud-btn {
+  background: none;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  color: #334155;
+  font-size: 1.15rem;
+  font-weight: 700;
+  cursor: pointer;
+  padding: 6px 10px;
+  margin-left: 8px;
+  margin-right: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 40px;
+  min-height: 40px;
+  transition: all 0.2s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+.tagcloud-btn:hover {
+  background-color: #f1f5f9;
+  border-color: #94a3b8;
+  color: #0284c7;
+}
+
+/* --------------------------------------------------------------------------
+   3. BACKDROP OVERLAY
+   -------------------------------------------------------------------------- */
+.kw-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.6);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  z-index: 10000;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.25s cubic-bezier(0.16, 1, 0.3, 1), visibility 0.25s;
+}
+.kw-modal-backdrop.is-active {
+  opacity: 1;
+  visibility: visible;
+}
+
+/* --------------------------------------------------------------------------
+   4. MODAL DIALOG / BOTTOM SHEET (MOBILE-FIRST)
+   -------------------------------------------------------------------------- */
+.kw-modal {
+  position: fixed;
+  z-index: 10001;
+  background: var(--kw-modal-bg);
+  box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.2), 0 8px 10px -6px rgba(0, 0, 0, 0.15);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  visibility: hidden;
+  transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.25s, visibility 0.3s;
+}
+
+/* Mobile: Bottom Sheet (< 768px) */
+@media (max-width: 767.98px) {
+  .kw-modal {
+    bottom: 0;
+    left: 0;
+    right: 0;
+    width: 100%;
+    max-height: 88vh;
+    border-radius: 20px 20px 0 0;
+    transform: translateY(100%);
+    opacity: 0;
+  }
+  .kw-modal.is-active {
+    transform: translateY(0);
+    opacity: 1;
+    visibility: visible;
+  }
+  .kw-sheet-handle {
+    width: 44px;
+    height: 5px;
+    background: #cbd5e1;
+    border-radius: 3px;
+    margin: 8px auto 2px;
+    flex-shrink: 0;
+  }
+}
+
+/* Desktop & Tablet: Centered Dialog (>= 768px) */
+@media (min-width: 768px) {
+  .kw-modal {
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -46%) scale(0.96);
+    width: 90%;
+    max-width: 650px;
+    max-height: 82vh;
+    border-radius: 16px;
+    opacity: 0;
+  }
+  .kw-modal.is-active {
+    transform: translate(-50%, -50%) scale(1);
+    opacity: 1;
+    visibility: visible;
+  }
+  .kw-sheet-handle {
+    display: none;
+  }
+}
+
+/* Header inside Modal */
+.kw-modal-header {
+  padding: 12px 18px 14px;
+  border-bottom: 1px solid #e2e8f0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-shrink: 0;
+  background: #f8fafc;
+}
+.kw-modal-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+.kw-modal-title {
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--kw-text-dark);
+  margin: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.kw-modal-badge {
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding: 3px 8px;
+  border-radius: 999px;
+  display: inline-block;
+  white-space: nowrap;
+}
+.kw-badge-topic {
+  background: var(--kw-topic-bg);
+  color: var(--kw-topic-color);
+  border: 1px solid var(--kw-topic-border);
+}
+.kw-badge-function {
+  background: var(--kw-func-bg);
+  color: var(--kw-func-color);
+  border: 1px solid var(--kw-func-border);
+}
+.kw-badge-object {
+  background: var(--kw-obj-bg);
+  color: var(--kw-obj-color);
+  border: 1px solid var(--kw-obj-border);
+}
+
+.kw-modal-close {
+  background: transparent;
+  border: none;
+  border-radius: 50%;
+  width: 40px;
+  height: 40px;
+  min-width: 40px;
+  min-height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.3rem;
+  color: #64748b;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+.kw-modal-close:hover,
+.kw-modal-close:active {
+  background: #e2e8f0;
+  color: #0f172a;
+}
+
+/* Modal Body / Scrollable Area */
+.kw-modal-body {
+  padding: 16px 18px 24px;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  flex-grow: 1;
+}
+
+/* Category Groups in Results */
+.kw-group {
+  margin-bottom: 20px;
+}
+.kw-group-title {
+  font-size: 0.85rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #64748b;
+  margin: 0 0 10px 4px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.kw-group-title::before {
+  content: "";
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background-color: #0284c7;
+}
+.kw-group[data-cat="Fahrphysik"] .kw-group-title::before {
+  background-color: #059669;
+}
+.kw-group[data-cat="Fahrten"] .kw-group-title::before {
+  background-color: #7c3aed;
+}
+
+/* Result Item Cards */
+.kw-item-card {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 12px 14px;
+  margin-bottom: 10px;
+  display: block;
+  text-decoration: none;
+  color: inherit;
+  transition: all 0.18s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+.kw-item-card:hover,
+.kw-item-card:active {
+  background: #f8fafc;
+  border-color: #cbd5e1;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.06);
+}
+.kw-item-breadcrumbs {
+  font-size: 0.78rem;
+  color: var(--kw-text-muted);
+  margin-bottom: 4px;
+  line-height: 1.3;
+}
+.kw-item-title {
+  font-size: 1.05rem;
+  font-weight: 600;
+  color: #0f172a;
+  margin: 0 0 6px 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.kw-item-title::after {
+  content: "→";
+  font-size: 1.1rem;
+  color: #94a3b8;
+  transition: transform 0.15s ease;
+}
+.kw-item-card:hover .kw-item-title::after {
+  transform: translateX(3px);
+  color: #0284c7;
+}
+.kw-item-desc {
+  font-size: 0.85rem;
+  color: var(--kw-text-muted);
+  line-height: 1.45;
+  margin: 0;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* --------------------------------------------------------------------------
+   5. TAG CLOUD MODAL
+   -------------------------------------------------------------------------- */
+.kw-cloud-tabs {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 16px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+  -webkit-overflow-scrolling: touch;
+}
+.kw-cloud-tab {
+  background: #f1f5f9;
+  border: 1px solid #e2e8f0;
+  color: #475569;
+  font-size: 0.85rem;
+  font-weight: 600;
+  padding: 6px 12px;
+  border-radius: 20px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.15s ease;
+  min-height: 34px;
+  display: inline-flex;
+  align-items: center;
+}
+.kw-cloud-tab.is-active {
+  background: #0284c7;
+  color: #ffffff;
+  border-color: #0284c7;
+}
+.kw-cloud-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 10px 14px;
+  padding: 10px 4px;
+}
+.kw-cloud-tag {
+  cursor: pointer;
+  border-radius: 8px;
+  padding: 4px 10px;
+  transition: all 0.2s ease;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  line-height: 1.25;
+}
+.kw-cloud-tag .kw-cloud-count {
+  font-size: 0.7em;
+  opacity: 0.7;
+}
+
+/* --------------------------------------------------------------------------
+   6. RELATED TOPICS SECTION AT BOTTOM OF PAGE
+   -------------------------------------------------------------------------- */
+.related-topics-container {
+  margin: 48px 0 24px 0;
+  padding-top: 32px;
+  border-top: 2px solid #e2e8f0;
+}
+.related-topics-header {
+  margin-bottom: 18px;
+}
+.related-topics-title {
+  font-size: 1.45rem;
+  font-weight: 700;
+  color: #0f172a;
+  margin: 0 0 6px 0;
+}
+.related-topics-subtitle {
+  font-size: 0.9rem;
+  color: #64748b;
+  margin: 0;
+}
+
+.related-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 16px;
+}
+@media (min-width: 640px) {
+  .related-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+@media (min-width: 1024px) {
+  .related-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+.related-card {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  text-decoration: none;
+  color: inherit;
+  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+.related-card:hover,
+.related-card:active {
+  transform: translateY(-2px);
+  border-color: #cbd5e1;
+  box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.08);
+}
+.related-img-wrap {
+  width: 100%;
+  height: 140px;
+  background-color: #f1f5f9;
+  overflow: hidden;
+  position: relative;
+}
+.related-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.3s ease;
+}
+.related-card:hover .related-img {
+  transform: scale(1.04);
+}
+.related-content {
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  flex-grow: 1;
+}
+.related-card-title {
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: #0f172a;
+  margin: 0 0 6px 0;
+}
+.related-card-desc {
+  font-size: 0.85rem;
+  color: #64748b;
+  line-height: 1.45;
+  margin: 0 0 12px 0;
+  flex-grow: 1;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.related-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: auto;
+}
+.related-tag-pill {
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 12px;
+  background: #f1f5f9;
+  color: #475569;
+}

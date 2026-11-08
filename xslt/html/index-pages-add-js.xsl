@@ -131,7 +131,13 @@
             <xsl:text>&#10;</xsl:text>
             <script src="{func:pathToRoot($scriptPrefix,'header.js')}" defer="defer"/>
             <xsl:text>&#10;</xsl:text>
+            <script src="{func:pathToRoot($scriptPrefix,'keywords-data.js')}" defer="defer"/>
+            <xsl:text>&#10;</xsl:text>
+            <script src="{func:pathToRoot($scriptPrefix,'keywords.js')}" defer="defer"/>
+            <xsl:text>&#10;</xsl:text>
             <link rel="stylesheet" href="{func:pathToRoot($scriptPrefix,'menu.css')}"/>
+            <xsl:text>&#10;</xsl:text>
+            <link rel="stylesheet" href="{func:pathToRoot($scriptPrefix,'keywords.css')}"/>
             <!--       <link rel="stylesheet" href="{func:pathToRoot($scriptPrefix,'style.css')}"/>-->
 
             <!-- <script type="application/ld+json"> -->
@@ -207,6 +213,7 @@
                     </div>
                 </xsl:if>
 
+                <div id="related-topics" class="related-topics-container"></div>
             </main>
 
             <!-- footer insert -->
@@ -247,6 +254,9 @@
                     <span>☰</span>
                 </button>
                 <div id="breadcrumbNav"></div>
+                <button id="tagcloud-toggle" class="tagcloud-btn" aria-label="Schlagwörter / Tag-Cloud öffnen" title="Schlagwörter-Übersicht">
+                    <span>#</span>
+                </button>
                 <a href="{func:pathToRoot($scriptPrefix,'')}">
                     <div class="logo">
                         <xsl:if test="$all/logo">
@@ -283,6 +293,16 @@
             </div>
 
             <nav class="tree-nav">
+                <ul class="tree-special-nav">
+                    <li class="tree-node">
+                        <div class="item-row">
+                            <a class="item-link open-tag-cloud" href="#" role="button" aria-label="Schlagwörter &amp; Rechner Übersicht öffnen">
+                                <span class="item-menu-hash">#</span>
+                                <span class="item-text">Schlagwörter &amp; Rechner</span>
+                            </a>
+                        </div>
+                    </li>
+                </ul>
                 <ul id="tree-root"></ul>
             </nav>
         </aside>

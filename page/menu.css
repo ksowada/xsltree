@@ -148,6 +148,25 @@
     border-color: var(--text-active);
 }
 
+/* Special Menu Item for Schlagwörter & Rechner */
+.tree-special-nav {
+    list-style: none;
+    padding-left: 0;
+    margin-bottom: 4px;
+    border-bottom: 1px solid var(--border-color);
+}
+
+.item-menu-hash {
+    font-weight: 700;
+    font-size: 1.15rem;
+    color: var(--text-active);
+    width: 20px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
 /* Overlay Backdrop */
 .backdrop {
     position: fixed;

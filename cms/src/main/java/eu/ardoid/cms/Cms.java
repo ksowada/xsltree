@@ -129,6 +129,9 @@ public class Cms {
             System.getLogger(Cms.class.getName()).log(System.Logger.Level.ERROR, (String) null, ex);
             System.exit(0);
         }        
+
+        // Keyword Indexing & Related Topics
+        KeywordIndexer.index(inputFile, outputDir);
                 
 //            // DITA-OT execute
 //            System.out.println("DITA-OT execute");
