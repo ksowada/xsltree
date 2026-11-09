@@ -24,6 +24,10 @@
         </urlset>
     </xsl:template>
 
+    <xsl:template match="page[@sitemap='no']">
+        <!-- Skip pages marked with sitemap="no" -->
+    </xsl:template>
+
     <xsl:template match="page">
         <xsl:variable name="src" select="@link"/>
         <xsl:variable name="pageUrl" select="concat(/pages/all/address,func:shortenUrl($src))"/>

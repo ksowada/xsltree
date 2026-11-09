@@ -10,14 +10,17 @@
     <!-- Root page -->
     <xsl:template match="/pages">
         <xsl:variable name="all" select="all"/>
+        <xsl:variable name="rootImg" select="(//page[@link='index.html']/@img)[1]"/>
         <xsl:apply-templates select="*">
             <xsl:with-param name="all" select="$all"/>
+            <xsl:with-param name="rootImg" select="$rootImg"/>
         </xsl:apply-templates>
     </xsl:template>
 
     <!-- Jede page erzeugt ein neues XHTML-Dokument -->
     <xsl:template match="page">
         <xsl:param name="all"/>
+        <xsl:param name="rootImg"/>
         <xsl:variable name="page" select="."/>
         <xsl:variable name="src" select="@link"/>
 
@@ -32,11 +35,13 @@
                 <xsl:with-param name="scriptPrefix" select="$scriptPrefix"/>
                 <xsl:with-param name="all" select="$all"/>
                 <xsl:with-param name="page" select="$page"/>
+                <xsl:with-param name="rootImg" select="$rootImg"/>
             </xsl:apply-templates>
         </xsl:result-document>
         <!-- Auch verschachtelte pages weiter verarbeiten -->
         <xsl:apply-templates select="page">
             <xsl:with-param name="all" select="$all"/>
+            <xsl:with-param name="rootImg" select="$rootImg"/>
         </xsl:apply-templates>
     </xsl:template>
 
@@ -45,13 +50,12 @@
         <xsl:param name="scriptPrefix"/>
         <xsl:param name="all"/>
         <xsl:param name="page"/>
-
-<!--        <xsl:variable name="pageUrl" select="concat($all/address,replace($page/@link, '\.[^.]*$', ''))"/>-->
-        <!-- remove index.html or .html ending -->
-<!--        <xsl:variable name="pageUrl" select="concat($all/address,replace(-->
-<!--            replace($page/@link, '/index\.html$', ''),'\.html$',''))"/>-->
+        <xsl:param name="rootImg"/>
 
         <xsl:variable name="pageUrl" select="concat($all/address,func:shortenUrl($page/@link))"/>
+        <xsl:variable name="desc" select="if (string(//h:meta[@name='description']/@content) != '') then string(//h:meta[@name='description']/@content) else string($page/@description)"/>
+        <xsl:variable name="fallbackImg" select="if (string($rootImg) != '') then $rootImg else string(($page/ancestor-or-self::pages/page[@link='index.html']/@img)[1])"/>
+        <xsl:variable name="resolvedImg" select="if (string($page/@img) != '') then $page/@img else $fallbackImg"/>
         <xsl:message select="$pageUrl"/>
         <head>
             <xsl:copy-of select="@*"/>
@@ -59,7 +63,11 @@
                 <xsl:with-param name="scriptPrefix" select="$scriptPrefix"/>
                 <xsl:with-param name="all" select="$all"/>
                 <xsl:with-param name="page" select="$page"/>
+                <xsl:with-param name="rootImg" select="$rootImg"/>
             </xsl:apply-templates>
+            <xsl:if test="not(//h:meta[@name='description']) and string($desc) != ''">
+                <meta name="description" content="{$desc}"/>
+            </xsl:if>
             <xsl:if test="not(//h:meta[@name='viewport'])">
                 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
             </xsl:if> <!-- extreme important for mobile first indexing -->
@@ -81,11 +89,11 @@
             <xsl:if test="not(//h:meta[@property='og:title'])">
                 <meta property="og:title" content="{//h:title}"/>
             </xsl:if>
-            <xsl:if test="not(//h:meta[@property='og:description'])">
-                <meta property="og:description" content="{//h:meta[@name='description']/@content}"/>
+            <xsl:if test="not(//h:meta[@property='og:description']) and string($desc) != ''">
+                <meta property="og:description" content="{$desc}"/>
             </xsl:if>
             <xsl:if test="not(//h:meta[@property='og:image'])">
-                <meta property="og:image" content="{concat($all/address,$page/@img)}"/>
+                <meta property="og:image" content="{concat($all/address,$resolvedImg)}"/>
             </xsl:if>
             <xsl:if test="not(//h:meta[@property='og:locale'])">
                 <meta property="og:locale" content="{$all/locale}"/>
@@ -104,11 +112,11 @@
             <xsl:if test="not(//h:meta[@name='twitter:title'])">
                 <meta name="twitter:title" content="{//h:title}"/>
             </xsl:if>
-            <xsl:if test="not(//h:meta[@name='twitter:description'])">
-                <meta name="twitter:description" content="{//h:meta[@name='description']/@content}"/>
+            <xsl:if test="not(//h:meta[@name='twitter:description']) and string($desc) != ''">
+                <meta name="twitter:description" content="{$desc}"/>
             </xsl:if>
             <xsl:if test="not(//h:meta[@name='twitter:image'])">
-                <meta name="twitter:image" content="{concat($all/address,$page/@img)}"/>
+                <meta name="twitter:image" content="{concat($all/address,$resolvedImg)}"/>
             </xsl:if>
             <xsl:if test="not(//h:meta[@name='twitter:creator'])">
                 <meta name="twitter:creator" content="{$all/twitter_creator}"/>
@@ -147,6 +155,7 @@
                     <xsl:with-param name="scriptPrefix" select="$scriptPrefix"/>
                     <xsl:with-param name="all" select="$all"/>
                     <xsl:with-param name="page" select="$page"/>
+                    <xsl:with-param name="rootImg" select="$rootImg"/>
                 </xsl:call-template>
             </xsl:if>
             <xsl:text>&#10;</xsl:text>
@@ -342,7 +351,7 @@
                 <!-- Mitte: Social Media Links -->
                 <div class="footer-social">
                     <xsl:for-each select="$all/social/*">
-                        <a href="{.}" target="_blank">
+                        <a href="{.}" target="_blank" rel="noopener noreferrer">
                             <xsl:value-of select="name()"/>
                         </a>
                     </xsl:for-each>
@@ -364,100 +373,106 @@
         <xsl:param name="scriptPrefix"/>
         <xsl:param name="all"/>
         <xsl:param name="page"/>
-        <xsl:variable name="pageUrl" select="concat($all/address,func:shortenUrl($page/@link))"/>
-        <script type="application/ld+json">
-            <xsl:if test="$page/page">
-                {
-                "@context": "https://schema.org",
-                "@graph": [
-                {
-                "@type": "CollectionPage",
-                "@id": "<xsl:value-of select="$pageUrl"/>/#webpage",
-                "url": "<xsl:value-of select="$pageUrl"/>/",
-                "name": "<xsl:value-of select="//h:title"/>",
-                "headline": "<xsl:value-of select="//h:title"/>",
-                "description": "<xsl:value-of select="//h:meta[@name='description']/@content"/>",
-                "inLanguage": "de-DE",
-                "datePublished": "<xsl:value-of select="$all/datePublished"/>",
-                "dateModified": "<xsl:value-of select="format-dateTime(current-dateTime(), '[Y0001]-[M01]-[D01]T[H01]:[m01]:[s01][Z]')"/>",
-                "publisher": {
-                    "@type": "Organization",
-                    "name": "<xsl:value-of select="$all/name"/>",
-                    "url": "<xsl:value-of select="$all/address"/>"
-                },
-                "author": {
-                    "@type": "Organization",
-                    "name": "<xsl:value-of select="$all/name"/>",
-                    "url": "<xsl:value-of select="$all/address"/>"
-                },
-                "isPartOf": {
-                    "@type": "WebSite",
-                    "@id": "<xsl:value-of select="$all/address"/>#website"
-                },
-                "image": "<xsl:value-of select="concat($all/address,$page/@img)"/>",
-                "primaryImageOfPage": {
-                    "@type": "ImageObject",
-                    "url": "<xsl:value-of select="concat($all/address,$page/@img)"/>"
-                }
-                },
-                {
-                    "@type": "ItemList",
-                    "@id": "<xsl:value-of select="$pageUrl"/>/#topics",
-                    "name": "Spartipps nach Kategorien",
-                    "itemListElement": [
-                        <xsl:for-each select="$page/page">
-                            {
-                            "@type": "ListItem",
-                            "position": <xsl:value-of select="position()"/>,
-                            "name": "<xsl:value-of select="@title"/>",
-                            "url": "<xsl:value-of select="func:shortenUrl(@link)"/>"
-                            }
-                            <xsl:if test="position() != last()">,</xsl:if>
-                        </xsl:for-each>
-                    ]
-                }
-                ]
-                }
-            </xsl:if>
-            <xsl:if test="not($page/page)">
+        <xsl:param name="rootImg"/>
+        <xsl:if test="not($page/@schema = 'none')">
+            <xsl:variable name="pageUrl" select="concat($all/address,func:shortenUrl($page/@link))"/>
+            <xsl:variable name="fallbackImg" select="if (string($rootImg) != '') then $rootImg else string(($page/ancestor-or-self::pages/page[@link='index.html']/@img)[1])"/>
+            <xsl:variable name="resolvedImg" select="if (string($page/@img) != '') then $page/@img else $fallbackImg"/>
+            <xsl:variable name="schemaType" select="if ($page/@schema) then string($page/@schema) else (if ($page/page) then 'CollectionPage' else 'TechArticle')"/>
+            <script type="application/ld+json">
+                <xsl:if test="$page/page">
                     {
-                        "@context": "https://schema.org",
-                        "@graph": [
-                            {
-                            "@type": "TechArticle",
-                            "@id": "<xsl:value-of select="$pageUrl"/>/#article",
-                            "url": "<xsl:value-of select="$pageUrl"/>/",
-                            "name": "<xsl:value-of select="//h:title"/>",
-                            "headline": "<xsl:value-of select="//h:title"/>",
-                            "description": "<xsl:value-of select="//h:meta[@name='description']/@content"/>",
-                            "isPartOf": {
-                                "@type": "WebSite",
-                                "@id": "<xsl:value-of select="$all/address"/>#website"
-                            },
-                            "image": "<xsl:value-of select="concat($all/address,$page/@img)"/>",
-                            "primaryImageOfPage": {
-                                "@type": "ImageObject",
-                                "url": "<xsl:value-of select="concat($all/address,$page/@img)"/>"
-                            },
-                            "datePublished": "<xsl:value-of select="$all/datePublished"/>",
-                            "dateModified": "<xsl:value-of select="format-dateTime(current-dateTime(), '[Y0001]-[M01]-[D01]T[H01]:[m01]:[s01][Z]')"/>",
-                            "mainEntityOfPage": "<xsl:value-of select="$pageUrl"/>/",
-                            "inLanguage": "de-DE",
-                            "publisher": {
-                                "@type": "Organization",
-                                "name": "<xsl:value-of select="$all/name"/>",
-                                "url": "<xsl:value-of select="$all/address"/>"
-                            },
-                            "author": {
-                                "@type": "Organization",
-                                "name": "<xsl:value-of select="$all/name"/>",
-                                "url": "<xsl:value-of select="$all/address"/>"
-                            }
-                            }
+                    "@context": "https://schema.org",
+                    "@graph": [
+                    {
+                    "@type": "<xsl:value-of select="$schemaType"/>",
+                    "@id": "<xsl:value-of select="$pageUrl"/>#webpage",
+                    "url": "<xsl:value-of select="$pageUrl"/>",
+                    "name": "<xsl:value-of select="//h:title"/>",
+                    "headline": "<xsl:value-of select="//h:title"/>",
+                    "description": "<xsl:value-of select="//h:meta[@name='description']/@content"/>",
+                    "inLanguage": "de-DE",
+                    "datePublished": "<xsl:value-of select="$all/datePublished"/>",
+                    "dateModified": "<xsl:value-of select="format-dateTime(current-dateTime(), '[Y0001]-[M01]-[D01]T[H01]:[m01]:[s01][Z]')"/>",
+                    "publisher": {
+                        "@type": "Organization",
+                        "name": "<xsl:value-of select="$all/name"/>",
+                        "url": "<xsl:value-of select="$all/address"/>"
+                    },
+                    "author": {
+                        "@type": "Organization",
+                        "name": "<xsl:value-of select="$all/name"/>",
+                        "url": "<xsl:value-of select="$all/address"/>"
+                    },
+                    "isPartOf": {
+                        "@type": "WebSite",
+                        "@id": "<xsl:value-of select="$all/address"/>#website"
+                    },
+                    "image": "<xsl:value-of select="concat($all/address,$resolvedImg)"/>",
+                    "primaryImageOfPage": {
+                        "@type": "ImageObject",
+                        "url": "<xsl:value-of select="concat($all/address,$resolvedImg)"/>"
+                    }
+                    },
+                    {
+                        "@type": "ItemList",
+                        "@id": "<xsl:value-of select="$pageUrl"/>#topics",
+                        "name": "Spartipps nach Kategorien",
+                        "itemListElement": [
+                            <xsl:for-each select="$page/page">
+                                {
+                                "@type": "ListItem",
+                                "position": <xsl:value-of select="position()"/>,
+                                "name": "<xsl:value-of select="@title"/>",
+                                "url": "<xsl:value-of select="func:shortenUrl(@link)"/>"
+                                }
+                                <xsl:if test="position() != last()">,</xsl:if>
+                            </xsl:for-each>
                         ]
                     }
-            </xsl:if>
-        </script>
+                    ]
+                    }
+                </xsl:if>
+                <xsl:if test="not($page/page)">
+                        {
+                            "@context": "https://schema.org",
+                            "@graph": [
+                                {
+                                "@type": "<xsl:value-of select="$schemaType"/>",
+                                "@id": "<xsl:value-of select="concat($pageUrl, if ($schemaType = 'TechArticle') then '#article' else '#webpage')"/>",
+                                "url": "<xsl:value-of select="$pageUrl"/>",
+                                "name": "<xsl:value-of select="//h:title"/>",
+                                "headline": "<xsl:value-of select="//h:title"/>",
+                                "description": "<xsl:value-of select="//h:meta[@name='description']/@content"/>",
+                                "isPartOf": {
+                                    "@type": "WebSite",
+                                    "@id": "<xsl:value-of select="$all/address"/>#website"
+                                },
+                                "image": "<xsl:value-of select="concat($all/address,$resolvedImg)"/>",
+                                "primaryImageOfPage": {
+                                    "@type": "ImageObject",
+                                    "url": "<xsl:value-of select="concat($all/address,$resolvedImg)"/>"
+                                },
+                                "datePublished": "<xsl:value-of select="$all/datePublished"/>",
+                                "dateModified": "<xsl:value-of select="format-dateTime(current-dateTime(), '[Y0001]-[M01]-[D01]T[H01]:[m01]:[s01][Z]')"/>",
+                                "mainEntityOfPage": "<xsl:value-of select="$pageUrl"/>",
+                                "inLanguage": "de-DE",
+                                "publisher": {
+                                    "@type": "Organization",
+                                    "name": "<xsl:value-of select="$all/name"/>",
+                                    "url": "<xsl:value-of select="$all/address"/>"
+                                },
+                                "author": {
+                                    "@type": "Organization",
+                                    "name": "<xsl:value-of select="$all/name"/>",
+                                    "url": "<xsl:value-of select="$all/address"/>"
+                                }
+                                }
+                            ]
+                        }
+                </xsl:if>
+            </script>
+        </xsl:if>
     </xsl:template>
 
 
@@ -465,11 +480,13 @@
         <xsl:param name="scriptPrefix"/>
         <xsl:param name="all"/>
         <xsl:param name="page"/>
+        <xsl:param name="rootImg"/>
         <xsl:element name="{local-name()}">
             <xsl:apply-templates select="@* | node()">
                 <xsl:with-param name="scriptPrefix" select="$scriptPrefix"/>
                 <xsl:with-param name="all" select="$all"/>
                 <xsl:with-param name="page" select="$page"/>
+                <xsl:with-param name="rootImg" select="$rootImg"/>
             </xsl:apply-templates>
         </xsl:element>
     </xsl:template>
@@ -479,11 +496,13 @@
         <xsl:param name="scriptPrefix"/>
         <xsl:param name="all"/>
         <xsl:param name="page"/>
+        <xsl:param name="rootImg"/>
         <xsl:copy>
             <xsl:apply-templates select="node()|@*">
                 <xsl:with-param name="scriptPrefix" select="$scriptPrefix"/>
                 <xsl:with-param name="all" select="$all"/>
                 <xsl:with-param name="page" select="$page"/>
+                <xsl:with-param name="rootImg" select="$rootImg"/>
             </xsl:apply-templates>
         </xsl:copy>
     </xsl:template>
