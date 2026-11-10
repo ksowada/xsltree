@@ -123,13 +123,24 @@ public class Cms {
             System.exit(0);
         }
 
+        // Index image dimensions for CLS optimization and lazy loading in XSLT
+        File imageDimensionsFile = new File(outputDir, "image-dimensions.xml");
+        try {
+            System.out.println("ImageDimensionIndexer => " + imageDimensionsFile.getName());
+            ImageDimensionIndexer.indexImages(sourceDir, imageDimensionsFile);
+        } catch (IOException ex) {
+            System.getLogger(Cms.class.getName()).log(System.Logger.Level.ERROR, "Failed to index image dimensions", ex);
+        }
+
         // index-pages-add-js.xsl
         xslInputFile = inputFile;
         xslOutputFile = new File(outputDir, "temp.xml");
         xsltFile = new File(webtoolDir,"xslt/html/index-pages-add-js.xsl");
         System.out.println(xslInputFile.getName()+" => "+xsltFile.getName()+" => "+xslOutputFile.getName());
         try {
-            XsltRunner.transform(xslInputFile, xsltFile, xslOutputFile);
+            Map<String, Object> params = new HashMap<>();
+            params.put("imageDimensionsFile", imageDimensionsFile.toURI().toString());
+            XsltRunner.transform(xslInputFile, xsltFile, xslOutputFile, params);
         } catch (Exception ex) {
             System.getLogger(Cms.class.getName()).log(System.Logger.Level.ERROR, (String) null, ex);
             System.exit(0);

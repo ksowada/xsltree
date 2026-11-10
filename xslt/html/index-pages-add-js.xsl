@@ -7,6 +7,10 @@
     <xsl:include href="../util/util.xsl"/>
     <xsl:output method="html" version="5" omit-xml-declaration="yes"/>
 
+    <xsl:param name="imageDimensionsFile" select="''"/>
+    <xsl:variable name="dimDoc" select="if ($imageDimensionsFile != '' and doc-available($imageDimensionsFile)) then doc($imageDimensionsFile) else if (doc-available('image-dimensions.xml')) then doc('image-dimensions.xml') else ()"/>
+    <xsl:key name="image-dim" match="image" use="@path"/>
+
     <!-- Root page -->
     <xsl:template match="/pages">
         <xsl:variable name="all" select="all"/>
@@ -181,6 +185,7 @@
         <xsl:param name="scriptPrefix"/>
         <xsl:param name="all"/>
         <xsl:param name="page"/>
+        <xsl:param name="rootImg"/>
         <body>
             <!-- header insert -->
             <xsl:call-template name="menu-header">
@@ -198,7 +203,12 @@
 
             <!-- move former body content into main -->
             <main>
-                <xsl:apply-templates select="@* | node()"/>
+                <xsl:apply-templates select="@* | node()">
+                    <xsl:with-param name="scriptPrefix" select="$scriptPrefix"/>
+                    <xsl:with-param name="all" select="$all"/>
+                    <xsl:with-param name="page" select="$page"/>
+                    <xsl:with-param name="rootImg" select="$rootImg"/>
+                </xsl:apply-templates>
                 <xsl:if test="$page/page">
                     <h2>Unterkategorien</h2>
                     <div class="card-container">
@@ -206,8 +216,16 @@
                         <a href="{func:shortenUrl(func:relative-path($page/@link,@link))}">
                             <div class="card">
                                 <!--            <xsl:message>base: <xsl:value-of select="$page/@link"/> target: <xsl:value-of select="@imgsmall"/> relative:<xsl:value-of select="func:relative-path($page/@link,@imgsmall)"/></xsl:message>-->
+                                <xsl:variable name="cardImgPath" select="string(@imgsmall)"/>
+                                <xsl:variable name="cardDim" select="if ($cardImgPath != '' and $dimDoc) then key('image-dim', $cardImgPath, $dimDoc) else ()"/>
                                 <img src="{func:relative-path($page/@link,@imgsmall)}" class="card-image"
-                                     alt="{concat('Vorschaubild für ',@title)}"/>
+                                     alt="{concat('Vorschaubild für ',@title)}"
+                                     loading="lazy" decoding="async">
+                                    <xsl:if test="$cardDim">
+                                        <xsl:attribute name="width" select="$cardDim/@width"/>
+                                        <xsl:attribute name="height" select="$cardDim/@height"/>
+                                    </xsl:if>
+                                </img>
                                 <div class="card-content">
                                     <h3 class="card-title">
                                         <xsl:value-of select="@title"/>
@@ -272,7 +290,14 @@
                 <a href="{func:pathToRoot($scriptPrefix,'')}">
                     <div class="logo">
                         <xsl:if test="$all/logo">
-                            <img src="{func:pathToRoot($scriptPrefix,$all/logo)}" alt="logo" class="logo"/>
+                            <xsl:variable name="logoPath" select="string($all/logo)"/>
+                            <xsl:variable name="logoDim" select="if ($logoPath != '' and $dimDoc) then key('image-dim', $logoPath, $dimDoc) else ()"/>
+                            <img src="{func:pathToRoot($scriptPrefix,$all/logo)}" alt="logo" class="logo">
+                                <xsl:if test="$logoDim">
+                                    <xsl:attribute name="width" select="$logoDim/@width"/>
+                                    <xsl:attribute name="height" select="$logoDim/@height"/>
+                                </xsl:if>
+                            </img>
                         </xsl:if>
                         <xsl:if test="$all/name">
                             <span class="logo">
@@ -475,6 +500,50 @@
         </xsl:if>
     </xsl:template>
 
+
+    <!-- Enhanced IMG handling: width, height, lazy-loading -->
+    <xsl:template match="h:img">
+        <xsl:param name="scriptPrefix"/>
+        <xsl:param name="all"/>
+        <xsl:param name="page"/>
+        <xsl:param name="rootImg"/>
+
+        <xsl:variable name="src" select="string(@src)"/>
+        <xsl:variable name="resolvedPath" select="if (starts-with($src, 'http://') or starts-with($src, 'https://')) then '' else replace(substring-after(resolve-uri($src, concat('http://dummy/', $page/@link)), 'http://dummy/'), '%20', ' ')"/>
+        <xsl:variable name="dim" select="if ($resolvedPath != '' and $dimDoc) then key('image-dim', $resolvedPath, $dimDoc) else ()"/>
+
+        <img>
+            <xsl:copy-of select="@*"/>
+            <!-- Add width and height if not present -->
+            <xsl:if test="not(@width) and $dim">
+                <xsl:attribute name="width" select="$dim/@width"/>
+            </xsl:if>
+            <xsl:if test="not(@height) and $dim">
+                <xsl:attribute name="height" select="$dim/@height"/>
+            </xsl:if>
+
+            <!-- Lazy loading: all images except the first image on the page -->
+            <xsl:if test="not(@loading)">
+                <xsl:choose>
+                    <xsl:when test="count(preceding::h:img) = 0">
+                        <xsl:attribute name="fetchpriority" select="'high'"/>
+                    </xsl:when>
+                    <xsl:otherwise>
+                        <xsl:attribute name="loading" select="'lazy'"/>
+                        <xsl:if test="not(@decoding)">
+                            <xsl:attribute name="decoding" select="'async'"/>
+                        </xsl:if>
+                    </xsl:otherwise>
+                </xsl:choose>
+            </xsl:if>
+            <xsl:apply-templates select="node()">
+                <xsl:with-param name="scriptPrefix" select="$scriptPrefix"/>
+                <xsl:with-param name="all" select="$all"/>
+                <xsl:with-param name="page" select="$page"/>
+                <xsl:with-param name="rootImg" select="$rootImg"/>
+            </xsl:apply-templates>
+        </img>
+    </xsl:template>
 
     <xsl:template match="*">
         <xsl:param name="scriptPrefix"/>

@@ -1,40 +1,41 @@
 # CMS
 
-walk through static .xhtml files and transform them to HTML, with features
+walk through static .XHTML files and transform them to HTML, with features
 - site menu
+- header
+- footer
+- head data
+  - JSON-LD
+  - common source files
+- image gets html attributes width and height derived from image dimensions
+
+## function
+integrated JAVA app, that works through content to create a deployable copy, you may add it later to local server or deploy server
+- uses XSLT and Java
 
 ## index.xml
 you need this file, as index for menu
 ```xml
 <?xml version="1.0" encoding="UTF-8"?>
 <pages>
-  <all>
-    <logo>logo.png</logo> <!-- for header -->
-    <name>football-better.com</name> <!-- for header -->
-    <address>https://football-better.com/</address>
-    <author>Karl Sowada</author> <!-- for copyright info in footer -->
-    <copyright>2026</copyright> <!-- for copyright info in footer -->
-    <social> <!-- added into footer -->
-      <LinkedIn>https://www.linkedin.com/in/karl-sowada-8a7337117/</LinkedIn>
-      <X.com>https://x.com/KarlSounds911</X.com>
-      <GitHub>https://github.com/ksowada</GitHub>
-    </social>
-  </all>
-  <page title="Einleitung" link="index.html" img="some-image-for-og-image-link.jpg"> <!-- always use index.html as mainpage, it is linked at click at logo -->
-    <page title="Fussballwetten" link="Fussballwetten/Fussballwetten.html">
-      <page title="Ergebniswette" link="Fussballwetten/Ergebniswette.html"/>
-      <page title="Kombinationswetten" link="Fussballwetten/Kombinationswetten.html"/>
-    </page>
-    <page title="Slots" link="Slots/Einleitung/Einleitung.html">
-      <page title="Einsatz" link="Slots/Einsatz/Einsatz.html"/>
-      <page title="Chance-Grossgewinn" link="Slots/Glueck-Statistik/Chance-Grossgewinn.html"/>
-    </page>
-    <page title="MobilePlay" link="MobilePlay/MobilePlay.html"/>
-  </page>
-  <!-- other pages than page[1] will not appear in menu -->
-  <page title="Impressum" link="Impressum.html"/> <!-- important as so in footer -->  
-  <page title="Datenschutz" link="Datenschutz.html"/> <!-- important as so in footer -->
-</pages>
+	<all>
+		<logo>logo.png</logo>
+		<name>spare-benzin.de</name>
+		<address>https://spare-benzin.de/</address>
+		<author>Karl Sowada</author>
+		<copyright>2026</copyright>
+		<locale>de_DE</locale>
+		<twitter_creator>@KarlSounds911</twitter_creator>
+		<social>
+			<LinkedIn>https://www.linkedin.com/in/karl-sowada-8a7337117/</LinkedIn>
+			<X.com>https://x.com/KarlSounds911</X.com>
+			<Instagram>https://www.instagram.com/karlito.rt/</Instagram>
+		</social>
+		<datePublished>2026-09-26T08:00:00+01:00</datePublished>
+	</all>
+	<page title="spare-benzin.de" link="index.html" img="pics/auto-mit-energielinien-vor-kurve.chatgpt.pn.webp" imgsmall="pics/auto-mit-energielinien-vor-kurve.chatgpt.nl.webp" description="Wer spart kommt zu Geld. Man kann sehr viel Geld sparen, wenn man effizient fährt. Diese Seite beschreibt ausführlich wie man den Kraftstoffverbrauch senken kann. Auto fahren wird entspannt, wenn man bewusst fährt. Beim Tanken sieht man den Spritverbrauch. Wie kann man sparen?">
+		<page title="Fahrweise" link="fahrweise/index.html" img="fahrweise/fahrt-auf-landstrasse-mit-tacho.pn.webp" imgsmall="fahrweise/fahrt-auf-landstrasse-mit-tacho.nl.webp" description="Die Fahrweise bestimmt den Verbrauch. Was man einspart, landet im Geldbeutel. Wer viel Gas gibt, verbraucht am meisten. Man muss das Gas streicheln, damit man weniger verbraucht.">
+			<page title="Warnhinweise" link="fahrweise/warnhinweise/index.html" img="fahrweise/warnhinweise/uluru-warning-sign.pn.webp" imgsmall="fahrweise/warnhinweise/uluru-warning-sign.nl.webp" description="Beim Erstellen dieser Seite wurde große Sorgfalt auf Korrektheit gestellt. Jedoch können bei einem so umfangreichen Werk auch Fehler unterlaufen. Ich trage keine Verantwortung für eventuelle Schäden, die durch die Tipps entstehen."/>
 ```
 
 ## HTML files
@@ -86,5 +87,5 @@ you need this file, as index for menu
 ## usage
 
 ```
-java -jar /home/karl/Desktop/website/cms/cms/target/cms-1.0-SNAPSHOT.jar "content/index.json"
+java -jar /home/karl/Desktop/website/cms/cms/target/cms-1.0-SNAPSHOT.jar content/index.xml
 ```
