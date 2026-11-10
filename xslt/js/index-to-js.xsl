@@ -6,19 +6,19 @@
 
     <xsl:template match="/pages">
 const menuData = [
-<xsl:apply-templates select="page"/><!-- main page will not be rendered in menu, so you have multiple cols build with subpages -->
+<xsl:apply-templates select="page[not(@link='404.html') and not(contains(@link, '404'))]"/><!-- main page will not be rendered in menu, so you have multiple cols build with subpages -->
 ];
     </xsl:template>
 
     <xsl:template match="page">
 {
     "title": "<xsl:value-of select="@title"/>",
-    "link": "<xsl:value-of select="@link"/>"<xsl:if test="page">,
+    "link": "<xsl:value-of select="@link"/>"<xsl:if test="page[not(@link='404.html') and not(contains(@link, '404'))]">,
     "children": [
-        <xsl:apply-templates select="page"/>
+        <xsl:apply-templates select="page[not(@link='404.html') and not(contains(@link, '404'))]"/>
     ]</xsl:if>
 }
-<xsl:if test="following-sibling::page">,</xsl:if>
+<xsl:if test="position() != last()">,</xsl:if>
     </xsl:template>
 
 </xsl:stylesheet>

@@ -250,13 +250,19 @@ backdrop.addEventListener('click', closeSidebar);
 document.addEventListener('DOMContentLoaded', () => {
     const treeRoot = document.getElementById('tree-root');
     if (treeRoot) {
-        // Menü erst ab den Kindern des 1. Elements aufbauen
+        // 1. Hauptkategorien aus den Kindern der Startseite aufbauen
+        let items = [];
         if (menuData[0] && menuData[0].children) {
-            treeRoot.appendChild(createTreeNav(menuData[0].children));
+            items = [...menuData[0].children];
         } else {
-            treeRoot.appendChild(createTreeNav(menuData));
+            items = [...menuData];
         }
-        //treeRoot.appendChild(createTreeNav(menuData));
+
+        // 2. Weitere Root-Seiten (Sitemap, Impressum, Datenschutz, Kontakt) einbinden, 404 ausschließen
+        const rootExtraPages = menuData.slice(1).filter(p => p.link !== '404.html' && !p.link.includes('404'));
+        items = items.concat(rootExtraPages);
+
+        treeRoot.appendChild(createTreeNav(items));
         autoExpandActivePath();
         initSearch();
     }

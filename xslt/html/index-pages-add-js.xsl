@@ -15,9 +15,11 @@
     <xsl:template match="/pages">
         <xsl:variable name="all" select="all"/>
         <xsl:variable name="rootImg" select="(//page[@link='index.html']/@img)[1]"/>
+        <xsl:variable name="topPages" select="page/page"/>
         <xsl:apply-templates select="*">
             <xsl:with-param name="all" select="$all"/>
             <xsl:with-param name="rootImg" select="$rootImg"/>
+            <xsl:with-param name="topPages" select="$topPages"/>
         </xsl:apply-templates>
     </xsl:template>
 
@@ -25,6 +27,7 @@
     <xsl:template match="page">
         <xsl:param name="all"/>
         <xsl:param name="rootImg"/>
+        <xsl:param name="topPages"/>
         <xsl:variable name="page" select="."/>
         <xsl:variable name="src" select="@link"/>
 
@@ -40,12 +43,14 @@
                 <xsl:with-param name="all" select="$all"/>
                 <xsl:with-param name="page" select="$page"/>
                 <xsl:with-param name="rootImg" select="$rootImg"/>
+                <xsl:with-param name="topPages" select="$topPages"/>
             </xsl:apply-templates>
         </xsl:result-document>
         <!-- Auch verschachtelte pages weiter verarbeiten -->
         <xsl:apply-templates select="page">
             <xsl:with-param name="all" select="$all"/>
             <xsl:with-param name="rootImg" select="$rootImg"/>
+            <xsl:with-param name="topPages" select="$topPages"/>
         </xsl:apply-templates>
     </xsl:template>
 
@@ -186,12 +191,14 @@
         <xsl:param name="all"/>
         <xsl:param name="page"/>
         <xsl:param name="rootImg"/>
-        <body>
+        <xsl:param name="topPages"/>
+        <body class="{if ($page/@link = 'index.html') then 'page-index' else 'page-sub'}">
             <!-- header insert -->
             <xsl:call-template name="menu-header">
                 <xsl:with-param name="scriptPrefix" select="$scriptPrefix"/>
                 <xsl:with-param name="all" select="$all"/>
                 <xsl:with-param name="page" select="$page"/>
+                <xsl:with-param name="topPages" select="$topPages"/>
             </xsl:call-template>
 
             <xsl:call-template name="menu-sidebar">
@@ -209,7 +216,7 @@
                     <xsl:with-param name="page" select="$page"/>
                     <xsl:with-param name="rootImg" select="$rootImg"/>
                 </xsl:apply-templates>
-                <xsl:if test="$page/page">
+                <xsl:if test="$page/page and not($page/@link = 'index.html')">
                     <h2>Unterkategorien</h2>
                     <div class="card-container">
                         <xsl:for-each select="$page/page">
@@ -275,37 +282,50 @@
         <xsl:param name="scriptPrefix"/>
         <xsl:param name="all"/>
         <xsl:param name="page"/>
+        <xsl:param name="topPages"/>
         <header class="site-header">
             <div class="header-container">
-                <div class="button-group">
-                    <button id="sidebar-toggle" class="menu-toggle" aria-label="Menü öffnen">
+                <div class="header-left">
+                    <button id="sidebar-toggle" class="menu-toggle" aria-label="Menü öffnen" title="Menü">
                         <span>☰</span>
                     </button>
+                    <a href="{func:pathToRoot($scriptPrefix,'')}" class="brand-link">
+                        <div class="logo">
+                            <xsl:if test="$all/logo">
+                                <xsl:variable name="logoPath" select="string($all/logo)"/>
+                                <xsl:variable name="logoDim" select="if ($logoPath != '' and $dimDoc) then key('image-dim', $logoPath, $dimDoc) else ()"/>
+                                <img src="{func:pathToRoot($scriptPrefix,$all/logo)}" alt="logo" class="logo">
+                                    <xsl:if test="$logoDim">
+                                        <xsl:attribute name="width" select="$logoDim/@width"/>
+                                        <xsl:attribute name="height" select="$logoDim/@height"/>
+                                    </xsl:if>
+                                </img>
+                            </xsl:if>
+                            <xsl:if test="$all/name">
+                                <span class="logo-text">
+                                    <xsl:value-of select="$all/name"/>
+                                </span>
+                            </xsl:if>
+                        </div>
+                    </a>
+                </div>
+
+                <nav class="site-nav" aria-label="Hauptnavigation">
+                    <xsl:for-each select="root($page)/pages/page/page">
+                        <a href="{func:pathToRoot($scriptPrefix, func:shortenUrl(@link))}" class="nav-item">
+                            <xsl:if test="$page/ancestor-or-self::page[@link = current()/@link]">
+                                <xsl:attribute name="class">nav-item active</xsl:attribute>
+                            </xsl:if>
+                            <xsl:value-of select="@title"/>
+                        </a>
+                    </xsl:for-each>
+                </nav>
+
+                <div class="header-actions">
                     <button id="tagcloud-toggle" class="tagcloud-btn" aria-label="Schlagwörter / Tag-Cloud öffnen" title="Schlagwörter-Übersicht">
                         <span>#</span>
                     </button>
                 </div>
-                <div id="breadcrumbNav"></div>
-                
-                <a href="{func:pathToRoot($scriptPrefix,'')}">
-                    <div class="logo">
-                        <xsl:if test="$all/logo">
-                            <xsl:variable name="logoPath" select="string($all/logo)"/>
-                            <xsl:variable name="logoDim" select="if ($logoPath != '' and $dimDoc) then key('image-dim', $logoPath, $dimDoc) else ()"/>
-                            <img src="{func:pathToRoot($scriptPrefix,$all/logo)}" alt="logo" class="logo">
-                                <xsl:if test="$logoDim">
-                                    <xsl:attribute name="width" select="$logoDim/@width"/>
-                                    <xsl:attribute name="height" select="$logoDim/@height"/>
-                                </xsl:if>
-                            </img>
-                        </xsl:if>
-                        <xsl:if test="$all/name">
-                            <span class="logo">
-                                <xsl:value-of select="$all/name"/>
-                            </span>
-                        </xsl:if>
-                    </div>
-                </a>
             </div>
         </header>
     </xsl:template>
@@ -339,14 +359,6 @@
                             </a>
                         </div>
                     </li>
-                    <li class="tree-node">
-                        <div class="item-row">
-                            <a class="item-link" href="{func:pathToRoot($scriptPrefix,'sitemap/')}">
-                                <span class="item-menu-sitemap">🗺️</span>
-                                <span class="item-text">Sitemap</span>
-                            </a>
-                        </div>
-                    </li>
                 </ul>
                 <ul id="tree-root"></ul>
             </nav>
@@ -357,41 +369,12 @@
         <xsl:param name="scriptPrefix"/>
         <xsl:param name="all"/>
         <xsl:param name="page"/>
-        <!-- Seiten-Navigation vor dem Footer -->
-        <div class="page-nav-container">
-            <nav class="page-nav" id="pageNav" aria-label="Seiten-Navigation"></nav>
-        </div>
-
-        <footer>
-            <div class="footer-container">
-
-                <!-- Linke Seite: Copyright / Info -->
-                <div class="footer-info">
-                    <p>©
-                        <xsl:value-of select="$all/copyright"/> -
-                        <xsl:value-of select="$all/author"/>
-                    </p>
-                </div>
-
-                <!-- Mitte: Social Media Links -->
-                <div class="footer-social">
-                    <xsl:for-each select="$all/social/*">
-                        <a href="{.}" target="_blank" rel="noopener noreferrer">
-                            <xsl:value-of select="name()"/>
-                        </a>
-                    </xsl:for-each>
-                </div>
-
-                <!-- Rechte Seite: Rechtliches -->
-                <div class="footer-legal">
-                    <a href="{func:pathToRoot($scriptPrefix,'sitemap/')}">Sitemap</a>
-                    <a href="{func:pathToRoot($scriptPrefix,'impressum/')}">Impressum</a>
-                    <a href="{func:pathToRoot($scriptPrefix,'datenschutz/')}">Datenschutz</a>
-                    <a href="{func:pathToRoot($scriptPrefix,'contact/')}">Kontakt</a>
-                </div>
-
+        <!-- Seiten-Navigation vor dem Footer nur auf Unterseiten -->
+        <xsl:if test="not($page/@link = 'index.html')">
+            <div class="page-nav-container">
+                <nav class="page-nav" id="pageNav" aria-label="Seiten-Navigation"></nav>
             </div>
-        </footer>
+        </xsl:if>
     </xsl:template>
 
     <xsl:template name="ld-json">

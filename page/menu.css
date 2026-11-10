@@ -53,12 +53,13 @@
     background: transparent;
     border: 1px solid var(--border-color);
     border-radius: 8px;
-    height: 40px;
-    padding: 0 12px;
+    height: 38px;
+    width: 38px;
+    padding: 0;
     display: inline-flex;
     align-items: center;
-    gap: 8px;
-    font-size: 15px;
+    justify-content: center;
+    font-size: 18px;
     font-weight: 500;
     color: var(--text-main);
     cursor: pointer;
