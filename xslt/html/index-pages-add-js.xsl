@@ -207,6 +207,12 @@
                 <xsl:with-param name="page" select="$page"/>
             </xsl:call-template>
 
+            <!-- Breadcrumbs directly below header, only on subpages -->
+            <xsl:call-template name="breadcrumb-bar">
+                <xsl:with-param name="scriptPrefix" select="$scriptPrefix"/>
+                <xsl:with-param name="all" select="$all"/>
+                <xsl:with-param name="page" select="$page"/>
+            </xsl:call-template>
 
             <!-- move former body content into main -->
             <main>
@@ -363,6 +369,65 @@
                 <ul id="tree-root"></ul>
             </nav>
         </aside>
+    </xsl:template>
+
+    <xsl:template name="breadcrumb-bar">
+        <xsl:param name="scriptPrefix"/>
+        <xsl:param name="all"/>
+        <xsl:param name="page"/>
+
+        <xsl:if test="not($page/@link = 'index.html')">
+            <div class="breadcrumb-bar">
+                <div class="breadcrumb-container" id="breadcrumbNav">
+                    <nav class="breadcrumb-trail" aria-label="Breadcrumb">
+                        <ol class="breadcrumb-list" itemscope="" itemtype="https://schema.org/BreadcrumbList">
+                            <!-- Home Token -->
+                            <li class="breadcrumb-item breadcrumb-home" itemprop="itemListElement" itemscope="" itemtype="https://schema.org/ListItem">
+                                <a href="{func:pathToRoot($scriptPrefix,'')}" class="breadcrumb-link" title="Startseite" aria-label="Startseite" itemprop="item">
+                                    <svg class="breadcrumb-home-icon" viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true">
+                                        <path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/>
+                                    </svg>
+                                    <span class="visually-hidden" itemprop="name">Startseite</span>
+                                </a>
+                                <meta itemprop="position" content="1"/>
+                            </li>
+
+                            <!-- Ancestor Pages -->
+                            <xsl:for-each select="$page/ancestor::page[not(@link = 'index.html')]">
+                                <li class="breadcrumb-separator" aria-hidden="true">
+                                    <span class="chevron">›</span>
+                                </li>
+                                <li class="breadcrumb-item" itemprop="itemListElement" itemscope="" itemtype="https://schema.org/ListItem">
+                                    <a href="{func:pathToRoot($scriptPrefix, func:shortenUrl(@link))}" class="breadcrumb-link" itemprop="item">
+                                        <span itemprop="name"><xsl:value-of select="@title"/></span>
+                                    </a>
+                                    <meta itemprop="position" content="{position() + 1}"/>
+                                </li>
+                            </xsl:for-each>
+
+                            <!-- Current Page Token (Clickable) -->
+                            <li class="breadcrumb-separator" aria-hidden="true">
+                                <span class="chevron">›</span>
+                            </li>
+                            <li class="breadcrumb-item active" itemprop="itemListElement" itemscope="" itemtype="https://schema.org/ListItem">
+                                <a href="{func:pathToRoot($scriptPrefix, func:shortenUrl($page/@link))}" class="breadcrumb-link active" aria-current="page" itemprop="item">
+                                    <span itemprop="name"><xsl:value-of select="$page/@title"/></span>
+                                </a>
+                                <meta itemprop="position" content="{count($page/ancestor::page[not(@link = 'index.html')]) + 2}"/>
+                            </li>
+                        </ol>
+                    </nav>
+
+                    <!-- Right Badge: Effizient unterwegs -->
+                    <div class="breadcrumb-badge">
+                        <svg class="leaf-icon" viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true">
+                            <path d="M17 8C8 10 5.9 16.17 3.82 21.34l1.89.66.95-2.3c.48.17.98.3 1.34.3C19 20 22 3 22 3c-1 2-8 2.25-13 3.75C6.2 7.5 4.75 9.5 4.2 12c2.4-2.4 5.8-3.4 8.8-3.4 1.3 0 2.7.2 4 .4z"/>
+                        </svg>
+                        <span>Effizient unterwegs</span>
+                    </div>
+                </div>
+            </div>
+        </xsl:if>
     </xsl:template>
 
     <xsl:template name="menu-footer">

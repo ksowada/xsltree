@@ -320,51 +320,7 @@ function buildPageNavigation(data) {
     pageNavContainer.appendChild(createLink(parentItem, '↑ Übergeordnet:'));
     pageNavContainer.appendChild(createLink(nextItem, 'Nächste: →'));
 }
-// Hilfsfunktion: Findet den Pfad vom Root-Knoten bis zum aktuellen Link
-function findPathInTree(nodes, targetLink, currentPath = []) {
-    for (const node of nodes) {
-        const newPath = [...currentPath, node];
 
-        if (node.link === targetLink) {
-            return newPath; // Ziel gefunden!
-        }
-
-        // Kinder-Array prüfen (passe 'children' an deinen Eigenschaftsnamen an)
-        const children = node.children || node.subitems || node.items;
-        if (children && children.length > 0) {
-            const result = findPathInTree(children, targetLink, newPath);
-            if (result) return result;
-        }
-    }
-    return null;
-}
-
-function buildBreadcrumbs(data) {
-    const breadcrumbContainer = document.getElementById('breadcrumbNav');
-    if (!breadcrumbContainer) return;
-
-    // 1. Pfad im un-geflachteten Menübaum suchen
-    const breadcrumbs = findPathInTree(data, pathToThis) || [];
-
-    // 2. Home am Anfang ergänzen, falls nicht vorhanden
-    // if (!breadcrumbs.some(item => item.link === '/')) {
-    //     breadcrumbs.unshift({ title: 'Home', link: '/' });
-    // }
-
-    // 3. HTML rendern
-    const itemsHTML = breadcrumbs.map((item, index) => {
-        const isLast = index === breadcrumbs.length - 1;
-        const title = item.title || item.name || 'Unbenannt';
-
-        if (isLast) {
-            return `<li class="breadcrumb-item active" aria-current="page">${title}</li>`;
-        }
-
-        return `<li class="breadcrumb-item"><a href="${shortenLink(item.link)}">${title}</a></li>`;
-    }).join('<span class="separator"> / </span>');
-
-    breadcrumbContainer.innerHTML = `<nav aria-label="Breadcrumb"><ol class="breadcrumb">${itemsHTML}</ol></nav>`;
-}
 // 4. Initialisierung & Click-Outside Handhabung
 document.addEventListener('DOMContentLoaded', () => {
     const navMenu = document.getElementById('navMenu');
@@ -373,5 +329,4 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Seiten-Navigation unten generieren
     buildPageNavigation(menuData);
-    buildBreadcrumbs(menuData);
 });
