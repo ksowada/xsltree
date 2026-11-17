@@ -213,6 +213,57 @@ class CmsRegressionTest {
         assertTrue(Files.isRegularFile(site.resolve("dest/index.html")));
     }
 
+    @Test
+    // Diagnostics inspect final HTML, including URI cleanup and page-relative resolution, without failing generation.
+    void reportsUnresolvedLocalImagesAfterGeneration() throws Exception {
+        byte[] onePixelPng = java.util.Base64.getDecoder().decode(
+                "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/" +
+                "l8sAAAAASUVORK5CYII=");
+        Files.write(site.resolve("content/ok.png"), onePixelPng);
+        Files.write(site.resolve("content/guide/nested.png"), onePixelPng);
+        Files.writeString(site.resolve("content/guide/bad.svg"), "<svg viewBox=\"0 0 invalid 20\"></svg>");
+
+        Path index = site.resolve("content/index.xml");
+        String indexXml = Files.readString(index)
+                .replace("<locale>en_US</locale>", "<locale>en_US</locale><logo>ok.png</logo>")
+                .replace("link=\"guide/index.html\"", "link=\"guide/index.html\" imgsmall=\"guide/nested.png\"");
+        Files.writeString(index, indexXml);
+
+        Path home = site.resolve("content/index.html");
+        Files.writeString(home, Files.readString(home).replace("</body>", """
+                <img src="ok.png?version=1#preview" alt="sized" />
+                <img src="ok.png" alt="generated dimensions" />
+                <img src="missing.png" alt="missing" />
+                <img src="ok.png" width="15" alt="partial dimensions" />
+                <img src="https://images.example.test/external.png" alt="external" />
+                <img src="data:image/png;base64,AAAA" alt="data" />
+                <img src="#local-fragment" alt="fragment" />
+                <img src="../../outside.png" alt="outside website root" />
+                <style>.background { background-image: url('missing-background.png'); }</style>
+                </body>"""));
+        Path guide = site.resolve("content/guide/index.html");
+        Files.writeString(guide, Files.readString(guide).replace("</body>", """
+                <img src="nested.png?cache=2#mark" alt="nested sized" />
+                <img src="bad.svg#icon" width="12" alt="unavailable with one dimension" />
+                </body>"""));
+
+        ProcessResult result = runCms(site, "content/index.xml");
+
+        assertSuccess(result);
+        assertTrue(result.output.contains("Image diagnostics: "), result.output);
+        assertTrue(result.output.contains("Missing image references: 1"), result.output);
+        assertTrue(result.output.contains("Images without complete dimensions: 3"), result.output);
+        assertTrue(result.output.contains("index.html -> missing.png"), result.output);
+        assertTrue(result.output.contains("guide/index.html -> bad.svg#icon"), result.output);
+        assertTrue(result.output.contains("index.html -> ok.png"), result.output);
+        assertFalse(result.output.contains("external.png"), result.output);
+        assertFalse(result.output.contains("data:image"), result.output);
+        assertFalse(result.output.contains("local-fragment"), result.output);
+        assertFalse(result.output.contains("outside.png"), result.output);
+        assertFalse(result.output.contains("missing-background.png"), result.output);
+        assertTrue(Files.readString(site.resolve("dest/index.html")).contains("width=\"1\" height=\"1\""));
+    }
+
     private ProcessResult runCms(Path workingDirectory, String... arguments) throws Exception {
         Path stagedClasses = temporaryDirectory.resolve("cms/cms/target/classes");
         Files.createDirectories(stagedClasses);

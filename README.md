@@ -11,6 +11,7 @@ The CMS uses Java for orchestration and helper tasks, and Saxon-HE 13.0 for XSLT
 - Optional Matomo tracking when both its URL and site ID are configured.
 - HTML and XML sitemaps, a browser page index, keyword/related-topic indexes, and shared CSS and JavaScript.
 - Image width and height attributes for indexed images where dimensions can be read.
+- Post-generation diagnostics for local HTML images missing a file or complete positive dimensions.
 
 The CMS is shared infrastructure. Each website keeps its own source content and runs the same CMS artifact from its own working directory.
 
@@ -22,9 +23,11 @@ The CMS is shared infrastructure. Each website keeps its own source content and 
 2. Generates `dest/sitemap/index.html` and standalone navigation data at `dest/index.json` from the index XML.
 3. Copies shared resources from this repository's `page/` directory into `dest/`.
 4. Indexes source image dimensions, then transforms each page listed in the XML. The HTML transform adds shared page structure and metadata, inserts image dimensions when available, and generates page output at each indexed `link` path.
-5. Generates `dest/sitemap.xml` and keyword/related-topic data (`keywords-data.js` and `keywords.json`).
+5. Generates `dest/sitemap.xml` and keyword/related-topic data (`keywords-data.js` and `keywords.json`), then prints non-failing diagnostics for local `<img>` references in generated HTML that lack complete positive dimensions.
 
 The order matters: source assets and shared resources must be present before generated pages refer to them, and image dimensions are indexed before the page transform. The sitemap is read from a temporary snapshot while being rewritten, because Saxon cannot read and write the same URI in one transformation.
+
+Image diagnostics inspect final HTML, including generated cards and logos. They skip external/nonlocal URLs and images with positive width and height attributes, and report remaining references as missing files or existing images without complete HTML dimensions. They do not inspect CSS backgrounds or identify why a present file lacks dimensions.
 
 ## 3. Directory structure
 
@@ -148,7 +151,7 @@ mvn package
 mvn verify
 ```
 
-`mvn test` runs the eight fast JUnit regression tests against an isolated fixture site; it does not build or exercise the packaged JAR. `mvn package` runs those tests and builds the executable shaded JAR at `target/cms-1.0-SNAPSHOT.jar`, but does not run the packaged-JAR integration checks. `mvn verify` runs the regression tests, packages the JAR, then runs two integration tests against the actual shaded artifact. They check successful generation, generated HTML and JSON, keyword files, external XSLT resolution, and a controlled missing-input failure. Both use temporary site directories and never call deployment scripts.
+`mvn test` runs the JUnit regression suite against isolated fixture sites; it does not build or exercise the packaged JAR. `mvn package` runs those tests and builds the executable shaded JAR at `target/cms-1.0-SNAPSHOT.jar`, but does not run the packaged-JAR integration checks. `mvn verify` runs the regression tests, packages the JAR, then runs two integration tests against the actual shaded artifact. They check successful generation, generated HTML and JSON, keyword files, external XSLT resolution, and a controlled missing-input failure. Both use temporary site directories and never call deployment scripts.
 
 `mvn clean verify` is also available for a clean full run. `clean` is recommended before full verification because an incremental Shade run can consume an already shaded JAR and shade its dependency classes again, producing duplicate-class warnings.
 
@@ -171,7 +174,7 @@ cd cms
 mvn test
 ```
 
-The eight regression tests stage the compiled CMS classes and shared XSLT/page resources in a temporary directory, then run the generator in a temporary fixture website. They do not depend on or modify a production website's `dest/` tree. `mvn verify` additionally runs the two packaged-JAR checks against the packaged JAR in temporary directories; they do not invoke website-specific `cms.sh` scripts or deployment.
+The regression tests stage the compiled CMS classes and shared XSLT/page resources in a temporary directory, then run the generator in a temporary fixture website. They do not depend on or modify a production website's `dest/` tree. `mvn verify` additionally runs the two packaged-JAR checks against the packaged JAR in temporary directories; they do not invoke website-specific `cms.sh` scripts or deployment.
 
 ## 8. Generated output and deployment
 
@@ -183,7 +186,7 @@ Typical generated files include `index.json`, `keywords-data.js`, `keywords.json
 
 - **Missing input:** The CMS expects exactly one non-empty path, relative to the current working directory or absolute, and checks that it is a regular file before clearing `dest/`.
 - **Missing or untransformed pages:** Check that the `link` path exactly matches a well-formed XHTML source file under the index XML's parent directory. Only indexed pages are transformed.
-- **Image dimensions:** The dimension index is a required build artifact because page generation reads it. Failure to scan source files or write `dest/image-dimensions.xml` fails the CMS invocation with the underlying cause. An individual malformed image is warned about and skipped; unsupported image data or an unavailable reader also produces no index entry. Generation continues and pages referencing images without entries may omit width and height attributes. Supported extensions remain JPG/JPEG, PNG, GIF, WebP, AVIF, SVG and BMP.
+- **Image dimensions and diagnostics:** The dimension index is a required build artifact because page generation reads it. Failure to scan source files or write `dest/image-dimensions.xml` fails the CMS invocation with the underlying cause. An individual malformed image is warned about and skipped; unsupported image data or an unavailable reader also produces no index entry. After generation, a best-effort console report checks final HTML `<img>` elements and separates missing local files from existing images whose HTML dimensions are incomplete. This is diagnostic only and does not affect build status. CSS backgrounds are not scanned, and the report does not distinguish unsupported formats from malformed files or unavailable readers. Supported extensions remain JPG/JPEG, PNG, GIF, WebP, AVIF, SVG and BMP.
 - **Keyword source read warning:** An individual generated page that cannot be read during keyword scanning produces a warning and keyword coverage may be incomplete; the scan continues. Failure to parse the index or write either required keyword artifact fails the CMS invocation with a nonzero status and reports the underlying cause.
 - **Matomo absent:** Both URL and site ID must be present and non-empty in `<all>`.
 - **`sun.misc.Unsafe` warning:** This warning originates from Guava bundled with the system Maven installation. It is separate from Maven Shade and its duplicate-class warnings.

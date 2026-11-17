@@ -9,7 +9,7 @@ The project targets Java release 26 and uses Saxon-HE 13.0. Surefire runs JUnit 
 An additional Surefire execution runs `CmsJarIT` in `integration-test`, after Shade has produced the JAR. The exact lifecycle commands are:
 
 ```sh
-mvn test       # Eight fast classpath-based regression tests; no shaded JAR required.
+mvn test       # Classpath-based regression tests; no shaded JAR required.
 mvn package    # Regression tests plus the executable shaded JAR; skips packaged-JAR integration checks.
 mvn verify     # Regression tests, package, then two packaged-JAR integration checks.
 ```
@@ -20,7 +20,7 @@ An incremental Shade invocation can encounter the already shaded artifact and sh
 
 ## Regression suite
 
-`CmsRegressionTest` contains ten tests. Each test stages CMS classes and shared `xslt/` and `page/` resources under a JUnit temporary directory, copies the fixture site into a temporary site directory, and runs the CMS as a Java subprocess with that site as its working directory. No production website is used by this harness.
+`CmsRegressionTest` exercises the classpath launch path. Each test stages CMS classes and shared `xslt/` and `page/` resources under a JUnit temporary directory, copies the fixture site into a temporary site directory, and runs the CMS as a Java subprocess with that site as its working directory. No production website is used by this harness.
 
 The tests cover:
 
@@ -32,7 +32,8 @@ The tests cover:
 6. JSON parsing and exact preservation of menu attribute strings containing quotes, backslashes, line breaks, Unicode and empty values.
 7. Deterministic keyword and image-dimension artifact write failures, including nonzero CMS exits and retained cause text.
 8. A malformed individual SVG warning while generation succeeds and its dimension entry is skipped.
+9. Post-generation image diagnostics for missing files, incomplete dimensions, nested relative URLs, query strings/fragments, external and fragment-only URLs, and CSS background exclusion.
 
 Keyword scanning warns and continues when an individual page cannot be read; keyword coverage may then be incomplete. Failure to parse the index or write `keywords-data.js` or `keywords.json` fails the CMS process. Likewise, failure to scan image sources or write the required image-dimension XML fails the CMS process; malformed or unsupported individual images are warned about and skipped.
 
-The test fixture is in `cms/src/test/resources/fixture/`. These ten tests exercise the classpath launch path and generation stages; they do not test creation or execution of the shaded JAR. `CmsJarIT` contains two packaged-JAR integration tests: complete generation through the JAR and a nonzero exit on missing input. They run after the package phase and use the fixture and isolated temporary directories.
+The test fixture is in `cms/src/test/resources/fixture/`. The regression tests exercise the classpath launch path and generation stages; they do not test creation or execution of the shaded JAR. `CmsJarIT` contains two packaged-JAR integration tests: complete generation through the JAR and a nonzero exit on missing input. They run after the package phase and use the fixture and isolated temporary directories.

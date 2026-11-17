@@ -203,6 +203,9 @@ public class Cms {
             ex.printStackTrace();
             System.exit(1);
         }
+
+        // Inspect final HTML so generated cards, logos, and source images share one diagnostic path.
+        ImageDiagnostics.report(outputDir.toPath());
      
     }
 
