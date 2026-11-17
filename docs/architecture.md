@@ -15,6 +15,7 @@ The CMS is a Java orchestrator with XSLT 3.0 transformations running on Saxon-HE
 7. Generates `dest/sitemap.xml` from the index with source-based `<lastmod>` values, then generates keyword/related-topic files through `KeywordIndexer`. Failure to parse keyword index input or write either required keyword artifact propagates to `Cms`, which reports the error and exits nonzero. An individual page read failure during scanning remains a warning and can leave keyword coverage incomplete.
 8. Scans generated `.html` files for `<img>` elements that lack complete positive width and height attributes. Local references are resolved from each generated page; missing files and existing files without complete dimensions are summarized separately. This best-effort diagnostic does not alter the build exit status.
 9. Runs `SeoDiagnostics` over every generated `.html` file, including the HTML sitemap. It reports metadata omissions and duplicates, advisory text lengths, H1 counts, missing image alt attributes, and canonical declaration counts. Findings are deterministic, do not modify output, and never fail the build.
+10. Runs `PublishingAnalysis` over the completed output tree and writes `dest-publishing-manifest.json` beside `dest/`. This final stage is read-only with respect to `dest/`; a report failure is a warning and does not fail generation.
 
 The order ensures that copied assets and shared files are ready for generated pages, and image dimensions are available to the page transform. The transform uses matching index entries to add width and height attributes to images, cards and the logo. If an individual image has no usable dimensions, those attributes are omitted for that image. The XML index itself is required by this pipeline: failure to create it must stop generation rather than silently producing pages without indexed dimensions. A failure after output clearing can leave partial `dest/` output; source files are not the output target.
 
@@ -37,3 +38,26 @@ The HTML sitemap uses `<all><name>` as the site label and `<all><address>` as th
 The page XSLT uses `document()` to load each indexed source page. Its `xsl:result-document` writes to the page's `link` path, relative to the output base; for the sitemap page, Java supplies explicit snapshot and final output URIs. Typical generated output includes transformed HTML, `index.json`, shared page assets, both sitemaps, keyword data, the image dimension index, and `timestamps.xml`.
 
 Java resolves timestamp paths using the same `@link` mapping as page generation and passes the timestamp index URI to both date-producing XSLTs. Timestamps are normalized to whole-second UTC ISO 8601 values. This keeps page dates unchanged on rebuilds and prevents unrelated `index.xml` edits from changing them; filesystem modification times remain dependent on the checkout or copy process that established source timestamps.
+
+## Read-only publishing manifest
+
+The publishing analysis is informational only. It runs after `KeywordIndexer`, `ImageDiagnostics`, and `SeoDiagnostics`, so it cannot change their scan scope or output. It never changes the full-copy behavior.
+
+The UTF-8 JSON manifest is stable by path and finding order and has this top-level shape:
+
+```json
+{
+  "schemaVersion": 1,
+  "semantics": {"required": "...", "unreferenced-candidate": "...", "uncertain": "..."},
+  "files": [{"path": "...", "classification": "...", "producer": "...", "root": true}],
+  "missingReferences": [{"from": "...", "detail": "..."}],
+  "uncertainDependencies": [{"from": "...", "detail": "..."}],
+  "collisions": [{"fact": "...", "output": "...", "path": "...", "source": "..."}]
+}
+```
+
+Classifications are `required-generated-page` (an `index.xml` page link), `required-cms-artifact` (known generated sitemap/navigation/keyword/metadata and transform-intermediate output), `required-cms-resource` (a file supplied by shared `page/`), `required-copied-asset` (a discovered local dependency), and `unreferenced-candidate` (a file not discovered by supported analysis). When dynamic JavaScript paths are detected, candidates are conservatively marked `unreferenced-candidate-review-required`. A candidate is never a safety or deletion recommendation. The `producer` field identifies CMS resources/artifacts, website source, or unknown/generated output where distinguishable.
+
+The analyzer resolves relative URLs from their referencing file and root-relative URLs from `dest/`, drops query and fragment components, decodes percent-encoded paths, maps directory URLs to `index.html`, and rejects lexical traversal and symlink escapes. External schemes and protocol-relative URLs are ignored. HTML references use the JDK HTML parser; CSS and JavaScript references use conservative pattern scanning. Literal JavaScript imports, `fetch`, and workers are recognized; computed paths are reported as uncertain. This is not a JavaScript interpreter. Server rewrites, PHP/runtime behavior, CSS/HTML parser edge cases, URL encoding variants, and computed paths can remain unresolved.
+
+Detected source/output collisions report paths where a known generated destination overlaps a file in the content source tree. The report lists all files in `dest/`, including unreferenced candidates. Since current copying and generation remain unchanged, an analyzer limitation cannot remove a file from a deployment.

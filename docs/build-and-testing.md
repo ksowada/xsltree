@@ -33,8 +33,10 @@ The tests cover:
 7. Deterministic keyword and image-dimension artifact write failures, including nonzero CMS exits and retained cause text.
 8. A malformed individual SVG warning while generation succeeds and its dimension entry is skipped.
 9. Post-generation image diagnostics for missing files, incomplete dimensions, nested relative URLs, query strings/fragments, external and fragment-only URLs, and CSS background exclusion.
-10. Controlled source timestamps for JSON-LD and sitemap dates, repeat-build stability, page-specific updates, independence from index-only edits, omission of site-wide publication dates, safe omission when a source timestamp is unavailable, and the `SourceTimestampIndexer => timestamps.xml` progress line.
+10. Controlled source timestamps for JSON-LD and sitemap dates, repeat-build stability, page-specific updates, independence from index-only edits, omission of site-wide publication dates, safe omission when a source timestamp is unavailable, and the `SourceTimestampIndexer => dest/timestamps.xml` progress line.
 
 Keyword scanning warns and continues when an individual page cannot be read; keyword coverage may then be incomplete. Failure to parse the index or write `keywords-data.js` or `keywords.json` fails the CMS process. Likewise, failure to scan image sources or write the required image-dimension XML fails the CMS process; malformed or unsupported individual images are warned about and skipped.
 
 The test fixture is in `cms/src/test/resources/fixture/`. The regression tests exercise the classpath launch path and generation stages; they do not test creation or execution of the shaded JAR. `CmsJarIT` contains two packaged-JAR integration tests: complete generation through the JAR and a nonzero exit on missing input. They run after the package phase and use the fixture and isolated temporary directories.
+
+`PublishingAnalysisTest` covers indexed roots, HTML attributes and `srcset`, nested/root-relative references, CSS imports and `url()` recursion, query/fragment stripping, percent encoding, missing and traversal references, symlink escapes where supported, dynamic JavaScript uncertainty, candidates, generated outputs, collisions, and deterministic JSON. Publishing analysis runs last during CMS integration tests; the manifest is written beside each isolated temporary `dest/`.

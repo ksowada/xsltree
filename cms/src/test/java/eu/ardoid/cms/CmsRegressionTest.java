@@ -35,6 +35,14 @@ class CmsRegressionTest {
     void generatesPagesNavigationSitemapsAndValidEscapedJsonLd() throws Exception {
         ProcessResult result = runCms(site, "content/index.xml");
         assertSuccess(result);
+        assertTrue(result.output.contains("\nPublishingAnalysis => dest-publishing-manifest.json\n\n=== CMS completed successfully ==="), result.output);
+        assertFalse(result.output.contains("Manifest: /"), result.output);
+        assertTrue(result.output.contains("NOTICE: Unreferenced candidates are not automatically safe to remove."), result.output);
+        assertTrue(result.output.contains("Unreferenced candidates: "), result.output);
+        assertTrue(result.output.contains("Pages: "), result.output);
+        assertTrue(result.output.contains("Keywords: "), result.output);
+        assertTrue(result.output.contains("KeywordIndexer => dest/keywords-data.js"), result.output);
+        assertTrue(result.output.contains("KeywordIndexer => dest/keywords.json"), result.output);
         assertTrue(result.output.contains("=== Page Generation ===\nindex.xml => index-pages-add-js.xsl => dest/temp.xml\nGenerated 3 HTML pages.\n\nindex.xml => sitemap.xsl => dest/sitemap.xml"), result.output);
         assertFalse(result.output.contains("https://example.test/"), "Successful page generation should not print per-page URLs.\n" + result.output);
 
@@ -76,7 +84,7 @@ class CmsRegressionTest {
 
         ProcessResult first = runCms(site, "content/index.xml");
         assertSuccess(first);
-        assertTrue(first.output.contains("SourceTimestampIndexer => timestamps.xml"), first.output);
+        assertTrue(first.output.contains("SourceTimestampIndexer => dest/timestamps.xml"), first.output);
         assertTrue(Files.isRegularFile(site.resolve("dest/timestamps.xml")));
         String homeJson = jsonLd(Files.readString(site.resolve("dest/index.html")), first.output);
         String guideJson = jsonLd(Files.readString(site.resolve("dest/guide/index.html")), first.output);
@@ -283,7 +291,7 @@ class CmsRegressionTest {
         ProcessResult result = runCms(site, "content/index.xml");
 
         assertSuccess(result);
-        assertTrue(result.output.contains("WARNING: Could not determine image dimensions for"), "Malformed image should produce a warning.\n" + result.output);
+        assertTrue(result.output.contains("WARNING: Could not determine image dimensions for malformed.svg:"), "Malformed image should produce a relative-path warning.\n" + result.output);
         assertTrue(Files.isRegularFile(site.resolve("dest/image-dimensions.xml")));
         assertTrue(Files.isRegularFile(site.resolve("dest/index.html")));
     }
@@ -326,8 +334,9 @@ class CmsRegressionTest {
 
         assertSuccess(result);
         assertTrue(result.output.contains("=== ImageDiagnostics ==="), result.output);
-        assertTrue(result.output.contains("NOTICE: Missing image references = 1"), result.output);
-        assertTrue(result.output.contains("NOTICE: Images without complete dimensions = 3"), result.output);
+        assertTrue(result.output.contains("Scanned: "), result.output);
+        assertTrue(result.output.contains("Missing image references: 1"), result.output);
+        assertTrue(result.output.contains("Images without complete dimensions: 3"), result.output);
         assertTrue(result.output.contains("WARNING: index.html -> missing.png"), result.output);
         assertTrue(result.output.contains("WARNING: guide/index.html -> bad.svg#icon"), result.output);
         assertTrue(result.output.contains("WARNING: index.html -> ok.png"), result.output);

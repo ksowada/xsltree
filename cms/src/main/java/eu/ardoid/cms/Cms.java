@@ -147,7 +147,7 @@ public class Cms {
             error("Could not generate source timestamp index.", ex);
             System.exit(1);
         }
-        artifact("SourceTimestampIndexer", timestampsFile.getName());
+        artifact("SourceTimestampIndexer", timestampsFile);
 
         // Enhance site pages with shared metadata and scripts after their resources and image index are ready.
         xslInputFile = inputFile;
@@ -221,6 +221,12 @@ public class Cms {
         ImageDiagnostics.report(outputDir.toPath());
         // SEO checks inspect the completed output tree and are advisory only.
         SeoDiagnostics.report(outputDir.toPath());
+        // Publishing analysis is read-only and runs last so it cannot alter keyword or diagnostic scan scope.
+        try {
+            PublishingAnalysis.report(inputFile.toPath(), outputDir.toPath(), copySource.toPath());
+        } catch (IOException ex) {
+            System.err.println("WARNING: Publishing analysis could not complete: " + ex.getMessage());
+        }
         System.out.println("=== CMS completed successfully ===");
     }
 
@@ -255,11 +261,6 @@ public class Cms {
     private static void artifact(String component, File output) {
         System.out.println();
         System.out.println(component + " => " + relative(output));
-    }
-
-    private static void artifact(String component, String outputName) {
-        System.out.println();
-        System.out.println(component + " => " + outputName);
     }
 
     private static String relative(File file) {

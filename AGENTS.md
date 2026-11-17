@@ -130,3 +130,36 @@ Before proposing a commit:
 Do not document every minor edit or create a new file for every conversation.
 
 Do not commit or push unless explicitly requested.
+
+## Console output conventions
+
+All CMS console output must use concise, deterministic progress groups and diagnostics.
+
+### File generation
+
+- Java-generated artifact: `ComponentName => relative/output-file` (for example, `ImageDimensionIndexer => dest/image-dimensions.xml`, `SourceTimestampIndexer => dest/timestamps.xml`, or `PublishingAnalysis => dest-publishing-manifest.json`).
+- XSLT transformation: `input.xml => stylesheet.xsl => output-file` (for example, `index.xml => sitemap.xsl => dest/sitemap.xml`).
+- Prefer paths relative to the website working directory. Do not print absolute paths in normal progress output.
+
+### Groups and spacing
+
+- Use `=== ComponentName ===` for multi-step operations.
+- Separate groups and independent operations with exactly one blank line.
+- Within groups, print concise statistics and generated artifact announcements; do not list every processed file or page.
+- Do not add redundant component completion messages.
+
+### Severity
+
+- `ERROR:` identifies a definite problem.
+- `WARNING:` identifies a potential problem requiring attention.
+- `NOTICE:` identifies advisory findings.
+- Routine progress, statistics, successful operations, and filenames have no severity prefix.
+- Warnings and errors identify affected files or operations and preserve useful diagnostic details.
+
+### CMS lifecycle and tests
+
+- Start with `=== CMS Orchestrator ===`.
+- End successful generation with `=== CMS completed successfully ===`, separated from the preceding group by one blank line.
+- Never print a success message after a fatal failure.
+- All new CMS operations follow these conventions. Add or update regression assertions when significant console output changes.
+- Do not add a logging framework solely for formatting or modify site-specific `cms.sh` scripts to change CMS output.

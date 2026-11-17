@@ -42,7 +42,7 @@ public class ImageDimensionIndexer {
             for (Path path : (Iterable<Path>) stream.filter(Files::isRegularFile)::iterator) {
                 String name = path.getFileName().toString().toLowerCase();
                 if (isImageExtension(name)) {
-                    Dimension dim = getImageDimension(path);
+                    Dimension dim = getImageDimension(path, root.relativize(path).toString().replace('\\', '/'));
                     if (dim != null && dim.width() > 0 && dim.height() > 0) {
                         String relPath = root.relativize(path.toAbsolutePath().normalize())
                                              .toString()
@@ -81,6 +81,10 @@ public class ImageDimensionIndexer {
     }
 
     public static Dimension getImageDimension(Path path) throws IOException {
+        return getImageDimension(path, path.getFileName().toString());
+    }
+
+    private static Dimension getImageDimension(Path path, String displayPath) throws IOException {
         String name = path.getFileName().toString().toLowerCase();
         try {
             if (name.endsWith(".svg")) {
@@ -93,7 +97,7 @@ public class ImageDimensionIndexer {
                 return getRasterDimension(path);
             }
         } catch (IIOException | RuntimeException e) {
-            System.err.println("WARNING: Could not determine image dimensions for " + path + ": " + e.getMessage());
+            System.err.println("WARNING: Could not determine image dimensions for " + displayPath + ": " + e.getMessage());
             return null;
         }
     }

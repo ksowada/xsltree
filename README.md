@@ -13,6 +13,7 @@ The CMS uses Java for orchestration and helper tasks, and Saxon-HE 13.0 for XSLT
 - HTML and XML sitemaps, a browser page index, keyword/related-topic indexes, and shared CSS and JavaScript.
 - Image width and height attributes for indexed images where dimensions can be read.
 - Post-generation diagnostics for local HTML images missing a file or complete positive dimensions, and SEO metadata, heading, image-alt, duplicate, and canonical issues.
+- A read-only publishing dependency report that records generated roots, discovered local references, missing or uncertain dependencies, collisions, and unreferenced candidates without filtering output.
 
 The CMS is shared infrastructure. Each website keeps its own source content and runs the same CMS artifact from its own working directory.
 
@@ -24,7 +25,7 @@ The CMS is shared infrastructure. Each website keeps its own source content and 
 2. Generates `dest/sitemap/index.html` and standalone navigation data at `dest/index.json` from the index XML.
 3. Copies shared resources from this repository's `page/` directory into `dest/`.
 4. Indexes source image dimensions, then transforms each page listed in the XML. The HTML transform adds shared page structure and metadata, inserts image dimensions when available, and generates page output at each indexed `link` path.
-5. Generates `dest/sitemap.xml` and keyword/related-topic data (`keywords-data.js` and `keywords.json`), then prints non-failing image and SEO diagnostics for the completed HTML output.
+5. Generates `dest/sitemap.xml` and keyword/related-topic data (`keywords-data.js` and `keywords.json`), then prints non-failing image and SEO diagnostics for the completed HTML output, followed by a read-only publishing analysis. The analysis writes `dest-publishing-manifest.json` beside `dest/`; it does not change deployment contents.
 
 The order matters: source assets and shared resources must be present before generated pages refer to them, and image dimensions and source timestamps are indexed before the page transform. The timestamp index is written to `dest/timestamps.xml`. The sitemap is read from a temporary snapshot while being rewritten, because Saxon cannot read and write the same URI in one transformation.
 
@@ -189,7 +190,13 @@ Typical generated files include `index.json`, `image-dimensions.xml`, `timestamp
 
 Console progress uses `input => stylesheet => output` for XSLT transformations, `ComponentName => output-file` for Java-generated artifacts, and labeled component groups for multi-step operations and diagnostics. Failure messages use `ERROR`, `WARNING` or `NOTICE`; successful generation ends with `=== CMS completed successfully ===`.
 
-## 9. Troubleshooting and known limitations
+## 9. Publishing analysis
+
+After the existing diagnostics, the CMS analyzes completed `dest/` files and writes a deterministic `dest-publishing-manifest.json` beside the public output directory. It does not filter, copy, delete, or rewrite site output. Indexed pages and known CMS artifacts/runtime resources are publication roots. HTML, `srcset`, CSS `url()`/`@import`, SVG links, and straightforward literal JavaScript references are followed. The JSON records file classifications plus missing references, uncertain dependencies, and detected source/output collisions.
+
+`required-generated-page`, `required-cms-artifact`, `required-cms-resource`, and `required-copied-asset` mean the analyzer found a declared root or supported reference. `unreferenced-candidate` means supported analysis did not discover a reference; it is not a safe-to-remove determination. If dynamic JavaScript paths are detected, candidates are labeled `unreferenced-candidate-review-required`. Parser and static-analysis limits mean all candidate files require human review. The manifest schema is documented in `docs/architecture.md`.
+
+## 10. Troubleshooting and known limitations
 
 - **Missing input:** The CMS expects exactly one non-empty path, relative to the current working directory or absolute, and checks that it is a regular file before clearing `dest/`.
 - **Missing or untransformed pages:** Check that the `link` path exactly matches a well-formed XHTML source file under the index XML's parent directory. Only indexed pages are transformed.

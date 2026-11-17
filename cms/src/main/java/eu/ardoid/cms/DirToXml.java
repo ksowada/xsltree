@@ -25,7 +25,7 @@ public class DirToXml {
 
     public static void main(String[] args) {
         if (args.length != 2) {
-            System.err.println("Verwendung: DirToXml <input-dir> <output-file>");
+            System.err.println("ERROR: Usage: DirToXml <input-dir> <output-file>");
             System.exit(1);
         }
 
@@ -33,16 +33,27 @@ public class DirToXml {
         File outputFile = new File(args[1]);
 
         if (!inputDir.isDirectory()) {
-            System.err.println("Fehler: Eingabepfad ist kein Verzeichnis: " + inputDir);
+            System.err.println("ERROR: Input path is not a directory: " + inputDir);
             System.exit(2);
         }
 
         try {
             createDirListing(inputDir, outputFile);
-            System.out.println("XML erfolgreich erstellt: " + outputFile.getAbsolutePath());
+            System.out.println("DirToXml => " + relativeOutput(outputFile));
         } catch (Exception e) {
-            e.printStackTrace();
+            System.err.println("ERROR: Could not create XML listing: " + e.getMessage());
+            e.printStackTrace(System.err);
             System.exit(3);
+        }
+    }
+
+    private static String relativeOutput(File outputFile) {
+        Path workingDirectory = Path.of(System.getProperty("user.dir")).toAbsolutePath().normalize();
+        Path outputPath = outputFile.toPath().toAbsolutePath().normalize();
+        try {
+            return workingDirectory.relativize(outputPath).toString().replace('\\', '/');
+        } catch (IllegalArgumentException e) {
+            return outputFile.getPath().replace('\\', '/');
         }
     }
 

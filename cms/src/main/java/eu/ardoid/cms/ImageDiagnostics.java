@@ -50,7 +50,7 @@ public final class ImageDiagnostics {
             // Diagnostics must not make otherwise successful site generation fail.
             System.err.println("WARNING: Image diagnostics could not complete: " + e.getMessage());
         }
-        System.out.println("NOTICE: Scanned " + pages + " HTML pages and " + images + " img elements");
+        System.out.println("Scanned: " + pages + " HTML pages, " + images + " img elements");
         printWarnings("Missing image references", missing);
         printWarnings("Images without complete dimensions", unavailable);
     }
@@ -94,7 +94,7 @@ public final class ImageDiagnostics {
     }
 
     private static void printWarnings(String heading, List<Warning> warnings) {
-        System.out.println("NOTICE: " + heading + " = " + warnings.size());
+        System.out.println(heading + ": " + warnings.size());
         for (Warning warning : warnings) {
             System.out.println("WARNING: " + warning.page() + " -> " + warning.src() + " (" + warning.category() + ")");
         }
