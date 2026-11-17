@@ -46,6 +46,12 @@ class CmsRegressionTest {
 
         String htmlSitemap = Files.readString(site.resolve("dest/sitemap/index.html"));
         assertTrue(htmlSitemap.contains("Guide"), "HTML sitemap should list the guide.\n" + result.output);
+        assertTrue(htmlSitemap.contains("<title>Sitemap | Regression Site</title>"), "HTML sitemap title should use site metadata.\n" + htmlSitemap);
+        assertTrue(htmlSitemap.contains("Vollständige Übersicht der Seiten und Themen auf Regression Site (https://example.test/)") ,
+                "HTML sitemap description should use site metadata.\n" + htmlSitemap);
+        assertFalse(htmlSitemap.contains("spare-benzin.de"), "Shared sitemap must not contain another site's domain.\n" + htmlSitemap);
+        assertTrue(htmlSitemap.contains("href=\"../guide/\"") && htmlSitemap.contains("id=\"sec-home\""),
+                "HTML sitemap hierarchy and links should remain intact.\n" + htmlSitemap);
         String xmlSitemap = Files.readString(site.resolve("dest/sitemap.xml"));
         assertTrue(xmlSitemap.contains("https://example.test/guide/"), "XML sitemap should list the guide URL.\n" + result.output);
 
@@ -53,6 +59,21 @@ class CmsRegressionTest {
         var json = JsonParser.parseString(ldJson).getAsJsonObject();
         assertEquals("Home & \"Start\"", json.getAsJsonArray("@graph").get(0).getAsJsonObject().get("name").getAsString(),
                 "JSON-LD must preserve escaped title characters.");
+    }
+
+    @Test
+    // Optional site name and address metadata must not prevent HTML sitemap generation.
+    void htmlSitemapUsesFallbackWhenOptionalSiteMetadataIsMissing() throws Exception {
+        Path index = site.resolve("content/index.xml");
+        Files.writeString(index, Files.readString(index)
+                .replace("<name>Regression Site</name>", "")
+                .replace("<address>https://example.test/</address>", ""));
+
+        ProcessResult result = runCms(site, "content/index.xml");
+        assertSuccess(result);
+        String htmlSitemap = Files.readString(site.resolve("dest/sitemap/index.html"));
+        assertTrue(htmlSitemap.contains("<title>Sitemap | this website</title>"), htmlSitemap);
+        assertTrue(htmlSitemap.contains("<strong>this website</strong> in übersichtlicher Hierarchie"), htmlSitemap);
     }
 
     @Test

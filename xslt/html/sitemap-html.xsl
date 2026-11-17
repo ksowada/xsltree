@@ -9,14 +9,16 @@
 
     <xsl:template match="/pages">
         <xsl:variable name="all" select="all"/>
+        <xsl:variable name="siteName" select="if (normalize-space($all/name) != '') then normalize-space($all/name) else 'this website'"/>
+        <xsl:variable name="siteAddress" select="normalize-space($all/address)"/>
         <xsl:variable name="homePage" select="page[@link='index.html']"/>
         <xsl:variable name="metaPages" select="page[@link!='index.html' and @link!='404.html' and @link!='sitemap/index.html']"/>
         <xsl:variable name="totalCount" select="count(//page[not(@link='404.html') and not(@link='sitemap/index.html')])"/>
 
         <html xmlns="http://www.w3.org/1999/xhtml" xml:lang="de" lang="de">
             <head>
-                <title>Sitemap | Inhaltsverzeichnis</title>
-                <meta name="description" content="Vollständige Übersicht aller Themen, Ratgeber und Verbrauchsrechner auf spare-benzin.de in übersichtlicher hierarchischer Struktur."/>
+                <title><xsl:value-of select="concat('Sitemap | ', $siteName)"/></title>
+                <meta name="description" content="{if ($siteAddress != '') then concat('Vollständige Übersicht der Seiten und Themen auf ', $siteName, ' (', $siteAddress, ') in übersichtlicher hierarchischer Struktur.') else concat('Vollständige Übersicht der Seiten und Themen auf ', $siteName, ' in übersichtlicher hierarchischer Struktur.')}"/>
                 <link rel="stylesheet" href="../style.css"/>
                 <link rel="stylesheet" href="../sitemap.css"/>
                 <script src="../sitemap.js" defer="defer">&#160;</script>
@@ -28,7 +30,7 @@
                         <div class="sitemap-hero-icon" aria-hidden="true">🗺️</div>
                         <h1 class="sitemap-title">Sitemap &amp; Inhaltsverzeichnis</h1>
                         <p class="sitemap-lead">
-                            Vollständige Übersicht aller Kapitel, physikalischen Grundlagen, Spartipps und interaktiven Verbrauchsrechner auf <strong>spare-benzin.de</strong> in übersichtlicher Hierarchie.
+                            Vollständige Übersicht aller Seiten und Themen auf <strong><xsl:value-of select="$siteName"/></strong> in übersichtlicher Hierarchie.
                         </p>
 
                         <!-- Quick Jump Bar -->

@@ -25,4 +25,6 @@ The main page transform receives the image-dimension document URI plus separate 
 
 The input index path is relative to the website process working directory unless absolute. Its parent is the site's content source directory. `dest/` is rooted in the working directory. Shared `xslt/` and `page/` resources are resolved relative to the CMS artifact: in a repository build the executable JAR is under `cms/target`, and the resource root is the CMS repository root.
 
+The HTML sitemap uses `<all><name>` as the site label and `<all><address>` as the optional site URL in its document title and description. Missing or blank names fall back to `this website`; when the address is absent, the description omits it. These fields already exist in the site metadata used by page generation, so sitemap generation does not require new index attributes.
+
 The page XSLT uses `document()` to load each indexed source page. Its `xsl:result-document` writes to the page's `link` path, relative to the output base; for the sitemap page, Java supplies explicit snapshot and final output URIs. Typical generated output includes transformed HTML, `index.json`, shared page assets, both sitemaps, keyword data, and the image dimension index.
