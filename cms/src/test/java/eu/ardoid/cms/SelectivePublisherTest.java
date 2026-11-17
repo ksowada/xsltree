@@ -49,7 +49,8 @@ class SelectivePublisherTest {
         var report=JsonParser.parseString(Files.readString(result.reportPath())).getAsJsonObject();
         assertEquals("validated",report.get("status").getAsString());
         assertTrue(report.getAsJsonObject("omitted").getAsJsonArray("categories").toString().contains(".jpg"));
-        assertTrue(Files.readString(f.site.resolve("dest-publishing-manifest.json")).contains("expected generated-page overwrite"));
+        assertTrue(Files.readString(f.site.resolve("build/publishing-manifest.json")).contains("expected generated-page overwrite"));
+        assertFalse(Files.exists(f.content.resolve("build")),"Publishing reports must not be created inside source content.");
     }
 
     @Test void reachablePhpHandlerAloneDoesNotBlockSelectivePublishing() throws Exception {

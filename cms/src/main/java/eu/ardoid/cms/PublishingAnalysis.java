@@ -79,10 +79,26 @@ public final class PublishingAnalysis {
     public static AnalysisResult reportWithResult(Path indexXml,Path outputDir,Path sharedPageDir) throws IOException {
         PublishingAnalysis analysis = new PublishingAnalysis(indexXml.toAbsolutePath().normalize().getParent(), outputDir, sharedPageDir);
         analysis.run(indexXml);
-        Path report = outputDir.toAbsolutePath().normalize().getParent().resolve("dest-publishing-manifest.json");
+        Path report = buildDirectory(indexXml,outputDir).resolve("publishing-manifest.json");
         Files.writeString(report, analysis.json(), StandardCharsets.UTF_8);
         analysis.print(report);
         return analysis.result(report);
+    }
+    /** Resolve reports beside the actual output while refusing any path inside source content. */
+    static Path buildDirectory(Path indexXml,Path outputDir) throws IOException {
+        Path sourceRoot=indexXml.toAbsolutePath().normalize().getParent().toRealPath();
+        Path outputParent=outputDir.toAbsolutePath().normalize().getParent();
+        if(outputParent==null) throw new IOException("Destination directory has no parent: "+outputDir);
+        Path realOutputParent=outputParent.toRealPath();
+        Path build=realOutputParent.resolve("build");
+        if(build.startsWith(sourceRoot)) throw new IOException("Publishing report directory would be inside source content: "+build);
+        if(Files.isSymbolicLink(build)) {
+            Path realBuild=build.toRealPath();
+            if(realBuild.startsWith(sourceRoot)) throw new IOException("Publishing report directory resolves inside source content: "+build);
+            throw new IOException("Publishing report directory must not be a symbolic link: "+build);
+        }
+        Files.createDirectories(build);
+        return build;
     }
     /** Analyze a staged candidate without writing a second manifest or printing a second report. */
     public static AnalysisResult inspect(Path indexXml,Path outputDir,Path sharedPageDir) throws IOException {
@@ -488,7 +504,7 @@ public final class PublishingAnalysis {
         for(IncludeResult include:publishingIncludes.values()) if(!include.status.equals("included"))
             System.out.println("WARNING: Publishing include "+includeConsoleName(include.path)+": "+include.detail);
         System.out.println("NOTICE: Unreferenced candidates are not automatically safe to remove.");
-        System.out.println("PublishingAnalysis => "+report.getFileName());
+        System.out.println("PublishingAnalysis => build/publishing-manifest.json");
         System.out.println();
     }
     private static void findingCount(String label,int count){

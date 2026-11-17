@@ -32,7 +32,7 @@ public final class SelectivePublisher {
             PublishingAnalysis.AnalysisResult analysis,PublishingAnalysis.Options options) throws IOException {
         Path full=fullOutput.toAbsolutePath().normalize();
         Path parent=full.getParent();
-        Path report=parent.resolve("dest-selective-report.json");
+        Path report=PublishingAnalysis.buildDirectory(indexXml,full).resolve("selective-report.json");
         List<String> blockers=new ArrayList<>();
         List<String> uncertainties=analysis.uncertainDependencies();
         blockers.addAll(prefix("Missing dependency",analysis.missingReferences()));
@@ -254,7 +254,7 @@ public final class SelectivePublisher {
         System.out.println("Uncertain dependencies: "+uncertainties.size());
         if(!uncertainties.isEmpty() && acknowledged) System.out.println("WARNING: Uncertain dependencies explicitly acknowledged by <publish reviewUncertain=\"true\">.");
         for(String blocker:consoleBlockers(blockers)) System.out.println("ERROR: Selective publishing blocked: "+blocker);
-        System.out.println("SelectivePublishing => "+report.getFileName());
+        System.out.println("SelectivePublishing => build/selective-report.json");
         System.out.println();
     }
 

@@ -27,7 +27,9 @@ class PublishingAnalysisTest {
         for(String f:new String[]{"assets/photo.png","assets/a.png","assets/b.png","assets/bg.png","assets/font.woff2","assets/root.png","assets/svg-image.png","downloads/guide.pdf","old.html","assets/api/data.json","media/index.html","sitemap/index.html","index.json","keywords-data.js","keywords.json","sitemap.xml","timestamps.xml","image-dimensions.xml","temp.xml","unused.jpg"}) { Path p=dest.resolve(f); Files.createDirectories(p.getParent()); if(!Files.exists(p))Files.writeString(p,"fixture"); }
         Files.writeString(shared.resolve("header.js"),"// shared runtime"); Files.copy(shared.resolve("header.js"),dest.resolve("header.js"));
         Path manifest=PublishingAnalysis.report(index,dest,shared); String json=Files.readString(manifest);
-        assertTrue(manifest.equals(site.resolve("dest-publishing-manifest.json")));
+        assertTrue(manifest.equals(site.resolve("build/publishing-manifest.json")));
+        assertTrue(Files.isDirectory(site.resolve("build")));
+        assertFalse(Files.exists(content.resolve("publishing-manifest.json")));
         assertTrue(json.contains("required-generated-page") && json.contains("nested/index.html"));
         assertTrue(json.contains("required-cms-artifact") && json.contains("keywords-data.js"));
         assertTrue(JsonParser.parseString(json).getAsJsonObject().getAsJsonArray("publishingIncludes").isEmpty());
@@ -44,6 +46,19 @@ class PublishingAnalysisTest {
         assertTrue(json.contains("expected CMS-generated artifact overwrite") && json.contains("index.json"));
         assertFalse(Files.exists(site.resolve("outside.txt")));
         assertEquals(json,Files.readString(PublishingAnalysis.report(index,dest,shared)));
+    }
+
+    @Test void refusesToPlaceReportsInsideSourceContent() throws Exception {
+        Path content=temp.resolve("site/content"), dest=content.resolve("dest"), shared=temp.resolve("cms-page");
+        Files.createDirectories(dest);
+        Files.createDirectories(shared);
+        Path index=content.resolve("index.xml");
+        Files.writeString(index,"<pages><page link='index.html'/></pages>");
+        Files.writeString(dest.resolve("index.html"),"<html/>");
+
+        assertThrows(java.io.IOException.class,()->PublishingAnalysis.report(index,dest,shared));
+        assertFalse(Files.exists(content.resolve("build")));
+        assertEquals("<pages><page link='index.html'/></pages>",Files.readString(index));
     }
 
     @Test void distinguishesDynamicResourceLoadsFromOrdinaryJavaScriptExpressions() throws Exception {

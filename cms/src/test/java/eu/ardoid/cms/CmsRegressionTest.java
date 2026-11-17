@@ -35,7 +35,7 @@ class CmsRegressionTest {
     void generatesPagesNavigationSitemapsAndValidEscapedJsonLd() throws Exception {
         ProcessResult result = runCms(site, "content/index.xml");
         assertSuccess(result);
-        assertTrue(result.output.contains("\nPublishingAnalysis => dest-publishing-manifest.json\n\n=== CMS completed successfully ==="), result.output);
+        assertTrue(result.output.contains("\nPublishingAnalysis => build/publishing-manifest.json\n\n=== CMS completed successfully ==="), result.output);
         assertFalse(result.output.contains("Manifest: /"), result.output);
         assertTrue(result.output.contains("NOTICE: Unreferenced candidates are not automatically safe to remove."), result.output);
         assertTrue(result.output.contains("Unreferenced candidates: "), result.output);
@@ -136,7 +136,8 @@ class CmsRegressionTest {
         assertEquals("still copied by the existing full-copy pipeline",Files.readString(site.resolve("dest/runtime/private-data.txt")));
         assertEquals(configurationPageContent,Files.readString(site.resolve("dest/configuration-only.html")),"A page-shaped child of <publish> is configuration content, not a generation target.");
         assertFalse(result.output.contains("configuration-only.html =>"),result.output);
-        var manifest=JsonParser.parseString(Files.readString(site.resolve("dest-publishing-manifest.json"))).getAsJsonObject();
+        var manifest=JsonParser.parseString(Files.readString(site.resolve("build/publishing-manifest.json"))).getAsJsonObject();
+        assertFalse(Files.exists(site.resolve("content/build")),"Publishing analysis must not create reports below source content.");
         assertEquals("required-explicit-include",publicationClassification(manifest,"runtime/private-data.txt"));
         assertFalse(publicationRoot(manifest,"index.xml"),"The publishing configuration must not make index.xml a publication root.");
     }
@@ -162,9 +163,10 @@ class CmsRegressionTest {
         assertFalse(Files.exists(site.resolve("dest/private/original-photo.bin")),"Selective output should omit an unreferenced source-only file.");
         assertTrue(Files.isRegularFile(unused),"Selective generation must preserve source material.");
         assertTrue(result.output.contains("=== SelectivePublishing ==="),result.output);
-        assertTrue(result.output.contains("SelectivePublishing => dest-selective-report.json"),result.output);
+        assertTrue(result.output.contains("SelectivePublishing => build/selective-report.json"),result.output);
         assertTrue(result.output.contains("=== CMS completed successfully ==="),result.output);
-        var report=JsonParser.parseString(Files.readString(site.resolve("dest-selective-report.json"))).getAsJsonObject();
+        var report=JsonParser.parseString(Files.readString(site.resolve("build/selective-report.json"))).getAsJsonObject();
+        assertFalse(Files.exists(site.resolve("content/build")),"Selective report must stay outside source content.");
         assertEquals("validated",report.get("status").getAsString());
         assertTrue(report.get("promoted").getAsBoolean());
         assertTrue(report.getAsJsonObject("omitted").get("fileCount").getAsInt()>0);
