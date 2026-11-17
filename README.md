@@ -100,7 +100,7 @@ The input is an XML document rooted at `<pages>`. Its `<all>` element holds site
 </pages>
 ```
 
-Every `<page>` needs a `link` matching an existing source file. `title` and `description` feed navigation and generated metadata; `img` and `imgsmall` provide page and card imagery. Use paths relative to the content directory, without a leading slash. Nest pages to express their hierarchy. A page with `sitemap="no"` is omitted from the XML sitemap. The transform uses the source page's `<meta name="description">` when present, falling back to the index description.
+Every `<page>` needs a `link` matching an existing source file. `title` is the descriptive page title used by generated metadata and content cards. The optional `navtitle` supplies a compact navigation label; its trimmed non-empty value is used in navigation, otherwise `title` is used. `description` feeds generated metadata; `img` and `imgsmall` provide page and card imagery. Use paths relative to the content directory, without a leading slash. Nest pages to express their hierarchy. A page with `sitemap="no"` is omitted from the XML sitemap. The transform uses the source page's `<meta name="description">` when present, falling back to the index description.
 
 An optional `<publish>` sibling of `<all>` and `<page>` can identify additional deployment roots for the read-only publishing manifest:
 

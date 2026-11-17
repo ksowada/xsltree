@@ -12,7 +12,11 @@
         <xsl:variable name="children" as="element(page)*"
             select="$page/page[not(@link='404.html') and not(contains(@link, '404'))]"/>
         <xsl:sequence select="map:merge((
-            map {'title': string($page/@title), 'link': string($page/@link)},
+            map {
+                'title': string($page/@title),
+                'navtitle': if (normalize-space($page/@navtitle) != '') then normalize-space($page/@navtitle) else string($page/@title),
+                'link': string($page/@link)
+            },
             if (exists($children)) then map {'children': array {$children ! f:menu-item(.)}} else map {}
         ))"/>
     </xsl:function>

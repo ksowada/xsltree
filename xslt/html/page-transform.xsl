@@ -333,7 +333,7 @@
                             <xsl:if test="$page/ancestor-or-self::page[@link = current()/@link]">
                                 <xsl:attribute name="class">nav-item active</xsl:attribute>
                             </xsl:if>
-                            <xsl:value-of select="@title"/>
+                            <xsl:value-of select="if (normalize-space(@navtitle) != '') then normalize-space(@navtitle) else string(@title)"/>
                         </a>
                     </xsl:for-each>
                 </nav>
@@ -410,7 +410,7 @@
                                 </li>
                                 <li class="breadcrumb-item" itemprop="itemListElement" itemscope="" itemtype="https://schema.org/ListItem">
                                     <a href="{func:pathToRoot($scriptPrefix, func:shortenUrl(@link))}" class="breadcrumb-link" itemprop="item">
-                                        <span itemprop="name"><xsl:value-of select="@title"/></span>
+                                        <span itemprop="name"><xsl:value-of select="if (normalize-space(@navtitle) != '') then normalize-space(@navtitle) else string(@title)"/></span>
                                     </a>
                                     <meta itemprop="position" content="{position() + 1}"/>
                                 </li>
@@ -422,7 +422,7 @@
                             </li>
                             <li class="breadcrumb-item active" itemprop="itemListElement" itemscope="" itemtype="https://schema.org/ListItem">
                                 <a href="{func:pathToRoot($scriptPrefix, func:shortenUrl($page/@link))}" class="breadcrumb-link active" aria-current="page" itemprop="item">
-                                    <span itemprop="name"><xsl:value-of select="$page/@title"/></span>
+                                    <span itemprop="name"><xsl:value-of select="if (normalize-space($page/@navtitle) != '') then normalize-space($page/@navtitle) else string($page/@title)"/></span>
                                 </a>
                                 <meta itemprop="position" content="{count($page/ancestor::page[not(@link = 'index.html')]) + 2}"/>
                             </li>

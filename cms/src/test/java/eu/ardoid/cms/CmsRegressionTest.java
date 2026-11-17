@@ -376,6 +376,44 @@ class CmsRegressionTest {
     }
 
     @Test
+    // Covers explicit, absent, and blank navigation titles across nested JSON and HTML navigation.
+    void usesNavigationTitlesWithTitleFallbackAcrossNavigationContexts() throws Exception {
+        Path index = site.resolve("content/index.xml");
+        String source = Files.readString(index)
+                .replace("title=\"Home &amp; &quot;Start&quot;\"", "title=\"Home &amp; &quot;Start&quot;\" navtitle=\"  Zuhause  \"")
+                .replace("title=\"Sitemap\"", "title=\"Sitemap\" navtitle=\"   \"")
+                .replace("description=\"A guide &amp; details\"/>", "description=\"A guide &amp; details\"><page title=\"Next descriptive title\" navtitle=\"Weiter &amp; los\" link=\"guide/next.html\" description=\"Next page\"/></page>");
+        Files.writeString(index, source);
+        Files.writeString(site.resolve("content/guide/next.html"), "<html xmlns=\"http://www.w3.org/1999/xhtml\"><head><title>Next descriptive title</title></head><body><h1>Next body heading</h1></body></html>");
+
+        ProcessResult result = runCms(site, "content/index.xml");
+        assertSuccess(result);
+        var menu = JsonParser.parseString(Files.readString(site.resolve("dest/index.json"))).getAsJsonArray();
+        var home = menu.get(0).getAsJsonObject();
+        var guide = home.getAsJsonArray("children").get(0).getAsJsonObject();
+        var next = guide.getAsJsonArray("children").get(0).getAsJsonObject();
+        assertEquals("Home & \"Start\"", home.get("title").getAsString());
+        assertEquals("Zuhause", home.get("navtitle").getAsString());
+        assertEquals("Guide & \"Quotes\"", guide.get("navtitle").getAsString(), "Missing navtitle must fall back to title.");
+        assertEquals("Sitemap", home.getAsJsonArray("children").get(1).getAsJsonObject().get("navtitle").getAsString(), "Whitespace-only navtitle must fall back to title.");
+        assertEquals("Weiter & los", next.get("navtitle").getAsString(), "JSON serializer must escape ampersands and preserve the label.");
+
+        String homeHtml = Files.readString(site.resolve("dest/index.html"));
+        String guideHtml = Files.readString(site.resolve("dest/guide/index.html"));
+        String nextHtml = Files.readString(site.resolve("dest/guide/next.html"));
+        assertTrue(homeHtml.contains(">Guide &amp; \"Quotes\"</a>"), "Missing navtitle must fall back in the main navigation.");
+        assertTrue(homeHtml.contains(">Sitemap</a>"), "Whitespace-only navtitle must fall back in the main navigation.");
+        assertTrue(nextHtml.contains("<span itemprop=\"name\">Guide &amp; \"Quotes\"</span>"), "Missing navtitle must fall back in breadcrumbs.");
+        assertTrue(nextHtml.contains("<span itemprop=\"name\">Weiter &amp; los</span>"), "Current breadcrumb must use explicit navtitle.");
+        assertTrue(homeHtml.contains("<title>Home &amp; \"Start\" | Regression Site</title>"), "SEO title remains descriptive.");
+        assertTrue(nextHtml.contains("<h1>Next body heading</h1>"), "Article heading must remain untouched.");
+        String headerJs = Files.readString(site.resolve("dest/header.js"));
+        assertTrue(headerJs.contains("navigationTitle(item)"), "Sidebar and previous/next labels must resolve navtitle.");
+        assertTrue(headerJs.contains("item.navtitle.trim() !== ''"), "JavaScript fallback must trim blank navtitle values.");
+        assertTrue(headerJs.contains("title: navigationTitle(item), link: item.link"), "Flattened previous/next entries must use the effective navigation title.");
+    }
+
+    @Test
     // Required keyword artifacts must make the CMS subprocess fail when an artifact cannot be written.
     void keywordArtifactWriteFailureFailsCmsWithCause() throws Exception {
         Files.createDirectory(site.resolve("content/keywords-data.js"));

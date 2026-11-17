@@ -61,7 +61,7 @@ function createTreeNav(items) {
         const li = document.createElement('li');
         li.className = 'tree-node';
         li.dataset.id = item.id;
-        li.dataset.title = item.title.toLowerCase();
+        li.dataset.title = navigationTitle(item).toLowerCase();
 
         const row = document.createElement('div');
         row.className = 'item-row';
@@ -90,7 +90,7 @@ function createTreeNav(items) {
         }
         const textSpan = document.createElement('span');
         textSpan.className = 'item-text';
-        textSpan.textContent = item.title;
+        textSpan.textContent = navigationTitle(item);
         a.appendChild(textSpan);
 
         // Click Handler: Mark Active & Navigate
@@ -110,7 +110,7 @@ function createTreeNav(items) {
         if (item.children && item.children.length > 0) {
             const toggleBtn = document.createElement('button');
             toggleBtn.className = 'toggle-btn';
-            toggleBtn.setAttribute('aria-label', `${item.title} Untermenü umschalten`);
+            toggleBtn.setAttribute('aria-label', `${navigationTitle(item)} Untermenü umschalten`);
             toggleBtn.innerHTML = '<span class="arrow-icon"></span>';
 
             toggleBtn.addEventListener('click', (e) => {
@@ -246,10 +246,18 @@ backdrop.addEventListener('click', closeSidebar);
 
 function isMenuItem(item) {
     if (!item || typeof item !== 'object' || Array.isArray(item)
-            || typeof item.title !== 'string' || typeof item.link !== 'string') {
+            || typeof item.title !== 'string' || typeof item.link !== 'string'
+            || ('navtitle' in item && typeof item.navtitle !== 'string')) {
         return false;
     }
     return !('children' in item) || (Array.isArray(item.children) && item.children.every(isMenuItem));
+}
+
+// Older navigation JSON may omit navtitle; blank values also fall back to title.
+function navigationTitle(item) {
+    return typeof item.navtitle === 'string' && item.navtitle.trim() !== ''
+        ? item.navtitle.trim()
+        : item.title;
 }
 
 function isMenuData(data) {
@@ -316,7 +324,7 @@ document.addEventListener('DOMContentLoaded', () => {
 // Helper: Traversiert den Baum, flacht ihn ab und speichert Eltern-Referenzen
 function flattenMenu(items, parent = null, flatList = []) {
   items.forEach(item => {
-    const node = { title: item.title, link: item.link, parent: parent };
+    const node = { title: navigationTitle(item), link: item.link, parent: parent };
     flatList.push(node);
 
     if (item.children && item.children.length > 0) {
