@@ -25,7 +25,7 @@
         <xsl:variable name="all" select="all"/>
         <xsl:variable name="rootImg" select="(//page[@link='index.html']/@img)[1]"/>
         <xsl:variable name="topPages" select="page/page"/>
-        <xsl:apply-templates select="*">
+        <xsl:apply-templates select="page">
             <xsl:with-param name="all" select="$all"/>
             <xsl:with-param name="rootImg" select="$rootImg"/>
             <xsl:with-param name="topPages" select="$topPages"/>

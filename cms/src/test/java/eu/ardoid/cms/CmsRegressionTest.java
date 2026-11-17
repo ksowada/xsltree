@@ -43,7 +43,7 @@ class CmsRegressionTest {
         assertTrue(result.output.contains("Keywords: "), result.output);
         assertTrue(result.output.contains("KeywordIndexer => dest/keywords-data.js"), result.output);
         assertTrue(result.output.contains("KeywordIndexer => dest/keywords.json"), result.output);
-        assertTrue(result.output.contains("=== Page Generation ===\nindex.xml => index-pages-add-js.xsl => dest/temp.xml\nGenerated 3 HTML pages.\n\nindex.xml => sitemap.xsl => dest/sitemap.xml"), result.output);
+        assertTrue(result.output.contains("=== Page Generation ===\nindex.xml => page-transform.xsl => dest/temp.xml\nGenerated 3 HTML pages.\n\nindex.xml => sitemap.xsl => dest/sitemap.xml"), result.output);
         assertFalse(result.output.contains("https://example.test/"), "Successful page generation should not print per-page URLs.\n" + result.output);
 
         Path home = site.resolve("dest/index.html");
@@ -124,17 +124,50 @@ class CmsRegressionTest {
         Path privateAsset=site.resolve("content/runtime/private-data.txt");
         Files.createDirectories(privateAsset.getParent());
         Files.writeString(privateAsset,"still copied by the existing full-copy pipeline");
+        Path configurationPage=site.resolve("content/configuration-only.html");
+        String configurationPageContent="<html><body><h1>Configuration node</h1></body></html>";
+        Files.writeString(configurationPage,configurationPageContent);
         Path index=site.resolve("content/index.xml");
-        Files.writeString(index,Files.readString(index).replace("</all>","</all>\n    <publish><include>runtime/private-data.txt</include></publish>"));
+        Files.writeString(index,Files.readString(index).replace("</all>","</all>\n    <publish><include>runtime/private-data.txt</include><page link='configuration-only.html'/></publish>"));
 
         ProcessResult result=runCms(site,"content/index.xml");
         assertSuccess(result);
-        assertTrue(result.output.contains("Generated 3 HTML pages."),result.output);
         assertTrue(Files.isRegularFile(site.resolve("dest/guide/index.html")),result.output);
         assertEquals("still copied by the existing full-copy pipeline",Files.readString(site.resolve("dest/runtime/private-data.txt")));
+        assertEquals(configurationPageContent,Files.readString(site.resolve("dest/configuration-only.html")),"A page-shaped child of <publish> is configuration content, not a generation target.");
+        assertFalse(result.output.contains("configuration-only.html =>"),result.output);
         var manifest=JsonParser.parseString(Files.readString(site.resolve("dest-publishing-manifest.json"))).getAsJsonObject();
         assertEquals("required-explicit-include",publicationClassification(manifest,"runtime/private-data.txt"));
         assertFalse(publicationRoot(manifest,"index.xml"),"The publishing configuration must not make index.xml a publication root.");
+    }
+
+    @Test
+    void selectiveModePromotesValidatedCandidateAndReportsOmissions() throws Exception {
+        Path unused=site.resolve("content/private/original-photo.bin");
+        Files.createDirectories(unused.getParent());
+        Files.writeString(unused,"source-only material");
+        for(String dependency:List.of("apple-touch-icon.png","favicon.ico","style.css","runtime/private-data.txt")) {
+            Path file=site.resolve("content").resolve(dependency);
+            Files.createDirectories(file.getParent());
+            Files.writeString(file,"fixture dependency: "+dependency);
+        }
+        Path index=site.resolve("content/index.xml");
+        Files.writeString(index,Files.readString(index).replace("</all>","</all>\n    <publish mode=\"selective\" reviewUncertain=\"true\"><include>runtime/private-data.txt</include></publish>"));
+
+        ProcessResult result=runCms(site,"content/index.xml");
+        assertSuccess(result);
+        assertTrue(Files.isRegularFile(site.resolve("dest/index.html")),result.output);
+        assertTrue(Files.isRegularFile(site.resolve("dest/guide/index.html")),result.output);
+        assertTrue(Files.isRegularFile(site.resolve("dest/runtime/private-data.txt")),result.output);
+        assertFalse(Files.exists(site.resolve("dest/private/original-photo.bin")),"Selective output should omit an unreferenced source-only file.");
+        assertTrue(Files.isRegularFile(unused),"Selective generation must preserve source material.");
+        assertTrue(result.output.contains("=== SelectivePublishing ==="),result.output);
+        assertTrue(result.output.contains("SelectivePublishing => dest-selective-report.json"),result.output);
+        assertTrue(result.output.contains("=== CMS completed successfully ==="),result.output);
+        var report=JsonParser.parseString(Files.readString(site.resolve("dest-selective-report.json"))).getAsJsonObject();
+        assertEquals("validated",report.get("status").getAsString());
+        assertTrue(report.get("promoted").getAsBoolean());
+        assertTrue(report.getAsJsonObject("omitted").get("fileCount").getAsInt()>0);
     }
 
     @Test

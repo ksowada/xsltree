@@ -30,10 +30,22 @@ import org.w3c.dom.Element;
 public final class PublishingAnalysis {
     private static final Pattern CSS_REF = Pattern.compile("(?is)url\\(\\s*(?:\"([^\"]*)\"|'([^']*)'|([^)]*?))\\s*\\)|@import\\s+(?:\"([^\"]*)\"|'([^']*)'|url\\(\\s*(?:\"([^\"]*)\"|'([^']*)'|([^)]*?))\\s*\\))");
     private static final Pattern HTML_TAG = Pattern.compile("(?is)<[a-z][\\w:-]*\\b([^>]*)>");
-    private static final Pattern HTML_ATTR = Pattern.compile("(?is)(srcset|src|href|poster|data|action|xlink:href)\\s*=\\s*(?:\"([^\"]*)\"|'([^']*)'|([^\\s>]+))");
+    private static final Pattern HTML_ATTR = Pattern.compile("(?is)(srcset|src|href|poster|data|action|xlink:href|data-[\\w:-]+-url)\\s*=\\s*(?:\"([^\"]*)\"|'([^']*)'|([^\\s>]+))");
     private static final Pattern JS_CALL_REF = Pattern.compile("(?s)(?:\\bfetch\\s*\\(|\\bimport\\s*\\(|\\bnew\\s+(?:Worker|SharedWorker)\\s*\\()\\s*(['\"])([^'\"]+)\\1");
     private static final Pattern JS_IMPORT_REF = Pattern.compile("(?s)\\bimport\\s+[^;]*?\\bfrom\\s*(['\"])([^'\"]+)\\1");
+    private static final Pattern JS_SIDE_EFFECT_IMPORT_REF = Pattern.compile("(?s)\\bimport\\s*(['\"])([^'\"]+)\\1\\s*;?");
     private static final Set<String> GENERATED = Set.of("index.json", "keywords-data.js", "keywords.json", "sitemap.xml", "timestamps.xml", "image-dimensions.xml", "temp.xml", "sitemap/index.html");
+
+    /** Optional deployment mode; uncertainty requires an explicit configuration acknowledgement. */
+    public record Options(boolean selective, boolean reviewUncertain) {}
+    public record AnalysisResult(Path manifestPath, List<String> requiredFiles, List<String> destinationFiles,
+            List<String> missingReferences, List<String> uncertainDependencies, List<String> invalidIncludes) {
+        public AnalysisResult {
+            requiredFiles=List.copyOf(requiredFiles); destinationFiles=List.copyOf(destinationFiles);
+            missingReferences=List.copyOf(missingReferences); uncertainDependencies=List.copyOf(uncertainDependencies);
+            invalidIncludes=List.copyOf(invalidIncludes);
+        }
+    }
     private final Path root;
     private final Path output;
     private final Path source;
@@ -41,6 +53,7 @@ public final class PublishingAnalysis {
     private final Map<String, Entry> entries = new TreeMap<>();
     private final Set<String> roots = new LinkedHashSet<>();
     private final Set<String> visited = new LinkedHashSet<>();
+    private final Set<String> datasetUrlProperties = new LinkedHashSet<>();
     private final ArrayDeque<String> pending = new ArrayDeque<>();
     private final List<Map<String, String>> missing = new ArrayList<>(), uncertain = new ArrayList<>(), collisions = new ArrayList<>();
     private final Map<String, IncludeResult> publishingIncludes = new TreeMap<>();
@@ -61,12 +74,56 @@ public final class PublishingAnalysis {
 
     /** Analyze completed output and write a deterministic JSON manifest beside dest/. */
     public static Path report(Path indexXml, Path outputDir, Path sharedPageDir) throws IOException {
+        return reportWithResult(indexXml,outputDir,sharedPageDir).manifestPath();
+    }
+    public static AnalysisResult reportWithResult(Path indexXml,Path outputDir,Path sharedPageDir) throws IOException {
         PublishingAnalysis analysis = new PublishingAnalysis(indexXml.toAbsolutePath().normalize().getParent(), outputDir, sharedPageDir);
         analysis.run(indexXml);
         Path report = outputDir.toAbsolutePath().normalize().getParent().resolve("dest-publishing-manifest.json");
         Files.writeString(report, analysis.json(), StandardCharsets.UTF_8);
         analysis.print(report);
-        return report;
+        return analysis.result(report);
+    }
+    /** Analyze a staged candidate without writing a second manifest or printing a second report. */
+    public static AnalysisResult inspect(Path indexXml,Path outputDir,Path sharedPageDir) throws IOException {
+        PublishingAnalysis analysis = new PublishingAnalysis(indexXml.toAbsolutePath().normalize().getParent(), outputDir, sharedPageDir);
+        analysis.run(indexXml);
+        return analysis.result(null);
+    }
+    public static Options options(Path indexXml) throws IOException {
+        try {
+            var document=secureFactory().newDocumentBuilder().parse(indexXml.toFile());
+            List<Element> publishElements=directPublishElements(document.getDocumentElement());
+            if(publishElements.size()>1) throw new IOException("index.xml may contain only one direct <publish> element");
+            if(publishElements.isEmpty()) return new Options(false,false);
+            Element publish=publishElements.get(0);
+            String mode=publish.getAttribute("mode").trim().toLowerCase(Locale.ROOT);
+            if(mode.isEmpty() || mode.equals("full")) mode="full";
+            else if(!mode.equals("selective")) throw new IOException("Unsupported <publish mode=\""+mode+"\">; use 'full' or 'selective'");
+            String review=publish.getAttribute("reviewUncertain").trim().toLowerCase(Locale.ROOT);
+            if(!review.isEmpty() && !review.equals("true") && !review.equals("false"))
+                throw new IOException("<publish reviewUncertain> must be 'true' or 'false'");
+            return new Options(mode.equals("selective"),review.equals("true"));
+        } catch(IOException e) { throw e; }
+        catch(Exception e) { throw new IOException("Could not read publishing mode from index.xml",e); }
+    }
+    private static List<Element> directPublishElements(Element root) {
+        List<Element> result=new ArrayList<>();
+        var children=root.getChildNodes();
+        for(int i=0;i<children.getLength();i++) {
+            var child=children.item(i);
+            if(child.getNodeType()==org.w3c.dom.Node.ELEMENT_NODE && child.getNodeName().equals("publish")) result.add((Element)child);
+        }
+        return result;
+    }
+    private AnalysisResult result(Path manifest) {
+        List<String> required=entries.values().stream().filter(e->e.classification.startsWith("required")).map(e->e.path).toList();
+        List<String> files=entries.values().stream().filter(e->Files.isRegularFile(root.resolve(e.path))).map(e->e.path).toList();
+        List<String> missingFindings=missing.stream().map(m->m.get("from")+": "+m.get("detail")).toList();
+        List<String> uncertainFindings=uncertain.stream().map(m->m.get("from")+": "+m.get("detail")).toList();
+        List<String> badIncludes=publishingIncludes.values().stream().filter(e->!e.status.equals("included"))
+                .map(e->e.path+": "+e.status+(e.detail==null?"":" — "+e.detail)).toList();
+        return new AnalysisResult(manifest,required,files,missingFindings,uncertainFindings,badIncludes);
     }
 
     private void run(Path indexXml) throws IOException {
@@ -84,7 +141,6 @@ public final class PublishingAnalysis {
         try(var paths=Files.walk(root)) { for(Path p:paths.filter(Files::isRegularFile).sorted().toList()) {
             String rel=rel(p); entries.computeIfAbsent(rel, k -> new Entry(k,"unreferenced-candidate",producer(k)));
         }}
-        for(Entry e:entries.values()) if(e.path.toLowerCase(Locale.ROOT).endsWith(".php")) uncertain.add(record(e.path,"PHP/server-side route or runtime dependency requires review"));
         for(Entry e:entries.values()) if(e.classification.equals("unreferenced-candidate") && dynamicRisk()) e.classification="unreferenced-candidate-review-required";
         sortAndDeduplicate(missing, "detail");
         sortAndDeduplicate(uncertain, "detail");
@@ -210,8 +266,12 @@ public final class PublishingAnalysis {
         Matcher tags=HTML_TAG.matcher(text);
         while(tags.find()) { Matcher attrs=HTML_ATTR.matcher(tags.group(1)); while(attrs.find()) {
             String value=attrs.group(2)!=null?attrs.group(2):attrs.group(3)!=null?attrs.group(3):attrs.group(4);
-            if(attrs.group(1).equalsIgnoreCase("srcset")) for(String item:value.split(",")) discover(from,item.trim().split("\\s+",2)[0],"HTML srcset");
-            else discover(from,value,"HTML "+attrs.group(1));
+            String name=attrs.group(1).toLowerCase(Locale.ROOT);
+            if(name.startsWith("data-") && name.endsWith("-url")) {
+                datasetUrlProperties.add(datasetProperty(name.substring(5)));
+                discover(from,value,"HTML "+name);
+            } else if(name.equals("srcset")) for(String item:value.split(",")) discover(from,item.trim().split("\\s+",2)[0],"HTML srcset");
+            else discover(from,value,"HTML "+name);
         }}
         // SVG syntax is XML and ParserDelegator does not consistently expose namespaced hrefs.
         if(from.toLowerCase(Locale.ROOT).endsWith(".svg")) {
@@ -223,8 +283,75 @@ public final class PublishingAnalysis {
         Matcher m=CSS_REF.matcher(text); while(m.find()) { String u=first(m,1,2,3,4,5,6,7,8); if(u!=null) discover(from,u.trim(),"CSS url/@import"); }
     }
     private void scanJs(String from,String text) {
-        for(Pattern pattern:List.of(JS_CALL_REF,JS_IMPORT_REF)) { Matcher m=pattern.matcher(text); while(m.find()) discover(from,m.group(2),"JavaScript literal reference"); }
-        if(Pattern.compile("(?s)(?:fetch|import|Worker|SharedWorker|setAttribute|\\.src|\\.href)\\s*(?:\\(|=)[^;\\n]*(?:\\+|\\$\\{|[A-Za-z_$][\\w$]*\\s*\\))").matcher(text).find()) uncertain.add(record(from,"Computed or dynamic JavaScript resource path"));
+        for(Pattern pattern:List.of(JS_CALL_REF,JS_IMPORT_REF,JS_SIDE_EFFECT_IMPORT_REF)) { Matcher m=pattern.matcher(text); while(m.find()) discover(from,m.group(2),"JavaScript literal reference"); }
+        Matcher literalUrl=Pattern.compile("(?:\\.src|\\.href|\\.action)\\s*=\\s*(['\"])([^'\"]+)\\1").matcher(text);
+        while(literalUrl.find()) discover(from,literalUrl.group(2),"JavaScript literal resource URL assignment");
+        // Element typing distinguishes resource loads from anchor navigation and plain objects.
+        Map<String,String> elementTypes=elementTypes(text);
+        List<Map.Entry<String,Pattern>> dynamicLoads=List.of(
+                Map.entry("import()",Pattern.compile("\\bimport\\s*+\\(\\s*+(?!['\"`])[^)]*\\)")),
+                Map.entry("fetch()",Pattern.compile("\\bfetch\\s*+\\(\\s*+(?!['\"`])[^)]*\\)")),
+                Map.entry("new Worker()",Pattern.compile("\\bnew\\s++(?:Worker|SharedWorker)\\s*+\\(\\s*+(?!['\"`])[^)]*\\)")),
+                Map.entry("XMLHttpRequest.open()",Pattern.compile("\\.open\\s*+\\(\\s*+[^,]+,\\s*+(?!['\"`])[^,)]+")));
+        for(var operation:dynamicLoads) {
+            Matcher match=operation.getValue().matcher(text);
+            while(match.find()) {
+                if(operation.getKey().equals("fetch()") && datasetBackedFetch(text,match.start())) continue;
+                uncertain.add(record(from,"Unresolved JavaScript "+operation.getKey()+" resource URL"));
+                break;
+            }
+        }
+        Matcher assignment=Pattern.compile("\\b([\\w$]+)\\.(src|href|action)\\s*=\\s*+(?!['\"`])[^;\\n]+",Pattern.CASE_INSENSITIVE).matcher(text);
+        while(assignment.find()) {
+            String type=elementTypes.get(assignment.group(1));
+            String property=assignment.group(2).toLowerCase(Locale.ROOT);
+            if(!loadsResource(type,property) || insideStaticallyDisabledBlock(text,assignment.start())) continue;
+            uncertain.add(record(from,"Unresolved JavaScript "+type+"."+property+" resource URL assignment"));
+        }
+    }
+    private boolean datasetBackedFetch(String text,int offset) {
+        Matcher call=Pattern.compile("\\bfetch\\s*+\\(\\s*+([\\w$]+)\\s*+\\)").matcher(text);
+        call.region(offset,text.length());
+        if(!call.lookingAt()) return false;
+        String variable=call.group(1);
+        Matcher binding=Pattern.compile("\\b(?:const|let|var)\\s+"+Pattern.quote(variable)+"\\s*=\\s*[^;\\n]*?\\.dataset\\.([\\w$]+)").matcher(text);
+        return binding.find() && datasetUrlProperties.contains(binding.group(1));
+    }
+    private static String datasetProperty(String name) {
+        StringBuilder result=new StringBuilder(); boolean uppercase=false;
+        for(char c:name.toCharArray()) { if(c=='-') uppercase=true; else { result.append(uppercase?Character.toUpperCase(c):c); uppercase=false; } }
+        return result.toString();
+    }
+    private static Map<String,String> elementTypes(String text) {
+        Map<String,String> result=new java.util.HashMap<>();
+        Matcher created=Pattern.compile("(?:\\b(?:const|let|var)\\s+|[,;]\\s*)([\\w$]+)\\s*=\\s*document\\.createElement\\(\\s*(['\"])([a-z][\\w-]*)\\2\\s*\\)",Pattern.CASE_INSENSITIVE).matcher(text);
+        while(created.find()) result.put(created.group(1),created.group(3).toLowerCase(Locale.ROOT));
+        Matcher queried=Pattern.compile("\\b(?:const|let|var)\\s+([\\w$]+)\\s*=\\s*document\\.(?:querySelector|querySelectorAll)\\(\\s*(['\"])([a-z][\\w-]*)(?:[.#\\[][^'\"]*)?\\2",Pattern.CASE_INSENSITIVE).matcher(text);
+        while(queried.find()) result.put(queried.group(1),queried.group(3).toLowerCase(Locale.ROOT));
+        return result;
+    }
+    private static boolean loadsResource(String element,String property) {
+        if(element==null) return false;
+        return switch(property) {
+            case "src" -> Set.of("img","script","iframe","audio","video","source","track","embed","input").contains(element);
+            case "href" -> Set.of("link","use","image").contains(element);
+            case "action" -> element.equals("form");
+            default -> false;
+        };
+    }
+    private static boolean insideStaticallyDisabledBlock(String text,int offset) {
+        Matcher disabled=Pattern.compile("\\b(?:const|let|var)\\s+([\\w$]+)\\s*=\\s*false\\b").matcher(text);
+        while(disabled.find()) {
+            Matcher branch=Pattern.compile("\\bif\\s*\\(\\s*"+Pattern.quote(disabled.group(1))+"\\s*\\)\\s*\\{").matcher(text);
+            while(branch.find() && branch.start()<offset) {
+                int depth=1;
+                for(int i=branch.end();i<text.length();i++) {
+                    if(text.charAt(i)=='{') depth++;
+                    else if(text.charAt(i)=='}' && --depth==0) { if(offset<i) return true; break; }
+                }
+            }
+        }
+        return false;
     }
     private static String first(Matcher m,int... groups){ for(int g:groups){String s=m.group(g);if(s!=null)return s;}return null; }
     private void discover(String from,String raw,String kind) {

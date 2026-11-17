@@ -3,6 +3,7 @@ package eu.ardoid.cms;
 import static org.junit.jupiter.api.Assertions.*;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 import com.google.gson.JsonParser;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -37,12 +38,54 @@ class PublishingAnalysisTest {
         assertTrue(json.contains("../../outside.txt"));
         assertTrue(json.contains("not-there.png"));
         assertEquals("required-copied-asset",classification(json,"media/index.html"));
-        assertTrue(json.contains("Computed or dynamic JavaScript resource path"));
+        assertTrue(json.contains("Unresolved JavaScript fetch() resource URL"));
         assertTrue(json.contains("unreferenced-candidate-review-required") && json.contains("unused.jpg"));
         assertTrue(json.contains("expected generated-page overwrite") && json.contains("nested/index.html"));
         assertTrue(json.contains("expected CMS-generated artifact overwrite") && json.contains("index.json"));
         assertFalse(Files.exists(site.resolve("outside.txt")));
         assertEquals(json,Files.readString(PublishingAnalysis.report(index,dest,shared)));
+    }
+
+    @Test void distinguishesDynamicResourceLoadsFromOrdinaryJavaScriptExpressions() throws Exception {
+        Path site=temp.resolve("site"), content=site.resolve("content"), dest=site.resolve("dest"), shared=temp.resolve("cms-page");
+        Files.createDirectories(content); Files.createDirectories(dest); Files.createDirectories(shared);
+        Files.writeString(content.resolve("index.xml"),"<pages><page link='index.html'/></pages>");
+        Files.writeString(content.resolve("index.html"),"<html/>");
+        Files.writeString(dest.resolve("index.html"),"<script src='app.js'></script>");
+        Files.writeString(dest.resolve("app.js"),"const menu = document.querySelector('script[data-menu-url]')?.dataset.menuUrl; const text = base + '/asset'; const el = document.querySelector('img'); el.src = '/fixed.png'; fetch(path); import(moduleName); xhr.open('GET', endpoint); new Worker(workerUrl);");
+        Files.writeString(dest.resolve("fixed.png"),"image");
+        var result=PublishingAnalysis.inspect(content.resolve("index.xml"),dest,shared);
+        assertEquals(4,result.uncertainDependencies().size());
+        assertTrue(result.uncertainDependencies().containsAll(List.of("app.js: Unresolved JavaScript import() resource URL", "app.js: Unresolved JavaScript fetch() resource URL", "app.js: Unresolved JavaScript new Worker() resource URL", "app.js: Unresolved JavaScript XMLHttpRequest.open() resource URL")));
+        assertTrue(result.requiredFiles().contains("fixed.png"));
+    }
+
+    @Test void resolvesFetchUrlDeclaredOnGeneratedScriptElement() throws Exception {
+        Path site=temp.resolve("site"), content=site.resolve("content"), dest=site.resolve("dest"), shared=temp.resolve("cms-page");
+        Files.createDirectories(content); Files.createDirectories(dest); Files.createDirectories(shared);
+        Files.writeString(content.resolve("index.xml"),"<pages><page link='index.html'/></pages>");
+        Files.writeString(content.resolve("index.html"),"<html/>");
+        Files.writeString(dest.resolve("index.html"),"<script src='header.js' data-menu-url='index.json'></script>");
+        Files.writeString(dest.resolve("header.js"),"async function loadMenuData(){ const menuUrl = document.querySelector('script[data-menu-url]')?.dataset.menuUrl; return fetch(menuUrl); }");
+        Files.writeString(dest.resolve("index.json"),"[]");
+        Files.writeString(shared.resolve("header.js"),Files.readString(dest.resolve("header.js")));
+
+        var result=PublishingAnalysis.inspect(content.resolve("index.xml"),dest,shared);
+        assertTrue(result.uncertainDependencies().isEmpty(),result.uncertainDependencies().toString());
+        assertTrue(result.requiredFiles().contains("index.json"));
+    }
+
+    @Test void onlyResourceLoadingDomAssignmentsAreUncertain() throws Exception {
+        Path site=temp.resolve("site"), content=site.resolve("content"), dest=site.resolve("dest"), shared=temp.resolve("cms-page");
+        Files.createDirectories(content); Files.createDirectories(dest); Files.createDirectories(shared);
+        Files.writeString(content.resolve("index.xml"),"<pages><page link='index.html'/></pages>");
+        Files.writeString(content.resolve("index.html"),"<html/>");
+        Files.writeString(dest.resolve("index.html"),"<script src='app.js'></script>");
+        Files.writeString(dest.resolve("app.js"),"const options = {}; options.src = runtimePath; const image = document.createElement('img'); image.src = runtimePath; const link = document.createElement('a'); link.href = runtimePath;");
+        Files.writeString(shared.resolve("app.js"),Files.readString(dest.resolve("app.js")));
+
+        var result=PublishingAnalysis.inspect(content.resolve("index.xml"),dest,shared);
+        assertEquals(List.of("app.js: Unresolved JavaScript img.src resource URL assignment"),result.uncertainDependencies());
     }
 
     @Test void resolvesGeneratedSitemapRoutesAndFormActions() throws Exception {
@@ -68,6 +111,7 @@ class PublishingAnalysisTest {
             assertEquals("required-copied-asset",classification(json,path),path);
         assertEquals("required-copied-asset",classification(json,"forms/send.php"));
         assertTrue(json.contains("missing.php"));
+        assertFalse(json.contains("PHP/server-side route or runtime dependency requires review"));
         assertFalse(json.contains("missing-logo.png"));
         assertFalse(json.contains("missing-source-image.png"));
     }

@@ -24,7 +24,7 @@ This record summarizes implementation decisions visible in recent Git history an
 
 **Why:** The CMS is shared by sites with different tracking configuration, including sites that do not enable Matomo.
 
-**Verified:** `emitsMatomoOnlyWhenBothSettingsArePresent` checks output with both values and output with no Matomo block. The condition is in `xslt/html/index-pages-add-js.xsl`.
+**Verified:** `emitsMatomoOnlyWhenBothSettingsArePresent` checks output with both values and output with no Matomo block. The condition is in `xslt/html/page-transform.xsl`.
 
 ## Serialize JSON-LD from XSLT maps
 

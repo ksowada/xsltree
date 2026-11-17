@@ -13,7 +13,7 @@ The CMS uses Java for orchestration and helper tasks, and Saxon-HE 13.0 for XSLT
 - HTML and XML sitemaps, a browser page index, keyword/related-topic indexes, and shared CSS and JavaScript.
 - Image width and height attributes for indexed images where dimensions can be read.
 - Post-generation diagnostics for local HTML images missing a file or complete positive dimensions, and SEO metadata, heading, image-alt, duplicate, and canonical issues.
-- A read-only publishing dependency report that records generated roots, discovered local references, missing or uncertain dependencies, collisions, and unreferenced candidates without filtering output.
+- A publishing dependency report that records generated roots, discovered local references, missing or uncertain dependencies, collisions, and unreferenced candidates; selective output is separately opt-in.
 
 The CMS is shared infrastructure. Each website keeps its own source content and runs the same CMS artifact from its own working directory.
 
@@ -25,7 +25,7 @@ The CMS is shared infrastructure. Each website keeps its own source content and 
 2. Generates `dest/sitemap/index.html` and standalone navigation data at `dest/index.json` from the index XML.
 3. Copies shared resources from this repository's `page/` directory into `dest/`.
 4. Indexes source image dimensions, then transforms each page listed in the XML. The HTML transform adds shared page structure and metadata, inserts image dimensions when available, and generates page output at each indexed `link` path.
-5. Generates `dest/sitemap.xml` and keyword/related-topic data (`keywords-data.js` and `keywords.json`), then prints non-failing image and SEO diagnostics for the completed HTML output, followed by a read-only publishing analysis. The analysis writes `dest-publishing-manifest.json` beside `dest/`; it does not change deployment contents.
+5. Generates `dest/sitemap.xml` and keyword/related-topic data (`keywords-data.js` and `keywords.json`), then prints non-failing image and SEO diagnostics for the completed HTML output, followed by publishing analysis. The analysis writes `dest-publishing-manifest.json` beside `dest/`; selective output is opt-in and documented below.
 
 The order matters: source assets and shared resources must be present before generated pages refer to them, and image dimensions and source timestamps are indexed before the page transform. The timestamp index is written to `dest/timestamps.xml`. The sitemap is read from a temporary snapshot while being rewritten, because Saxon cannot read and write the same URI in one transformation.
 
@@ -113,7 +113,17 @@ An optional `<publish>` sibling of `<all>` and `<page>` can identify additional 
 </publish>
 ```
 
-Each include is relative to the content directory. A path without a trailing slash names one file; a path ending in `/` names a directory whose files are included recursively. Duplicate paths are collapsed. Absolute paths, paths escaping the content directory, missing paths, and symlink escapes are reported in the manifest. Explicit roots are labeled `required-explicit-include` and record their `publish/include` origin. This configuration affects analysis only: the CMS still performs its existing full copy and does not filter deployment output. `index.xml` is not made a publication root merely by containing `<publish>`.
+Each include is relative to the content directory. A path without a trailing slash names one file; a path ending in `/` names a directory whose files are included recursively. Duplicate paths are collapsed. Absolute paths, paths escaping the content directory, missing paths, and symlink escapes are reported in the manifest. Explicit roots are labeled `required-explicit-include` and record their `publish/include` origin. By default the CMS still performs its existing full copy. Selective publishing is opt-in with `<publish mode="selective">`. The CMS first completes the ordinary full build, stages selected files in a temporary sibling directory, compares selected bytes with the full output, and re-runs dependency analysis against the candidate. It replaces `dest/` only after validation succeeds; otherwise the full-copy output remains. `dest-selective-report.json` records file counts, bytes, omitted file categories, uncertainty acknowledgement and blockers. Missing dependencies and invalid includes always block promotion. Uncertain runtime dependencies also block unless a reviewer explicitly sets `reviewUncertain="true"` after reviewing them. This acknowledgement does not resolve the uncertainty; the report retains it. `index.xml` is not a publication root merely by containing `<publish>`.
+
+To opt in, set attributes on the existing element:
+
+```xml
+<publish mode="selective" reviewUncertain="true">
+  <include>robots.txt</include>
+</publish>
+```
+
+Omit `mode` (or use `mode="full"`) to keep full-copy output. `reviewUncertain="true"` is a deliberate acknowledgement for cases where static analysis cannot establish runtime dependencies; review the report before enabling it.
 
 JSON-LD `dateModified` and XML sitemap `<lastmod>` use the source page file's last-modified timestamp, formatted as UTC ISO 8601. The generated HTML sitemap has no source page timestamp and receives no date. The CMS does not infer `datePublished` from site-wide metadata.
 
@@ -205,9 +215,9 @@ Console progress uses `input => stylesheet => output` for XSLT transformations, 
 
 ## 9. Publishing analysis
 
-After the existing diagnostics, the CMS analyzes completed `dest/` files and writes a deterministic `dest-publishing-manifest.json` beside the public output directory. It does not filter, copy, delete, or rewrite site output. Indexed pages and known CMS artifacts/runtime resources are publication roots. HTML links, form actions, `srcset`, CSS `url()`/`@import`, SVG links, and straightforward literal JavaScript references are followed. Generated sitemap dependencies are read from the generated sitemap HTML. Directory URLs and matching existing `.html`/`.php` extensionless outputs are resolved; query strings, fragments, percent-encoded paths, literal spaces, and browser-style parent-segment normalization are handled within the output root. Symlink escapes are rejected. The JSON records file classifications plus missing references, uncertain dependencies, collisions, and unreferenced candidates.
+After the existing diagnostics, the CMS analyzes completed `dest/` files and writes a deterministic `dest-publishing-manifest.json` beside the public output directory. In default mode, analysis does not filter, copy, delete, or rewrite site output. Indexed pages and known CMS artifacts/runtime resources are publication roots. HTML links, form actions, `srcset`, CSS `url()`/`@import`, SVG links, and literal JavaScript resource references are followed. Generated sitemap dependencies are read from the generated sitemap HTML. Directory URLs and matching existing `.html`/`.php` extensionless outputs are resolved; query strings, fragments, percent-encoded paths, literal spaces, and browser-style parent-segment normalization are handled within the output root. Symlink escapes are rejected. The JSON records file classifications plus missing references, uncertain dependencies, collisions, and unreferenced candidates.
 
-`required-generated-page`, `required-cms-artifact`, `required-cms-resource`, `required-explicit-include`, and `required-copied-asset` mean the analyzer found a declared root or supported reference. `unreferenced-candidate` means supported analysis did not discover a reference; it is not a safe-to-remove determination. If dynamic JavaScript paths are detected, candidates are labeled `unreferenced-candidate-review-required`. Parser and static-analysis limits mean all candidate files require human review. The manifest schema is documented in `docs/architecture.md`.
+`required-generated-page`, `required-cms-artifact`, `required-cms-resource`, `required-explicit-include`, and `required-copied-asset` mean the analyzer found a declared root or supported reference. `unreferenced-candidate` means supported analysis did not discover a reference; it is not a safe-to-remove determination. Computed arguments to JavaScript resource-loading operations such as `fetch()` or `import()` are reported with the source file and operation; ordinary DOM and string expressions do not trigger uncertainty. If such dynamic resource paths are detected, candidates are labeled `unreferenced-candidate-review-required`. PHP files are not automatically uncertain when their local references are statically resolved. Parser and static-analysis limits mean all candidate files require human review. The manifest schema is documented in `docs/architecture.md`.
 
 ## 10. Troubleshooting and known limitations
 

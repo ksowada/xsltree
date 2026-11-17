@@ -40,6 +40,14 @@ public class Cms {
             error("Input XML file does not exist or is not a regular file: " + inputFile, null);
             System.exit(1);
         }
+        PublishingAnalysis.Options publishingOptions;
+        try {
+            publishingOptions=PublishingAnalysis.options(inputFile.toPath());
+        } catch(IOException ex) {
+            error("Could not validate publishing configuration in index.xml.",ex);
+            System.exit(1);
+            return;
+        }
         File sourceDir = inputFile.getParentFile();
         File outputDir = new File(workingDir, "dest");
         
@@ -152,7 +160,7 @@ public class Cms {
         // Enhance site pages with shared metadata and scripts after their resources and image index are ready.
         xslInputFile = inputFile;
         xslOutputFile = new File(outputDir, "temp.xml");
-        xsltFile = new File(webtoolDir,"xslt/html/index-pages-add-js.xsl");
+        xsltFile = new File(webtoolDir,"xslt/html/page-transform.xsl");
         System.out.println();
         System.out.println("=== Page Generation ===");
         transformationLine(xslInputFile, xsltFile, xslOutputFile);
@@ -221,11 +229,35 @@ public class Cms {
         ImageDiagnostics.report(outputDir.toPath());
         // SEO checks inspect the completed output tree and are advisory only.
         SeoDiagnostics.report(outputDir.toPath());
-        // Publishing analysis is read-only and runs last so it cannot alter keyword or diagnostic scan scope.
+        // Publishing analysis runs after existing diagnostics so it cannot change their scan scope.
+        PublishingAnalysis.AnalysisResult publishingResult=null;
         try {
-            PublishingAnalysis.report(inputFile.toPath(), outputDir.toPath(), copySource.toPath());
+            publishingResult=PublishingAnalysis.reportWithResult(inputFile.toPath(), outputDir.toPath(), copySource.toPath());
         } catch (IOException ex) {
+            if(publishingOptions.selective()) {
+                error("Selective publishing requires a complete dependency analysis.",ex);
+                System.exit(1);
+                return;
+            }
             System.err.println("WARNING: Publishing analysis could not complete: " + ex.getMessage());
+        }
+        if(publishingOptions.selective()) {
+            if(publishingResult==null) {
+                error("Selective publishing could not obtain a dependency manifest.",null);
+                System.exit(1);
+                return;
+            }
+            try {
+                SelectivePublisher.Result selective=SelectivePublisher.execute(inputFile.toPath(),outputDir.toPath(),copySource.toPath(),publishingResult,publishingOptions);
+                if(!selective.promoted()) {
+                    System.exit(1);
+                    return;
+                }
+            } catch(IOException ex) {
+                error("Selective publishing failed; the full-copy output remains available.",ex);
+                System.exit(1);
+                return;
+            }
         }
         System.out.println("=== CMS completed successfully ===");
     }
