@@ -339,6 +339,63 @@ class CmsRegressionTest {
         assertTrue(Files.readString(site.resolve("dest/index.html")).contains("width=\"1\" height=\"1\""));
     }
 
+    @Test
+    // SEO diagnostics inspect generated output, tolerate findings, and ignore explicitly decorative images.
+    void reportsSeoMetadataHeadingImageAndCanonicalFindings() throws Exception {
+        Path home = site.resolve("content/index.html");
+        Path guide = site.resolve("content/guide/index.html");
+        String homeHtml = Files.readString(home).replace("Home &amp; \"Start\"", "Repeated page title")
+                .replace("content=\"Home page\"", "content=\"A shared description long enough to trigger duplicate metadata across these pages.\"")
+                .replace("<h1>Repeated page title</h1>", "<h1>One</h1><h1>Two</h1>")
+                .replace("</body>", "<img src=\"decorative.png\" alt=\"\"/><img src=\"missing-alt.png\"/></body>");
+        String guideHtml = Files.readString(guide).replace("Guide &amp; \"Quotes\"", "Repeated page title")
+                .replace("content=\"Guide page\"", "content=\"A shared description long enough to trigger duplicate metadata across these pages.\"")
+                .replace("<h1>Guide &amp; \"Quotes\"</h1>", "<p>No heading</p>");
+        Files.writeString(home, homeHtml);
+        Files.writeString(guide, guideHtml);
+
+        ProcessResult result = runCms(site, "content/index.xml");
+
+        assertSuccess(result);
+        assertTrue(result.output.contains("=== SeoDiagnostics ==="), result.output);
+        assertTrue(result.output.contains("WARNING: Duplicate title"), result.output);
+        assertTrue(result.output.contains("WARNING: Duplicate meta description"), result.output);
+        assertTrue(result.output.contains("WARNING: Missing image alt"), result.output);
+        assertTrue(result.output.contains("WARNING: Multiple H1 headings (2)"), result.output);
+        assertTrue(result.output.contains("WARNING: Missing canonical declaration") == false, result.output);
+        assertFalse(result.output.substring(result.output.indexOf("=== SeoDiagnostics ===")).contains("decorative.png"), "alt=\"\" is explicitly decorative.\n" + result.output);
+        assertTrue(result.output.contains("Errors: ") && result.output.contains("Warnings: ") && result.output.contains("Notices: "), result.output);
+    }
+
+    @Test
+    // Covers empty metadata and absent or repeated canonical links without relying on XSLT defaults.
+    void diagnosesMissingMetadataAndCanonicalDeclarationCounts() throws Exception {
+        Path root = temporaryDirectory.resolve("seo-output");
+        Files.createDirectories(root);
+        Files.writeString(root.resolve("missing.html"), "<html><head><title> </title></head><body></body></html>");
+        Files.writeString(root.resolve("multiple.html"), "<html><head><title>A sufficiently long page title</title>"
+                + "<meta name='description' content='This description is comfortably within the recommended advisory length range.'/>"
+                + "<link rel='canonical' href='https://example.test/a'/><link href='https://example.test/b' rel='canonical'/></head>"
+                + "<body><h1>Heading</h1></body></html>");
+        Files.writeString(root.resolve("length.html"), "<html><head><title>Short</title><meta name='description' content='tiny'/></head><body><h1>Heading</h1></body></html>");
+        var original = System.out;
+        var captured = new java.io.ByteArrayOutputStream();
+        try {
+            System.setOut(new java.io.PrintStream(captured, true, StandardCharsets.UTF_8));
+            SeoDiagnostics.report(root);
+        } finally {
+            System.setOut(original);
+        }
+        String report = captured.toString(StandardCharsets.UTF_8);
+        assertTrue(report.contains("ERROR: Missing or empty title"), report);
+        assertTrue(report.contains("ERROR: Missing or empty meta description"), report);
+        assertTrue(report.contains("WARNING: Missing H1 heading"), report);
+        assertTrue(report.contains("WARNING: Missing canonical declaration"), report);
+        assertTrue(report.contains("WARNING: Multiple canonical declarations (2)"), report);
+        assertTrue(report.contains("NOTICE: Suspicious title length"), report);
+        assertTrue(report.contains("NOTICE: Suspicious description length"), report);
+    }
+
     private ProcessResult runCms(Path workingDirectory, String... arguments) throws Exception {
         Path stagedClasses = temporaryDirectory.resolve("cms/cms/target/classes");
         Files.createDirectories(stagedClasses);

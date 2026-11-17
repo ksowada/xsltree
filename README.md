@@ -12,7 +12,7 @@ The CMS uses Java for orchestration and helper tasks, and Saxon-HE 13.0 for XSLT
 - Optional Matomo tracking when both its URL and site ID are configured.
 - HTML and XML sitemaps, a browser page index, keyword/related-topic indexes, and shared CSS and JavaScript.
 - Image width and height attributes for indexed images where dimensions can be read.
-- Post-generation diagnostics for local HTML images missing a file or complete positive dimensions.
+- Post-generation diagnostics for local HTML images missing a file or complete positive dimensions, and SEO metadata, heading, image-alt, duplicate, and canonical issues.
 
 The CMS is shared infrastructure. Each website keeps its own source content and runs the same CMS artifact from its own working directory.
 
@@ -24,11 +24,13 @@ The CMS is shared infrastructure. Each website keeps its own source content and 
 2. Generates `dest/sitemap/index.html` and standalone navigation data at `dest/index.json` from the index XML.
 3. Copies shared resources from this repository's `page/` directory into `dest/`.
 4. Indexes source image dimensions, then transforms each page listed in the XML. The HTML transform adds shared page structure and metadata, inserts image dimensions when available, and generates page output at each indexed `link` path.
-5. Generates `dest/sitemap.xml` and keyword/related-topic data (`keywords-data.js` and `keywords.json`), then prints non-failing diagnostics for local `<img>` references in generated HTML that lack complete positive dimensions.
+5. Generates `dest/sitemap.xml` and keyword/related-topic data (`keywords-data.js` and `keywords.json`), then prints non-failing image and SEO diagnostics for the completed HTML output.
 
 The order matters: source assets and shared resources must be present before generated pages refer to them, and image dimensions and source timestamps are indexed before the page transform. The timestamp index is written to `dest/timestamps.xml`. The sitemap is read from a temporary snapshot while being rewritten, because Saxon cannot read and write the same URI in one transformation.
 
 Image diagnostics inspect final HTML, including generated cards and logos. They skip external/nonlocal URLs and images with positive width and height attributes, and report remaining references as missing files or existing images without complete HTML dimensions. They do not inspect CSS backgrounds or identify why a present file lacks dimensions.
+
+SEO diagnostics inspect every generated `.html` file, including the HTML sitemap. They report missing/empty titles and descriptions, duplicate titles/descriptions across pages, advisory title and description length ranges (15–70 and 70–180 characters), missing or multiple H1 headings, image tags without `alt` attributes (an explicit `alt=""` is decorative), and missing or repeated canonical links. Length ranges are local heuristics, not Google requirements. Findings do not fail generation and do not modify generated HTML.
 
 ## 3. Directory structure
 

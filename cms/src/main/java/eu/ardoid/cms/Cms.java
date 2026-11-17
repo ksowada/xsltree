@@ -219,6 +219,8 @@ public class Cms {
 
         // Inspect final HTML so generated cards, logos, and source images share one diagnostic path.
         ImageDiagnostics.report(outputDir.toPath());
+        // SEO checks inspect the completed output tree and are advisory only.
+        SeoDiagnostics.report(outputDir.toPath());
         System.out.println("=== CMS completed successfully ===");
     }
 
