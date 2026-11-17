@@ -454,98 +454,107 @@
             <xsl:variable name="fallbackImg" select="if (string($rootImg) != '') then $rootImg else string(($page/ancestor-or-self::pages/page[@link='index.html']/@img)[1])"/>
             <xsl:variable name="resolvedImg" select="if (string($page/@img) != '') then $page/@img else $fallbackImg"/>
             <xsl:variable name="schemaType" select="if ($page/@schema) then string($page/@schema) else (if ($page/page) then 'CollectionPage' else 'TechArticle')"/>
+            <xsl:variable name="pageObject" as="map(*)">
+                <xsl:choose>
+                    <xsl:when test="$page/page">
+                        <xsl:sequence select="map {
+                            '@type': $schemaType,
+                            '@id': concat($pageUrl, '#webpage'),
+                            'url': $pageUrl,
+                            'name': string(//h:title),
+                            'headline': string(//h:title),
+                            'description': string(//h:meta[@name='description']/@content),
+                            'inLanguage': 'de-DE',
+                            'datePublished': string($all/datePublished),
+                            'dateModified': format-dateTime(current-dateTime(), '[Y0001]-[M01]-[D01]T[H01]:[m01]:[s01][Z]'),
+                            'publisher': map {
+                                '@type': 'Organization',
+                                'name': string($all/name),
+                                'url': string($all/address)
+                            },
+                            'author': map {
+                                '@type': 'Organization',
+                                'name': string($all/name),
+                                'url': string($all/address)
+                            },
+                            'isPartOf': map {
+                                '@type': 'WebSite',
+                                '@id': concat($all/address, '#website')
+                            },
+                            'image': concat($all/address, $resolvedImg),
+                            'primaryImageOfPage': map {
+                                '@type': 'ImageObject',
+                                'url': concat($all/address, $resolvedImg)
+                            }
+                        }"/>
+                    </xsl:when>
+                    <xsl:otherwise>
+                        <xsl:sequence select="map {
+                            '@type': $schemaType,
+                            '@id': concat($pageUrl, if ($schemaType = 'TechArticle') then '#article' else '#webpage'),
+                            'url': $pageUrl,
+                            'name': string(//h:title),
+                            'headline': string(//h:title),
+                            'description': string(//h:meta[@name='description']/@content),
+                            'isPartOf': map {
+                                '@type': 'WebSite',
+                                '@id': concat($all/address, '#website')
+                            },
+                            'image': concat($all/address, $resolvedImg),
+                            'primaryImageOfPage': map {
+                                '@type': 'ImageObject',
+                                'url': concat($all/address, $resolvedImg)
+                            },
+                            'datePublished': string($all/datePublished),
+                            'dateModified': format-dateTime(current-dateTime(), '[Y0001]-[M01]-[D01]T[H01]:[m01]:[s01][Z]'),
+                            'mainEntityOfPage': $pageUrl,
+                            'inLanguage': 'de-DE',
+                            'publisher': map {
+                                '@type': 'Organization',
+                                'name': string($all/name),
+                                'url': string($all/address)
+                            },
+                            'author': map {
+                                '@type': 'Organization',
+                                'name': string($all/name),
+                                'url': string($all/address)
+                            }
+                        }"/>
+                    </xsl:otherwise>
+                </xsl:choose>
+            </xsl:variable>
+            <xsl:variable name="graph" as="array(*)">
+                <xsl:choose>
+                    <xsl:when test="$page/page">
+                        <xsl:sequence select="array {
+                            $pageObject,
+                            map {
+                                '@type': 'ItemList',
+                                '@id': concat($pageUrl, '#topics'),
+                                'name': 'Spartipps nach Kategorien',
+                                'itemListElement': array {
+                                    for $topic in $page/page
+                                    return map {
+                                        '@type': 'ListItem',
+                                        'position': count($topic/preceding-sibling::page) + 1,
+                                        'name': string($topic/@title),
+                                        'url': func:shortenUrl($topic/@link)
+                                    }
+                                }
+                            }
+                        }"/>
+                    </xsl:when>
+                    <xsl:otherwise>
+                        <xsl:sequence select="[$pageObject]"/>
+                    </xsl:otherwise>
+                </xsl:choose>
+            </xsl:variable>
+            <xsl:variable name="jsonLd" select="map {
+                '@context': 'https://schema.org',
+                '@graph': $graph
+            }"/>
             <script type="application/ld+json">
-                <xsl:if test="$page/page">
-                    {
-                    "@context": "https://schema.org",
-                    "@graph": [
-                    {
-                    "@type": "<xsl:value-of select="$schemaType"/>",
-                    "@id": "<xsl:value-of select="$pageUrl"/>#webpage",
-                    "url": "<xsl:value-of select="$pageUrl"/>",
-                    "name": "<xsl:value-of select="//h:title"/>",
-                    "headline": "<xsl:value-of select="//h:title"/>",
-                    "description": "<xsl:value-of select="//h:meta[@name='description']/@content"/>",
-                    "inLanguage": "de-DE",
-                    "datePublished": "<xsl:value-of select="$all/datePublished"/>",
-                    "dateModified": "<xsl:value-of select="format-dateTime(current-dateTime(), '[Y0001]-[M01]-[D01]T[H01]:[m01]:[s01][Z]')"/>",
-                    "publisher": {
-                        "@type": "Organization",
-                        "name": "<xsl:value-of select="$all/name"/>",
-                        "url": "<xsl:value-of select="$all/address"/>"
-                    },
-                    "author": {
-                        "@type": "Organization",
-                        "name": "<xsl:value-of select="$all/name"/>",
-                        "url": "<xsl:value-of select="$all/address"/>"
-                    },
-                    "isPartOf": {
-                        "@type": "WebSite",
-                        "@id": "<xsl:value-of select="$all/address"/>#website"
-                    },
-                    "image": "<xsl:value-of select="concat($all/address,$resolvedImg)"/>",
-                    "primaryImageOfPage": {
-                        "@type": "ImageObject",
-                        "url": "<xsl:value-of select="concat($all/address,$resolvedImg)"/>"
-                    }
-                    },
-                    {
-                        "@type": "ItemList",
-                        "@id": "<xsl:value-of select="$pageUrl"/>#topics",
-                        "name": "Spartipps nach Kategorien",
-                        "itemListElement": [
-                            <xsl:for-each select="$page/page">
-                                {
-                                "@type": "ListItem",
-                                "position": <xsl:value-of select="position()"/>,
-                                "name": "<xsl:value-of select="@title"/>",
-                                "url": "<xsl:value-of select="func:shortenUrl(@link)"/>"
-                                }
-                                <xsl:if test="position() != last()">,</xsl:if>
-                            </xsl:for-each>
-                        ]
-                    }
-                    ]
-                    }
-                </xsl:if>
-                <xsl:if test="not($page/page)">
-                        {
-                            "@context": "https://schema.org",
-                            "@graph": [
-                                {
-                                "@type": "<xsl:value-of select="$schemaType"/>",
-                                "@id": "<xsl:value-of select="concat($pageUrl, if ($schemaType = 'TechArticle') then '#article' else '#webpage')"/>",
-                                "url": "<xsl:value-of select="$pageUrl"/>",
-                                "name": "<xsl:value-of select="//h:title"/>",
-                                "headline": "<xsl:value-of select="//h:title"/>",
-                                "description": "<xsl:value-of select="//h:meta[@name='description']/@content"/>",
-                                "isPartOf": {
-                                    "@type": "WebSite",
-                                    "@id": "<xsl:value-of select="$all/address"/>#website"
-                                },
-                                "image": "<xsl:value-of select="concat($all/address,$resolvedImg)"/>",
-                                "primaryImageOfPage": {
-                                    "@type": "ImageObject",
-                                    "url": "<xsl:value-of select="concat($all/address,$resolvedImg)"/>"
-                                },
-                                "datePublished": "<xsl:value-of select="$all/datePublished"/>",
-                                "dateModified": "<xsl:value-of select="format-dateTime(current-dateTime(), '[Y0001]-[M01]-[D01]T[H01]:[m01]:[s01][Z]')"/>",
-                                "mainEntityOfPage": "<xsl:value-of select="$pageUrl"/>",
-                                "inLanguage": "de-DE",
-                                "publisher": {
-                                    "@type": "Organization",
-                                    "name": "<xsl:value-of select="$all/name"/>",
-                                    "url": "<xsl:value-of select="$all/address"/>"
-                                },
-                                "author": {
-                                    "@type": "Organization",
-                                    "name": "<xsl:value-of select="$all/name"/>",
-                                    "url": "<xsl:value-of select="$all/address"/>"
-                                }
-                                }
-                            ]
-                        }
-                </xsl:if>
+                <xsl:value-of select="serialize($jsonLd, map {'method': 'json'})"/>
             </script>
         </xsl:if>
     </xsl:template>
