@@ -124,10 +124,11 @@ public class KeywordIndexer {
      * @param outputDir The dest directory containing generated HTML pages
      */
     public static void index(File indexXmlFile, File outputDir) throws IOException {
-        System.out.println("=== KeywordIndexer starting ===");
+        System.out.println();
+        System.out.println("=== KeywordIndexer ===");
         try {
             Map<String, PageMeta> pagesMap = parseIndexXml(indexXmlFile);
-            System.out.println("Parsed " + pagesMap.size() + " pages from index.xml");
+            System.out.println("NOTICE: " + pagesMap.size() + " pages read from " + indexXmlFile.getName());
 
             Map<String, KeywordEntry> keywordIndex = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
 
@@ -137,7 +138,7 @@ public class KeywordIndexer {
             // 2. Resolve describing pages for each topic/object keyword
             resolveDescribingPages(pagesMap, keywordIndex);
 
-            System.out.println("Indexed " + keywordIndex.size() + " distinct keywords with describing pages.");
+            System.out.println("NOTICE: " + keywordIndex.size() + " distinct keywords indexed");
 
             // 4. Compute related topics for each page
             Map<String, List<RelatedPage>> relatedMap = computeRelatedPages(pagesMap);
@@ -146,14 +147,12 @@ public class KeywordIndexer {
             String jsContent = generateKeywordsDataJs(keywordIndex, relatedMap);
             File jsOut = new File(outputDir, "keywords-data.js");
             Files.writeString(jsOut.toPath(), jsContent, StandardCharsets.UTF_8);
-            System.out.println("Generated: " + jsOut.getPath());
+            System.out.println("  " + outputDir.toPath().relativize(jsOut.toPath()).toString().replace('\\', '/'));
 
             String jsonContent = generateKeywordsJson(keywordIndex, relatedMap);
             File jsonOut = new File(outputDir, "keywords.json");
             Files.writeString(jsonOut.toPath(), jsonContent, StandardCharsets.UTF_8);
-            System.out.println("Generated: " + jsonOut.getPath());
-
-            System.out.println("=== KeywordIndexer finished successfully ===");
+            System.out.println("  " + outputDir.toPath().relativize(jsonOut.toPath()).toString().replace('\\', '/'));
         } catch (Exception e) {
             throw new IOException("Failed to generate keyword index: " + e.getMessage(), e);
         }
@@ -324,7 +323,7 @@ public class KeywordIndexer {
                     }
                 }
             } catch (IOException e) {
-                System.err.println("Warning: failed reading keyword source " + htmlFile + "; keyword coverage may be incomplete: " + e.getMessage());
+                System.err.println("WARNING: Failed reading keyword source " + htmlFile + "; keyword coverage may be incomplete: " + e.getMessage());
             }
         }
     }

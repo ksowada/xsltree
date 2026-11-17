@@ -70,7 +70,6 @@ public class ImageDimensionIndexer {
             writer.write("</images>\n");
         }
 
-        System.out.println("Indexed " + entries.size() + " images to " + outputXmlFile.getPath());
         return outputXmlFile;
     }
 
@@ -94,7 +93,7 @@ public class ImageDimensionIndexer {
                 return getRasterDimension(path);
             }
         } catch (IIOException | RuntimeException e) {
-            System.err.println("Could not determine dimension for " + path + ": " + e.getMessage());
+            System.err.println("WARNING: Could not determine image dimensions for " + path + ": " + e.getMessage());
             return null;
         }
     }

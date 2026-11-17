@@ -12,6 +12,8 @@
 >
 
     <xsl:include href="../util/util.xsl"/>
+    <xsl:param name="timestampsFile" select="''"/>
+    <xsl:variable name="sourceTimestamps" select="if ($timestampsFile != '' and doc-available($timestampsFile)) then doc($timestampsFile)/timestamps/page else ()"/>
     <xsl:strip-space elements="*"/>
     <xsl:output method="xml" indent="yes" exclude-result-prefixes="xs"/>
 
@@ -33,6 +35,8 @@
         <xsl:variable name="pageUrl" select="concat(/pages/all/address,func:shortenUrl($src))"/>
         <url>
             <loc><xsl:value-of select="$pageUrl"/></loc>
+            <xsl:variable name="lastmod" select="string($sourceTimestamps[@link = string($src)][1]/@modified)"/>
+            <xsl:if test="$lastmod != ''"><lastmod><xsl:value-of select="$lastmod"/></lastmod></xsl:if>
         </url>
         <xsl:apply-templates/>
     </xsl:template>

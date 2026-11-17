@@ -3,7 +3,8 @@
         xmlns:xsl="http://www.w3.org/1999/XSL/Transform"
         xmlns:h="http://www.w3.org/1999/xhtml"
         xmlns:func="urn:my-functions"
-        exclude-result-prefixes="func h">   <!-- Default XHTML -->
+        xmlns:map="http://www.w3.org/2005/xpath-functions/map"
+        exclude-result-prefixes="func h map">   <!-- Default XHTML -->
     <xsl:include href="../util/util.xsl"/>
     <xsl:output method="html" version="5" omit-xml-declaration="yes"/>
 
@@ -13,6 +14,9 @@
     <xsl:param name="sitemapHtmlFile" select="''"/>
     <!-- Keep the enhanced sitemap at its public dest URI while it is read from the separate snapshot above. -->
     <xsl:param name="sitemapOutputFile" select="''"/>
+    <!-- Timestamps are captured from indexed source files by Java before generation. -->
+    <xsl:param name="timestampsFile" select="''"/>
+    <xsl:variable name="sourceTimestamps" select="if ($timestampsFile != '' and doc-available($timestampsFile)) then doc($timestampsFile)/timestamps/page else ()"/>
     <xsl:variable name="dimDoc" select="if ($imageDimensionsFile != '' and doc-available($imageDimensionsFile)) then doc($imageDimensionsFile) else if (doc-available('image-dimensions.xml')) then doc('image-dimensions.xml') else ()"/>
     <xsl:key name="image-dim" match="image" use="@path"/>
 
@@ -72,7 +76,6 @@
         <xsl:variable name="desc" select="if (string(//h:meta[@name='description']/@content) != '') then string(//h:meta[@name='description']/@content) else string($page/@description)"/>
         <xsl:variable name="fallbackImg" select="if (string($rootImg) != '') then $rootImg else string(($page/ancestor-or-self::pages/page[@link='index.html']/@img)[1])"/>
         <xsl:variable name="resolvedImg" select="if (string($page/@img) != '') then $page/@img else $fallbackImg"/>
-        <xsl:message select="$pageUrl"/>
         <head>
             <xsl:copy-of select="@*"/>
             <xsl:apply-templates select="node()">
@@ -461,7 +464,8 @@
             <xsl:variable name="fallbackImg" select="if (string($rootImg) != '') then $rootImg else string(($page/ancestor-or-self::pages/page[@link='index.html']/@img)[1])"/>
             <xsl:variable name="resolvedImg" select="if (string($page/@img) != '') then $page/@img else $fallbackImg"/>
             <xsl:variable name="schemaType" select="if ($page/@schema) then string($page/@schema) else (if ($page/page) then 'CollectionPage' else 'TechArticle')"/>
-            <xsl:variable name="pageObject" as="map(*)">
+            <xsl:variable name="pageTimestamp" select="string($sourceTimestamps[@link = string($page/@link)][1]/@modified)"/>
+            <xsl:variable name="pageObjectBase" as="map(*)">
                 <xsl:choose>
                     <xsl:when test="$page/page">
                         <xsl:sequence select="map {
@@ -472,8 +476,6 @@
                             'headline': string(//h:title),
                             'description': string(//h:meta[@name='description']/@content),
                             'inLanguage': 'de-DE',
-                            'datePublished': string($all/datePublished),
-                            'dateModified': format-dateTime(current-dateTime(), '[Y0001]-[M01]-[D01]T[H01]:[m01]:[s01][Z]'),
                             'publisher': map {
                                 '@type': 'Organization',
                                 'name': string($all/name),
@@ -512,8 +514,6 @@
                                 '@type': 'ImageObject',
                                 'url': concat($all/address, $resolvedImg)
                             },
-                            'datePublished': string($all/datePublished),
-                            'dateModified': format-dateTime(current-dateTime(), '[Y0001]-[M01]-[D01]T[H01]:[m01]:[s01][Z]'),
                             'mainEntityOfPage': $pageUrl,
                             'inLanguage': 'de-DE',
                             'publisher': map {
@@ -530,6 +530,8 @@
                     </xsl:otherwise>
                 </xsl:choose>
             </xsl:variable>
+            <!-- Add a modification date only when Java found a source XHTML timestamp. -->
+            <xsl:variable name="pageObject" as="map(*)" select="if ($pageTimestamp != '') then map:put($pageObjectBase, 'dateModified', $pageTimestamp) else $pageObjectBase"/>
             <!-- Collections include their child pages as ItemList entries; leaf pages contain only their page object. -->
             <xsl:variable name="graph" as="array(*)">
                 <xsl:choose>

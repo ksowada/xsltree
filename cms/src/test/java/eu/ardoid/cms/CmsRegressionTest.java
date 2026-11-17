@@ -6,6 +6,8 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
+import java.nio.file.attribute.FileTime;
+import java.time.Instant;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
 import java.util.stream.Stream;
@@ -33,6 +35,8 @@ class CmsRegressionTest {
     void generatesPagesNavigationSitemapsAndValidEscapedJsonLd() throws Exception {
         ProcessResult result = runCms(site, "content/index.xml");
         assertSuccess(result);
+        assertTrue(result.output.contains("=== Page Generation ===\nindex.xml => index-pages-add-js.xsl => dest/temp.xml\nGenerated 3 HTML pages.\n\nindex.xml => sitemap.xsl => dest/sitemap.xml"), result.output);
+        assertFalse(result.output.contains("https://example.test/"), "Successful page generation should not print per-page URLs.\n" + result.output);
 
         Path home = site.resolve("dest/index.html");
         Path guide = site.resolve("dest/guide/index.html");
@@ -59,6 +63,75 @@ class CmsRegressionTest {
         var json = JsonParser.parseString(ldJson).getAsJsonObject();
         assertEquals("Home & \"Start\"", json.getAsJsonArray("@graph").get(0).getAsJsonObject().get("name").getAsString(),
                 "JSON-LD must preserve escaped title characters.");
+    }
+
+    @Test
+    void sourceModificationDatesAreStableAndPageSpecific() throws Exception {
+        Path homeSource = site.resolve("content/index.html");
+        Path guideSource = site.resolve("content/guide/index.html");
+        Instant homeDate = Instant.parse("2024-02-03T04:05:06Z");
+        Instant guideDate = Instant.parse("2024-05-06T07:08:09Z");
+        Files.setLastModifiedTime(homeSource, FileTime.from(homeDate));
+        Files.setLastModifiedTime(guideSource, FileTime.from(guideDate));
+
+        ProcessResult first = runCms(site, "content/index.xml");
+        assertSuccess(first);
+        assertTrue(first.output.contains("SourceTimestampIndexer => timestamps.xml"), first.output);
+        assertTrue(Files.isRegularFile(site.resolve("dest/timestamps.xml")));
+        String homeJson = jsonLd(Files.readString(site.resolve("dest/index.html")), first.output);
+        String guideJson = jsonLd(Files.readString(site.resolve("dest/guide/index.html")), first.output);
+        assertJsonDate(homeJson, "dateModified", "2024-02-03T04:05:06Z");
+        assertJsonDate(guideJson, "dateModified", "2024-05-06T07:08:09Z");
+        assertFalse(homeJson.contains("datePublished"));
+        assertFalse(guideJson.contains("datePublished"));
+        String sitemap = Files.readString(site.resolve("dest/sitemap.xml"));
+        assertTrue(sitemap.contains("<lastmod>2024-02-03T04:05:06Z</lastmod>"), sitemap);
+        assertTrue(sitemap.contains("<lastmod>2024-05-06T07:08:09Z</lastmod>"), sitemap);
+        assertEquals(2, occurrences(sitemap, "<lastmod>"), "Only original HTML sources have sitemap dates.\n" + sitemap);
+        String htmlSitemap = Files.readString(site.resolve("dest/sitemap/index.html"));
+        String htmlSitemapJson = jsonLd(htmlSitemap, first.output);
+        assertFalse(htmlSitemapJson.contains("dateModified"), "Generated HTML sitemap has no source modification date.");
+
+        // Rebuild and unrelated index metadata edits must not advance source-based dates.
+        Files.writeString(site.resolve("content/index.xml"), Files.readString(site.resolve("content/index.xml"))
+                .replace("<name>Regression Site</name>", "<name>Renamed Regression Site</name>"));
+        ProcessResult second = runCms(site, "content/index.xml");
+        assertSuccess(second);
+        assertTrue(jsonLd(Files.readString(site.resolve("dest/index.html")), second.output).contains("2024-02-03T04:05:06Z"));
+
+        Files.setLastModifiedTime(guideSource, FileTime.from(Instant.parse("2025-06-07T08:09:10Z")));
+        ProcessResult third = runCms(site, "content/index.xml");
+        assertSuccess(third);
+        String finalHome = jsonLd(Files.readString(site.resolve("dest/index.html")), third.output);
+        String finalGuide = jsonLd(Files.readString(site.resolve("dest/guide/index.html")), third.output);
+        assertTrue(finalHome.contains("2024-02-03T04:05:06Z"), finalHome);
+        assertTrue(finalGuide.contains("2025-06-07T08:09:10Z"), finalGuide);
+        String finalSitemap = Files.readString(site.resolve("dest/sitemap.xml"));
+        assertTrue(finalSitemap.contains("<lastmod>2025-06-07T08:09:10Z</lastmod>"), finalSitemap);
+        assertTrue(finalSitemap.contains("<lastmod>2024-02-03T04:05:06Z</lastmod>"), finalSitemap);
+    }
+
+    @Test
+    void missingSourceTimestampIsOmittedFromTimestampIndex() throws Exception {
+        Path missingPage = site.resolve("content/guide/index.html");
+        Files.delete(missingPage);
+        Path timestamps = temporaryDirectory.resolve("timestamps.xml");
+        SourceTimestampIndexer.write(site.resolve("content/index.xml"), timestamps);
+        String values = Files.readString(timestamps);
+        assertTrue(values.contains("index.html"), values);
+        assertFalse(values.contains("guide/index.html"), values);
+        assertFalse(values.contains("dateModified") || values.contains("lastmod"), values);
+    }
+
+    private static void assertJsonDate(String jsonText, String field, String expected) {
+        var graph = JsonParser.parseString(jsonText).getAsJsonObject().getAsJsonArray("@graph");
+        assertEquals(expected, graph.get(0).getAsJsonObject().get(field).getAsString());
+    }
+
+    private static int occurrences(String value, String token) {
+        int count = 0;
+        for (int offset = 0; (offset = value.indexOf(token, offset)) >= 0; offset += token.length()) count++;
+        return count;
     }
 
     @Test
@@ -119,10 +192,12 @@ class CmsRegressionTest {
 
         ProcessResult missing = runCms(site, "missing.xml");
         assertNotEquals(0, missing.exitCode, "Missing input must fail.\n" + missing.output);
+        assertFalse(missing.output.contains("=== CMS completed successfully ==="), missing.output);
         assertEquals("preserve me", Files.readString(sentinel), "Missing input must not clear dest.\n" + missing.output);
 
         ProcessResult badArguments = runCms(site);
         assertNotEquals(0, badArguments.exitCode, "Invalid argument count must fail.\n" + badArguments.output);
+        assertFalse(badArguments.output.contains("=== CMS completed successfully ==="), badArguments.output);
         assertEquals("preserve me", Files.readString(sentinel), "Invalid arguments must not clear dest.\n" + badArguments.output);
     }
 
@@ -196,7 +271,7 @@ class CmsRegressionTest {
         ProcessResult result = runCms(site, "content/index.xml");
 
         assertNotEquals(0, result.exitCode, "Image-dimension output failure must fail the CMS build.\n" + result.output);
-        assertTrue(result.output.contains("failed while generating required image-dimension index"), result.output);
+        assertTrue(result.output.contains("ERROR: Could not generate required image-dimension index."), result.output);
         assertTrue(result.output.contains("Is a directory"), "Failure output should retain the underlying write cause.\n" + result.output);
     }
 
@@ -208,7 +283,7 @@ class CmsRegressionTest {
         ProcessResult result = runCms(site, "content/index.xml");
 
         assertSuccess(result);
-        assertTrue(result.output.contains("Could not determine dimension for"), "Malformed image should produce a warning.\n" + result.output);
+        assertTrue(result.output.contains("WARNING: Could not determine image dimensions for"), "Malformed image should produce a warning.\n" + result.output);
         assertTrue(Files.isRegularFile(site.resolve("dest/image-dimensions.xml")));
         assertTrue(Files.isRegularFile(site.resolve("dest/index.html")));
     }
@@ -250,12 +325,12 @@ class CmsRegressionTest {
         ProcessResult result = runCms(site, "content/index.xml");
 
         assertSuccess(result);
-        assertTrue(result.output.contains("Image diagnostics: "), result.output);
-        assertTrue(result.output.contains("Missing image references: 1"), result.output);
-        assertTrue(result.output.contains("Images without complete dimensions: 3"), result.output);
-        assertTrue(result.output.contains("index.html -> missing.png"), result.output);
-        assertTrue(result.output.contains("guide/index.html -> bad.svg#icon"), result.output);
-        assertTrue(result.output.contains("index.html -> ok.png"), result.output);
+        assertTrue(result.output.contains("=== ImageDiagnostics ==="), result.output);
+        assertTrue(result.output.contains("NOTICE: Missing image references = 1"), result.output);
+        assertTrue(result.output.contains("NOTICE: Images without complete dimensions = 3"), result.output);
+        assertTrue(result.output.contains("WARNING: index.html -> missing.png"), result.output);
+        assertTrue(result.output.contains("WARNING: guide/index.html -> bad.svg#icon"), result.output);
+        assertTrue(result.output.contains("WARNING: index.html -> ok.png"), result.output);
         assertFalse(result.output.contains("external.png"), result.output);
         assertFalse(result.output.contains("data:image"), result.output);
         assertFalse(result.output.contains("local-fragment"), result.output);

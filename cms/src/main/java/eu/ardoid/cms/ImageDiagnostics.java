@@ -22,6 +22,8 @@ public final class ImageDiagnostics {
     /** Scans generated HTML only; diagnostics are best-effort and never change build status. */
     public static void report(Path websiteRoot) {
         Path root = websiteRoot.toAbsolutePath().normalize();
+        System.out.println();
+        System.out.println("=== ImageDiagnostics ===");
         int pages = 0;
         int images = 0;
         List<Warning> missing = new ArrayList<>();
@@ -46,9 +48,9 @@ public final class ImageDiagnostics {
             }
         } catch (IOException | RuntimeException e) {
             // Diagnostics must not make otherwise successful site generation fail.
-            System.err.println("Image diagnostics could not complete: " + e.getMessage());
+            System.err.println("WARNING: Image diagnostics could not complete: " + e.getMessage());
         }
-        System.out.println("Image diagnostics: " + pages + " HTML pages, " + images + " img elements.");
+        System.out.println("NOTICE: Scanned " + pages + " HTML pages and " + images + " img elements");
         printWarnings("Missing image references", missing);
         printWarnings("Images without complete dimensions", unavailable);
     }
@@ -92,9 +94,9 @@ public final class ImageDiagnostics {
     }
 
     private static void printWarnings(String heading, List<Warning> warnings) {
-        System.out.println(heading + ": " + warnings.size());
+        System.out.println("NOTICE: " + heading + " = " + warnings.size());
         for (Warning warning : warnings) {
-            System.out.println("  " + warning.page() + " -> " + warning.src());
+            System.out.println("WARNING: " + warning.page() + " -> " + warning.src() + " (" + warning.category() + ")");
         }
     }
 }

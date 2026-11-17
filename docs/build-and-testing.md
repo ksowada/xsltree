@@ -33,6 +33,7 @@ The tests cover:
 7. Deterministic keyword and image-dimension artifact write failures, including nonzero CMS exits and retained cause text.
 8. A malformed individual SVG warning while generation succeeds and its dimension entry is skipped.
 9. Post-generation image diagnostics for missing files, incomplete dimensions, nested relative URLs, query strings/fragments, external and fragment-only URLs, and CSS background exclusion.
+10. Controlled source timestamps for JSON-LD and sitemap dates, repeat-build stability, page-specific updates, independence from index-only edits, omission of site-wide publication dates, safe omission when a source timestamp is unavailable, and the `SourceTimestampIndexer => timestamps.xml` progress line.
 
 Keyword scanning warns and continues when an individual page cannot be read; keyword coverage may then be incomplete. Failure to parse the index or write `keywords-data.js` or `keywords.json` fails the CMS process. Likewise, failure to scan image sources or write the required image-dimension XML fails the CMS process; malformed or unsupported individual images are warned about and skipped.
 
