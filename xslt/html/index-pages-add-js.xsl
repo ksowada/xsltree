@@ -7,11 +7,16 @@
     <xsl:include href="../util/util.xsl"/>
     <xsl:output method="html" version="5" omit-xml-declaration="yes"/>
 
+    <!-- Use the Java-generated image index when supplied; the local fallback supports standalone transforms. -->
     <xsl:param name="imageDimensionsFile" select="''"/>
+    <!-- Java supplies a unique dest-local snapshot because Saxon forbids reading and writing one URI in a transform. -->
+    <xsl:param name="sitemapHtmlFile" select="''"/>
+    <!-- Keep the enhanced sitemap at its public dest URI while it is read from the separate snapshot above. -->
+    <xsl:param name="sitemapOutputFile" select="''"/>
     <xsl:variable name="dimDoc" select="if ($imageDimensionsFile != '' and doc-available($imageDimensionsFile)) then doc($imageDimensionsFile) else if (doc-available('image-dimensions.xml')) then doc('image-dimensions.xml') else ()"/>
     <xsl:key name="image-dim" match="image" use="@path"/>
 
-    <!-- Root page -->
+    <!-- Pass site metadata and root-page context through the page tree for each generated document. -->
     <xsl:template match="/pages">
         <xsl:variable name="all" select="all"/>
         <xsl:variable name="rootImg" select="(//page[@link='index.html']/@img)[1]"/>
@@ -23,7 +28,7 @@
         </xsl:apply-templates>
     </xsl:template>
 
-    <!-- Jede page erzeugt ein neues XHTML-Dokument -->
+    <!-- Enhance each indexed page; the sitemap uses its generated dest snapshot instead of a source file. -->
     <xsl:template match="page">
         <xsl:param name="all"/>
         <xsl:param name="rootImg"/>
@@ -35,9 +40,11 @@
         <xsl:variable name="depth" select="string-length(@link) - string-length(translate(@link, '/', ''))"/>
         <xsl:variable name="scriptPrefix" select="string-join(for $i in 1 to $depth return '..', '/')"/>
 
-        <xsl:variable name="doc" select="document($src)"/>
+        <!-- Saxon rejects reading and writing the same URI in one transform, so read the sitemap snapshot. -->
+        <xsl:variable name="doc" select="if ($src = 'sitemap/index.html' and $sitemapHtmlFile != '') then document($sitemapHtmlFile) else document($src)"/>
 <!--        <xsl:message>transform: <xsl:value-of select="$src"/></xsl:message>-->
-        <xsl:result-document href="{$src}">
+        <!-- Preserve the sitemap's final dest path; other pages keep their existing indexed result URI. -->
+        <xsl:result-document href="{if ($src = 'sitemap/index.html' and $sitemapOutputFile != '') then $sitemapOutputFile else $src}">
             <xsl:apply-templates select="$doc">
                 <xsl:with-param name="scriptPrefix" select="$scriptPrefix"/>
                 <xsl:with-param name="all" select="$all"/>
@@ -169,7 +176,7 @@
             </xsl:if>
             <xsl:text>&#10;</xsl:text>
 
-            <!-- matomo tracking code -->
+            <!-- Read Matomo settings from this site's index and omit tracking unless both values are configured. -->
             <xsl:if test="normalize-space($all/matomo/url) != '' and normalize-space($all/matomo/siteId) != ''">
                 <script defer="defer">
                     var _paq = window._paq = window._paq || [];
@@ -444,6 +451,7 @@
         </xsl:if>
     </xsl:template>
 
+    <!-- Build Schema.org as XSLT maps and arrays so Saxon handles JSON value types and escaping. -->
     <xsl:template name="ld-json">
         <xsl:param name="scriptPrefix"/>
         <xsl:param name="all"/>
@@ -523,6 +531,7 @@
                     </xsl:otherwise>
                 </xsl:choose>
             </xsl:variable>
+            <!-- Collections include their child pages as ItemList entries; leaf pages contain only their page object. -->
             <xsl:variable name="graph" as="array(*)">
                 <xsl:choose>
                     <xsl:when test="$page/page">
@@ -553,6 +562,7 @@
                 '@context': 'https://schema.org',
                 '@graph': $graph
             }"/>
+            <!-- Serialize the structured map as JSON rather than assembling JSON text by concatenation. -->
             <script type="application/ld+json">
                 <xsl:value-of select="serialize($jsonLd, map {'method': 'json'})"/>
             </script>

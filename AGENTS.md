@@ -59,3 +59,24 @@ Understand the existing architecture before proposing changes.
 First understand and document the existing CMS architecture.
 
 Do not modernize, refactor or redesign the CMS just because a different approach might be possible. Make changes only when they solve a clearly identified problem or implement an explicitly requested feature.
+
+## Code Documentation and Comments
+
+The CMS is maintained over long periods, so its implementation must remain understandable without reconstructing previous development conversations.
+
+- Write code comments in English.
+- Document each significant processing stage with a short explanation of its purpose.
+- Explain **why** non-obvious implementations, workarounds and safety checks are necessary.
+- Document dependencies between processing stages when their order matters.
+- Clearly identify operations that delete, overwrite or generate files.
+- When introducing temporary files, explain their purpose and cleanup requirements.
+- For XSLT, document non-obvious templates, parameters, URI resolution and `xsl:result-document` behavior.
+- Prefer comments directly above the relevant code.
+- Avoid comments that merely repeat the Java or XSLT syntax.
+- Keep comments concise, factual and synchronized with the implementation.
+- When modifying code, update any existing comments that become inaccurate.
+- Do not add excessive comments to trivial statements.
+
+For every significant change, the resulting source code should explain both what the change accomplishes and why its implementation is necessary.
+
+Do not rely on Git history, commit messages or external conversations as the only explanation of important design decisions.

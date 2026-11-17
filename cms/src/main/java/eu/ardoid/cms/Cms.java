@@ -5,6 +5,9 @@ import java.io.File;
 import java.io.IOException;
 import java.io.InputStreamReader;
 import java.net.URISyntaxException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.util.HashMap;
 import java.util.Map;
 import javax.xml.parsers.ParserConfigurationException;
@@ -22,13 +25,13 @@ public class Cms {
     public static void main(String[] args) {
         System.out.println("=== CMS Orchestrator started ===");
         
-        // Validate input before any source-side or output-side files are changed.
+        // Reject invalid arguments before the build clears dest or changes any site files.
         if (args.length != 1 || args[0] == null || args[0].isBlank()) {
             System.err.println("Expected exactly one non-empty input XML path.");
             System.exit(1);
         }
         
-        // handle paths
+        // Resolve the input relative to the site's working directory and verify it before touching dest.
         String workingDir = System.getProperty("user.dir");
         
         System.out.println("workingDir:"+workingDir);
@@ -46,7 +49,7 @@ public class Cms {
         File outputDir = new File(workingDir, "dest");
         String outputDirUri = outputDir.toPath().toUri().toString();
         
-        // Pfad zur JAR-Datei inkl. Dateiname ermitteln
+        // Locate the running CMS artifact so its shared XSLT and page resources can be resolved.
         File jarFile = null;
         try {
             jarFile = new File(
@@ -59,7 +62,7 @@ public class Cms {
             System.getLogger(Cms.class.getName()).log(System.Logger.Level.ERROR, (String) null, ex);
             System.exit(1);
         }
-        // Ordnerpfad (Ordner, in dem die JAR liegt)
+        // Derive the shared CMS resource directory from the artifact location above.
         File jarDirectory = jarFile.getParentFile();
         File webtoolDir = jarDirectory.getParentFile().getParentFile();
         
@@ -70,7 +73,7 @@ public class Cms {
         File xslOutputFile = null;
         File xsltFile = null;
            
-        // remove old outputDir
+        // dest is generated output; clear it only after validating the input and locating CMS resources.
         try {
             System.out.println("deleteDirectory:"+outputDir.toString());
             FileUtil.deleteDirectory(outputDir.toPath());
@@ -79,12 +82,22 @@ public class Cms {
             System.exit(1);
         }
 
-        // Generate sitemap HTML before copyDirectory and index-pages-add-js
-        File sitemapContentDir = new File(sourceDir, "sitemap");
-        if (!sitemapContentDir.exists()) {
-            sitemapContentDir.mkdirs();
+        // Copy source assets into dest without writing to source; this must precede sitemap generation.
+        try {
+            System.out.println("copyDirectory:"+sourceDir.toString());
+            FileUtil.copyDirectory(sourceDir.toPath(),outputDir.toPath());
+        } catch (IOException ex) {
+            System.getLogger(Cms.class.getName()).log(System.Logger.Level.ERROR, (String) null, ex);
+            System.exit(1);
         }
-        File sitemapHtmlFile = new File(sitemapContentDir, "index.html");
+
+        // Generate after copying so the new dest sitemap replaces any copied version without changing source files.
+        File sitemapOutputDir = new File(outputDir, "sitemap");
+        if (!sitemapOutputDir.exists() && !sitemapOutputDir.mkdirs()) {
+            System.err.println("Could not create sitemap output directory: " + sitemapOutputDir);
+            System.exit(1);
+        }
+        File sitemapHtmlFile = new File(sitemapOutputDir, "index.html");
         File sitemapXsltFile = new File(webtoolDir, "xslt/html/sitemap-html.xsl");
         if (sitemapXsltFile.exists()) {
             System.out.println(inputFile.getName() + " => " + sitemapXsltFile.getName() + " => " + sitemapHtmlFile.getName());
@@ -96,16 +109,7 @@ public class Cms {
             }
         }
 
-        // copy source to outputDir
-        try {
-            System.out.println("copyDirectory:"+sourceDir.toString());
-            FileUtil.copyDirectory(sourceDir.toPath(),outputDir.toPath());
-        } catch (IOException ex) {
-            System.getLogger(Cms.class.getName()).log(System.Logger.Level.ERROR, (String) null, ex);
-            System.exit(1);
-        }
-
-        // index-to-js.xsl
+        // Build the browser-side page index from the source XML for use by generated pages.
         xslInputFile = inputFile;
         xslOutputFile = new File(outputDir, "index.js");
         xsltFile = new File(webtoolDir,"xslt/js/index-to-js.xsl");
@@ -117,7 +121,7 @@ public class Cms {
             System.exit(1);
         }
         
-        // copy page/ to outputDir
+        // Copy shared page templates and assets before the page transformation adds references to them.
         File copySource = new File(webtoolDir,"page");
         System.out.println("copyDirectory: page/ to outputDir:"+outputDir.toPath());
         try {
@@ -127,7 +131,7 @@ public class Cms {
             System.exit(1);
         }
 
-        // Index image dimensions for CLS optimization and lazy loading in XSLT
+        // Index source image dimensions before XSLT so pages can gain layout data without changing source assets.
         File imageDimensionsFile = new File(outputDir, "image-dimensions.xml");
         try {
             System.out.println("ImageDimensionIndexer => " + imageDimensionsFile.getName());
@@ -136,21 +140,45 @@ public class Cms {
             System.getLogger(Cms.class.getName()).log(System.Logger.Level.ERROR, "Failed to index image dimensions", ex);
         }
 
-        // index-pages-add-js.xsl
+        // Enhance site pages with shared metadata and scripts after their resources and image index are ready.
         xslInputFile = inputFile;
         xslOutputFile = new File(outputDir, "temp.xml");
         xsltFile = new File(webtoolDir,"xslt/html/index-pages-add-js.xsl");
         System.out.println(xslInputFile.getName()+" => "+xsltFile.getName()+" => "+xslOutputFile.getName());
+        // Saxon cannot read and write the same URI in one transform; snapshot the sitemap at a unique dest URI.
+        Path sitemapTransformInput = null;
+        Exception transformationException = null;
         try {
+            sitemapTransformInput = Files.createTempFile(outputDir.toPath(), ".sitemap-index-", ".html");
+            Files.copy(sitemapHtmlFile.toPath(), sitemapTransformInput, StandardCopyOption.REPLACE_EXISTING);
             Map<String, Object> params = new HashMap<>();
             params.put("imageDimensionsFile", imageDimensionsFile.toURI().toString());
+            params.put("sitemapHtmlFile", sitemapTransformInput.toUri().toString());
+            params.put("sitemapOutputFile", sitemapHtmlFile.toURI().toString());
             XsltRunner.transform(xslInputFile, xsltFile, xslOutputFile, params);
         } catch (Exception ex) {
-            System.getLogger(Cms.class.getName()).log(System.Logger.Level.ERROR, (String) null, ex);
+            transformationException = ex;
+        } finally {
+            // Remove the snapshot on both success and failure; retain cleanup errors alongside transform errors.
+            if (sitemapTransformInput != null) {
+                try {
+                    Files.deleteIfExists(sitemapTransformInput);
+                } catch (IOException ex) {
+                    if (transformationException == null) {
+                        transformationException = ex;
+                    } else {
+                        transformationException.addSuppressed(ex);
+                    }
+                }
+            }
+        }
+        // Report failure only after cleanup has run so a transform error cannot leave the temporary file behind.
+        if (transformationException != null) {
+            System.getLogger(Cms.class.getName()).log(System.Logger.Level.ERROR, (String) null, transformationException);
             System.exit(1);
-        }        
+        }
         
-        // sitemap.xsl
+        // Generate the search-engine XML sitemap from the source index, independently of the HTML sitemap.
         xslInputFile = inputFile;
         xslOutputFile = new File(outputDir, "sitemap.xml");
         xsltFile = new File(webtoolDir,"xslt/xml/sitemap.xsl");
@@ -162,89 +190,9 @@ public class Cms {
             System.exit(1);
         }        
 
-        // Keyword Indexing & Related Topics
+        // Generate keyword and related-topic indexes in dest for the site's pages.
         KeywordIndexer.index(inputFile, outputDir);
-                
-//            // DITA-OT execute
-//            System.out.println("DITA-OT execute");
-//            boolean ditaSuccess = runDitaOT(inputDita, outputDir, "xhtml");
-//            if (ditaSuccess) {
-//                System.out.println("DITA-OT succesful");
-//            } else {
-//                System.err.println("DITA-OT had errors");
-//                System.exit(0);
-//            } 
-        // pipe dir develop
-        
-//            System.out.println("pipe dir develop");
-//            System.out.println("================");
-//            System.out.println("dirlist create => dirs.xmp");
-//            // dirlist create
-//            File outputDirFile = new File(outputDir, "dirs.xmp");
-//            try {
-//                DirToXml.createDirListing(outputDir, outputDirFile);
-//            } catch (ParserConfigurationException ex) {
-//                System.getLogger(Cms.class.getName()).log(System.Logger.Level.ERROR, (String) null, ex);
-//            } catch (TransformerException ex) {
-//                System.getLogger(Cms.class.getName()).log(System.Logger.Level.ERROR, (String) null, ex);
-//            } catch (IOException ex) {
-//                System.getLogger(Cms.class.getName()).log(System.Logger.Level.ERROR, (String) null, ex);
-//            }
-//
-//            File inputFile = outputDirFile;
-//            File outputFile = new File(outputDir, "dirs.01.xmp");
-//            File xsltFile = new File(webtoolDir,"steps/dir/all.dirs/all.dirs.xslt");
-//            System.out.println(inputFile.getName()+" => "+xsltFile.getName()+" => "+outputFile.getName());
-//            try {
-//                XsltRunner.transform(inputFile, xsltFile, outputFile);
-//            } catch (Exception ex) {
-//                System.getLogger(Cms.class.getName()).log(System.Logger.Level.ERROR, (String) null, ex);
-//                System.exit(0);
-//            }
-//            
-//            inputFile = outputFile;
-//            outputFile = new File(outputDir, "dirs.02.xmp");
-//            xsltFile = new File(webtoolDir,"steps/dir/prepare/prepare.xslt");
-//            
-//            String configUri = configFile.toPath().toUri().toString();
-//            Map<String, Object> params = new HashMap<>();
-//            params.put("configUri", configUri);
-//            
-//            System.out.println(inputFile.getName()+" => "+xsltFile.getName()+" => "+outputFile.getName());
-//            try {
-//                XsltRunner.transform(inputFile, xsltFile, outputFile, params);
-//            } catch (Exception ex) {
-//                System.getLogger(Cms.class.getName()).log(System.Logger.Level.ERROR, (String) null, ex);
-//                System.exit(0);
-//            }
-//            
-//            inputFile = outputFile;
-//            outputFile = new File(outputDir, "xhtml-encode-ix.log");
-//            xsltFile = new File(webtoolDir,"steps/xhtml/encodeIx/encodeIx.xslt");
-//            
-//            params = new HashMap<>();
-//            params.put("dir.dest", outputDirUri);
-//            
-//            System.out.println(inputFile.getName()+" => "+xsltFile.getName()+" => "+outputFile.getName());
-//            try {
-//                XsltRunner.transform(inputFile, xsltFile, outputFile, params);
-//            } catch (Exception ex) {
-//                System.getLogger(Cms.class.getName()).log(System.Logger.Level.ERROR, (String) null, ex);
-//                System.exit(0);
-//            }
-//            
-//            outputFile = new File(outputDir, "dirs.03.xmp");
-//            xsltFile = new File(webtoolDir,"steps/dir/equipe/equipe.xslt");
-//            params = new HashMap<>();
-//            params.put("dir.dest", outputDirUri);
-//            
-//            System.out.println(inputFile.getName()+" => "+xsltFile.getName()+" => "+outputFile.getName());
-//            try {
-//                XsltRunner.transform(inputFile, xsltFile, outputFile, params);
-//            } catch (Exception ex) {
-//                System.getLogger(Cms.class.getName()).log(System.Logger.Level.ERROR, (String) null, ex);
-//                System.exit(0);
-//            }
+     
     }
 
     /**
