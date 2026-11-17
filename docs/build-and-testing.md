@@ -10,7 +10,7 @@ An incremental Shade invocation can encounter the already shaded artifact and sh
 
 ## Regression suite
 
-`CmsRegressionTest` currently contains six tests. Each test stages CMS classes and shared `xslt/` and `page/` resources under a JUnit temporary directory, copies the fixture site into a temporary site directory, and runs the CMS as a Java subprocess with that site as its working directory. No production website is used by this harness.
+`CmsRegressionTest` currently contains seven tests. Each test stages CMS classes and shared `xslt/` and `page/` resources under a JUnit temporary directory, copies the fixture site into a temporary site directory, and runs the CMS as a Java subprocess with that site as its working directory. No production website is used by this harness.
 
 The tests cover:
 
@@ -18,8 +18,9 @@ The tests cover:
 2. Matomo tracking when both URL and site ID are configured, and its absence when settings are omitted.
 3. Byte-for-byte preservation of fixture source files during generation.
 4. Preservation of an existing `dest/` sentinel when the CMS receives missing input or an invalid argument count.
-5. Successful generation of expected shared resources, including the browser index and keyword data, under the temporary output tree.
-6. A deterministic keyword artifact write failure, including a nonzero CMS exit and retained cause text.
+5. Standalone navigation JSON generation, removal of a copied legacy `index.js`, root and nested `data-menu-url` values, and continued inclusion of keyword scripts.
+6. JSON parsing and exact preservation of menu attribute strings containing quotes, backslashes, line breaks, Unicode and empty values.
+7. A deterministic keyword artifact write failure, including a nonzero CMS exit and retained cause text.
 
 Keyword scanning warns and continues when an individual page cannot be read; keyword coverage may then be incomplete. Failure to parse the index or write `keywords-data.js` or `keywords.json` fails the CMS process.
 

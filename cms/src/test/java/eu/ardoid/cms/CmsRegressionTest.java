@@ -108,12 +108,51 @@ class CmsRegressionTest {
     @Test
     // Exercises the complete successful pipeline and checks shared assets are copied.
     void successfulBuildCreatesExpectedSharedResourcesInTemporaryOutput() throws Exception {
+        Files.writeString(site.resolve("content/index.js"), "obsolete menu script");
         ProcessResult result = runCms(site, "content/index.xml");
         assertSuccess(result);
-        assertTrue(Files.isRegularFile(site.resolve("dest/index.js")), "Page index JavaScript is missing.\n" + result.output);
+        assertTrue(Files.isRegularFile(site.resolve("dest/index.json")), "Standalone navigation JSON is missing.\n" + result.output);
+        assertFalse(Files.exists(site.resolve("dest/index.js")), "Obsolete navigation JavaScript must not be copied to dest.\n" + result.output);
         assertTrue(Files.isRegularFile(site.resolve("dest/keywords-data.js")), "Keyword index is missing.\n" + result.output);
         assertTrue(Files.isRegularFile(site.resolve("dest/header.js")), "Shared page resource is missing.\n" + result.output);
+        String homeHtml = Files.readString(site.resolve("dest/index.html"));
+        String guideHtml = Files.readString(site.resolve("dest/guide/index.html"));
+        assertTrue(homeHtml.contains("data-menu-url=\"index.json\""), "Home page should use the JSON URL relative to its root page.\n" + homeHtml);
+        assertTrue(guideHtml.contains("data-menu-url=\"../index.json\""), "Nested page should resolve JSON from its parent path.\n" + guideHtml);
+        assertEquals("https://example.test/index.json", java.net.URI.create("https://example.test/").resolve("index.json").toString());
+        assertEquals("https://example.test/index.json", java.net.URI.create("https://example.test/guide/").resolve("../index.json").toString());
+        assertFalse(homeHtml.contains("src=\"index.js\""), "Generated HTML must not reference the old navigation script.");
+        assertTrue(homeHtml.contains("keywords-data.js") && homeHtml.contains("keywords.js"),
+                "Keyword scripts should remain independently included.");
         assertTrue(site.startsWith(temporaryDirectory), "Fixture output must stay in the temporary test root.");
+    }
+
+    @Test
+    // Parses standalone JSON and verifies XML attribute values survive serialization unchanged.
+    void generatesStandaloneJsonWithArbitraryAttributeValues() throws Exception {
+        Path index = site.resolve("content/index.xml");
+        String source = Files.readString(index);
+        String title = "double \" single ' slash \\\\ line\nfeed\rreturn Unicode 雪 😀 </script>";
+        String link = "index.html";
+        source = source.replace("title=\"Home &amp; &quot;Start&quot;\" link=\"index.html\"",
+                "title=\"" + xmlAttribute(title) + "\" link=\"" + xmlAttribute(link) + "\"");
+        source = source.replace("title=\"Guide &amp; &quot;Quotes&quot;\"", "title=\"" + xmlAttribute("") + "\"");
+        Files.writeString(index, source);
+
+        ProcessResult result = runCms(site, "content/index.xml");
+        assertSuccess(result);
+        String jsonText = Files.readString(site.resolve("dest/index.json"));
+        assertFalse(jsonText.contains("const menuData"), "Standalone JSON must not contain a JavaScript assignment.");
+        var menu = JsonParser.parseString(jsonText).getAsJsonArray();
+        var home = menu.get(0).getAsJsonObject();
+        assertEquals(title, home.get("title").getAsString());
+        assertEquals(link, home.get("link").getAsString());
+        assertTrue(home.has("children"), "Existing nested menu structure should remain.");
+        var guide = home.getAsJsonArray("children").get(0).getAsJsonObject();
+        assertEquals("", guide.get("title").getAsString());
+        assertEquals("guide/index.html", guide.get("link").getAsString());
+        assertFalse(guide.has("children"), "Leaf menu items should keep their existing structure.");
+        assertFalse(Files.exists(site.resolve("dest/index.js")), "Clean output must not contain the obsolete artifact.");
     }
 
     @Test
@@ -174,6 +213,11 @@ class CmsRegressionTest {
 
     private static byte[] readBytes(Path path) {
         try { return Files.readAllBytes(path); } catch (IOException e) { throw new RuntimeException(e); }
+    }
+
+    private static String xmlAttribute(String value) {
+        return value.replace("&", "&amp;").replace("<", "&lt;").replace("\"", "&quot;").replace("'", "&apos;")
+                .replace("\r", "&#13;").replace("\n", "&#10;");
     }
 
     private static void copyTree(Path source, Path target) throws IOException {

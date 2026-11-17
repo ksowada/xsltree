@@ -244,28 +244,71 @@ toggleBtn.addEventListener('click', openSidebar);
 closeBtn.addEventListener('click', closeSidebar);
 backdrop.addEventListener('click', closeSidebar);
 
+function isMenuItem(item) {
+    if (!item || typeof item !== 'object' || Array.isArray(item)
+            || typeof item.title !== 'string' || typeof item.link !== 'string') {
+        return false;
+    }
+    return !('children' in item) || (Array.isArray(item.children) && item.children.every(isMenuItem));
+}
+
+function isMenuData(data) {
+    return Array.isArray(data) && data.every(isMenuItem);
+}
+
+async function loadMenuData() {
+    const menuUrl = document.querySelector('script[data-menu-url]')?.dataset.menuUrl;
+    if (!menuUrl) {
+        console.error('Navigation data URL is missing from the shared header script.');
+        return null;
+    }
+
+    try {
+        const response = await fetch(menuUrl);
+        if (!response.ok) {
+            throw new Error(`HTTP ${response.status} ${response.statusText}`);
+        }
+        const data = await response.json();
+        if (!isMenuData(data)) {
+            throw new Error('Navigation JSON has an unexpected structure.');
+        }
+        return data;
+    } catch (error) {
+        console.error(`Unable to load navigation data from "${menuUrl}".`, error);
+        return null;
+    }
+}
+
 /* ==========================================================================
    6. INITIALIZATION
    ========================================================================== */
 document.addEventListener('DOMContentLoaded', () => {
-    const treeRoot = document.getElementById('tree-root');
-    if (treeRoot) {
-        // 1. Hauptkategorien aus den Kindern der Startseite aufbauen
-        let items = [];
-        if (menuData[0] && menuData[0].children) {
-            items = [...menuData[0].children];
-        } else {
-            items = [...menuData];
+    loadMenuData().then(menuData => {
+        if (!menuData) return;
+
+        const treeRoot = document.getElementById('tree-root');
+        if (treeRoot) {
+            // 1. Hauptkategorien aus den Kindern der Startseite aufbauen
+            let items = [];
+            if (menuData[0] && menuData[0].children) {
+                items = [...menuData[0].children];
+            } else {
+                items = [...menuData];
+            }
+
+            // 2. Weitere Root-Seiten (Sitemap, Impressum, Datenschutz, Kontakt) einbinden, 404 ausschließen
+            const rootExtraPages = menuData.slice(1).filter(p => p.link !== '404.html' && !p.link.includes('404'));
+            items = items.concat(rootExtraPages);
+
+            treeRoot.appendChild(createTreeNav(items));
+            autoExpandActivePath();
+            initSearch();
         }
 
-        // 2. Weitere Root-Seiten (Sitemap, Impressum, Datenschutz, Kontakt) einbinden, 404 ausschließen
-        const rootExtraPages = menuData.slice(1).filter(p => p.link !== '404.html' && !p.link.includes('404'));
-        items = items.concat(rootExtraPages);
-
-        treeRoot.appendChild(createTreeNav(items));
-        autoExpandActivePath();
-        initSearch();
-    }
+        buildPageNavigation(menuData);
+    }).catch(error => {
+        console.error('Unable to initialize page navigation.', error);
+    });
 });
 /* ==========================================================================
    6. IN-PAGE-NAVIGATION
@@ -320,13 +363,3 @@ function buildPageNavigation(data) {
     pageNavContainer.appendChild(createLink(parentItem, '↑ Übergeordnet:'));
     pageNavContainer.appendChild(createLink(nextItem, 'Nächste: →'));
 }
-
-// 4. Initialisierung & Click-Outside Handhabung
-document.addEventListener('DOMContentLoaded', () => {
-    const navMenu = document.getElementById('navMenu');
-    const toggleBtn = document.getElementById('menuToggle');
-    const siteHeader = document.querySelector('.site-header');
-
-    // Seiten-Navigation unten generieren
-    buildPageNavigation(menuData);
-});

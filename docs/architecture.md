@@ -7,7 +7,7 @@ The CMS is a Java orchestrator with XSLT 3.0 transformations running on Saxon-HE
 `eu.ardoid.cms.Cms` resolves the input against the process working directory and checks that it is a regular file before it clears `dest/`. It locates the CMS resource root from the running artifact's location, then:
 
 1. Clears `dest/` and copies the content directory there. Source files remain the inputs; generated content is written to `dest/`.
-2. Generates `dest/sitemap/index.html` from the source index, then generates `dest/index.js`.
+2. Generates `dest/sitemap/index.html` from the source index, then generates standalone navigation data at `dest/index.json`. A copied legacy `dest/index.js` is removed during this clean-output stage.
 3. Copies shared resources from the CMS `page/` directory to `dest/`.
 4. Indexes image dimensions from source content into `dest/image-dimensions.xml`.
 5. Transforms each indexed XHTML page with `xslt/html/index-pages-add-js.xsl`. The transform adds shared structure and metadata and writes pages using their indexed paths. It also enhances the HTML sitemap.
@@ -19,10 +19,10 @@ The order ensures that copied assets and shared files are ready for generated pa
 
 `Cms.java` coordinates file operations and stage order. `XsltRunner.java` constructs Saxon's `TransformerFactoryImpl`, compiles each stylesheet, passes optional parameters, and writes transformation results. Java indexers handle image dimensions and keyword data. XSLT handles HTML page enhancement, the HTML sitemap, browser-side page index, XML sitemap, and Schema.org JSON-LD serialization.
 
-The main page transform receives the image-dimension document URI plus separate sitemap input and output URIs. JSON-LD is constructed as XSLT maps and arrays and emitted with `serialize(..., map {'method': 'json'})`, so JSON escaping and value serialization are handled by the serializer.
+The main page transform receives the image-dimension document URI plus separate sitemap input and output URIs. JSON-LD and the navigation index are constructed as XSLT maps and arrays and emitted with `serialize(..., map {'method': 'json'})`, so JSON escaping and value serialization are handled by Saxon. The navigation file is pure JSON with the existing `{title, link, children?}` structure. Generated pages put a depth-relative `data-menu-url` on the shared `header.js` script element using `func:pathToRoot`; the header fetches and validates the data before initializing the sidebar and page navigation. Fetch, HTTP, parse, and data-shape errors are logged without unhandled promise rejections. Keyword scripts initialize independently.
 
 ## Resource resolution and output
 
 The input index path is relative to the website process working directory unless absolute. Its parent is the site's content source directory. `dest/` is rooted in the working directory. Shared `xslt/` and `page/` resources are resolved relative to the CMS artifact: in a repository build the executable JAR is under `cms/target`, and the resource root is the CMS repository root.
 
-The page XSLT uses `document()` to load each indexed source page. Its `xsl:result-document` writes to the page's `link` path, relative to the output base; for the sitemap page, Java supplies explicit snapshot and final output URIs. Typical generated output includes transformed HTML, `index.js`, shared page assets, both sitemaps, keyword data, and the image dimension index.
+The page XSLT uses `document()` to load each indexed source page. Its `xsl:result-document` writes to the page's `link` path, relative to the output base; for the sitemap page, Java supplies explicit snapshot and final output URIs. Typical generated output includes transformed HTML, `index.json`, shared page assets, both sitemaps, keyword data, and the image dimension index.

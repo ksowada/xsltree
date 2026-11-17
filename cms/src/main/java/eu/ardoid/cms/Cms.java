@@ -91,6 +91,14 @@ public class Cms {
             System.exit(1);
         }
 
+        // Remove the legacy generated navigation script if a prior build or copied source asset left it in dest.
+        try {
+            Files.deleteIfExists(outputDir.toPath().resolve("index.js"));
+        } catch (IOException ex) {
+            System.getLogger(Cms.class.getName()).log(System.Logger.Level.ERROR, (String) null, ex);
+            System.exit(1);
+        }
+
         // Generate after copying so the new dest sitemap replaces any copied version without changing source files.
         File sitemapOutputDir = new File(outputDir, "sitemap");
         if (!sitemapOutputDir.exists() && !sitemapOutputDir.mkdirs()) {
@@ -109,10 +117,10 @@ public class Cms {
             }
         }
 
-        // Build the browser-side page index from the source XML for use by generated pages.
+        // Build the standalone browser-side navigation JSON from the source XML.
         xslInputFile = inputFile;
-        xslOutputFile = new File(outputDir, "index.js");
-        xsltFile = new File(webtoolDir,"xslt/js/index-to-js.xsl");
+        xslOutputFile = new File(outputDir, "index.json");
+        xsltFile = new File(webtoolDir,"xslt/json/index-to-json.xsl");
         System.out.println(xslInputFile.getName()+" => "+xsltFile.getName()+" => "+xslOutputFile.getName());
         try {
             XsltRunner.transform(xslInputFile, xsltFile, xslOutputFile);

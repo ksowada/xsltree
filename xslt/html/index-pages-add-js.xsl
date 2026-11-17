@@ -151,9 +151,8 @@
             </script>
             <xsl:text>&#10;</xsl:text>
             <!-- Script einfügen -->
-            <script src="{func:pathToRoot($scriptPrefix,'index.js')}" defer="defer"/>
-            <xsl:text>&#10;</xsl:text>
-            <script src="{func:pathToRoot($scriptPrefix,'header.js')}" defer="defer"/>
+            <script src="{func:pathToRoot($scriptPrefix,'header.js')}"
+                    data-menu-url="{func:pathToRoot($scriptPrefix,'index.json')}" defer="defer"/>
             <xsl:text>&#10;</xsl:text>
             <script src="{func:pathToRoot($scriptPrefix,'keywords-data.js')}" defer="defer"/>
             <xsl:text>&#10;</xsl:text>

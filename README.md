@@ -19,7 +19,7 @@ The CMS is shared infrastructure. Each website keeps its own source content and 
 `eu.ardoid.cms.Cms` coordinates the build. Given one index XML path, it resolves that path relative to the current working directory and validates that it is a regular file before changing output. It then performs these stages:
 
 1. Deletes and recreates `dest/` and copies the index file's parent directory there. Copying excludes `node_modules/` directories and `.zip` files.
-2. Generates `dest/sitemap/index.html` and `dest/index.js` from the index XML.
+2. Generates `dest/sitemap/index.html` and standalone navigation data at `dest/index.json` from the index XML.
 3. Copies shared resources from this repository's `page/` directory into `dest/`.
 4. Indexes source image dimensions, then transforms each page listed in the XML. The HTML transform adds shared page structure and metadata, inserts image dimensions when available, and generates page output at each indexed `link` path.
 5. Generates `dest/sitemap.xml` and keyword/related-topic data (`keywords-data.js` and `keywords.json`).
@@ -38,7 +38,8 @@ cms/
 ├── page/                        Shared page JavaScript and CSS
 ├── xslt/
 │   ├── html/                    Page enhancement and HTML sitemap transforms
-│   ├── js/                      Index XML to browser-side JavaScript
+│   ├── json/                    Index XML to browser-side navigation JSON
+│   ├── js/                      JavaScript-related transforms
 │   ├── xml/                     XML sitemap transform
 │   ├── util/                    Shared XSLT functions
 │   └── redirect/                Supporting redirect transform
@@ -146,7 +147,7 @@ mvn test
 mvn clean verify
 ```
 
-`mvn test` currently executes six regression tests. They run the generator against an isolated fixture site and cover generated pages and navigation, both sitemaps, escaped JSON-LD, optional Matomo output, source preservation, validation safety, shared generated assets, and keyword artifact failure handling. Tests do not build the executable shaded JAR.
+`mvn test` currently executes seven regression tests. They run the generator against an isolated fixture site and cover generated pages and navigation, both sitemaps, escaped JSON-LD, optional Matomo output, source preservation, validation safety, standalone navigation JSON and its page-relative URL, shared generated assets, and keyword artifact failure handling. Tests do not build the executable shaded JAR.
 
 `mvn clean verify` runs verification and, through the `package` phase, builds the executable shaded JAR at `target/cms-1.0-SNAPSHOT.jar`. `clean` is currently recommended before `verify`: an incremental Shade run can consume an already shaded JAR and shade its dependency classes again, producing duplicate-class warnings. A clean build avoids carrying that prior shaded artifact forward.
 
@@ -175,7 +176,7 @@ The regression tests stage the compiled CMS classes and shared XSLT/page resourc
 
 On a successful invocation, the CMS deletes and recreates `dest/` after validating the argument and confirming the input XML is a regular file. It copies the input XML's parent directory into `dest/`, then writes transformed pages and generated resources there. Thus `dest/` is disposable build output: preserve any files that are not reproducible from the site's sources before running the generator.
 
-Typical generated files include `index.js`, `keywords-data.js`, `keywords.json`, `sitemap.xml`, `sitemap/index.html`, shared files such as `header.js` and CSS, and transformed HTML pages at their indexed paths. Deploy the contents of `dest/` to the web root using the website's established process. A local website script may combine generation and deployment; the CMS JAR itself only generates output.
+Typical generated files include `index.json`, `keywords-data.js`, `keywords.json`, `sitemap.xml`, `sitemap/index.html`, shared files such as `header.js` and CSS, and transformed HTML pages at their indexed paths. The shared `header.js` fetches and validates `index.json` before initializing navigation; keyword scripts initialize independently. Deploy the contents of `dest/` to the web root using the website's established process. A local website script may combine generation and deployment; the CMS JAR itself only generates output.
 
 ## 9. Troubleshooting and known limitations
 
