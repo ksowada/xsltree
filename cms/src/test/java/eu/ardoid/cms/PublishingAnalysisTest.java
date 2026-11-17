@@ -15,6 +15,7 @@ class PublishingAnalysisTest {
         Files.createDirectories(content.resolve("nested")); Files.createDirectories(dest.resolve("nested")); Files.createDirectories(dest.resolve("css")); Files.createDirectories(dest.resolve("assets")); Files.createDirectories(dest.resolve("downloads")); Files.createDirectories(shared);
         Path index=content.resolve("index.xml");
         Files.writeString(index,"<pages><page link=\"nested/index.html\"/></pages>");
+        Files.writeString(content.resolve("nested/index.html"),"<html><body>source page</body></html>");
         Files.writeString(content.resolve("index.json"),"source collision");
         Files.writeString(dest.resolve("nested/index.html"),"<html><head><link rel='stylesheet' href='../css/main.css?v=2#top'/><link rel='icon' href='/assets/icon%20mark.svg'/></head><body><img src='../assets/photo.png?size=2#x'/><img src='../assets/not-there.png'/><img srcset='../assets/a.png 1x, ../assets/b.png 2x'/><a href='../downloads/guide.pdf#page=2'>download</a><a href='../old.html'>old</a><a href='../media/'>media</a><a href='../../outside.txt'>bad</a><script src='../assets/app.js'></script></body></html>");
         Files.writeString(dest.resolve("css/main.css"),"@import './theme.css'; .x{background:url('../assets/bg.png?v=1')} ");
@@ -28,18 +29,47 @@ class PublishingAnalysisTest {
         assertTrue(manifest.equals(site.resolve("dest-publishing-manifest.json")));
         assertTrue(json.contains("required-generated-page") && json.contains("nested/index.html"));
         assertTrue(json.contains("required-cms-artifact") && json.contains("keywords-data.js"));
+        assertTrue(JsonParser.parseString(json).getAsJsonObject().getAsJsonArray("publishingIncludes").isEmpty());
         assertTrue(json.contains("required-cms-resource") && json.contains("header.js"));
         for(String path:new String[]{"css/main.css","css/theme.css","css/nested.css","assets/photo.png","assets/icon mark.svg","assets/svg-image.png","downloads/guide.pdf","old.html","assets/api/data.json"}) {
             assertEquals("required-copied-asset", classification(json,path),path);
         }
-        assertTrue(json.contains("PATH_TRAVERSAL"));
+        assertTrue(json.contains("../../outside.txt"));
         assertTrue(json.contains("not-there.png"));
         assertEquals("required-copied-asset",classification(json,"media/index.html"));
         assertTrue(json.contains("Computed or dynamic JavaScript resource path"));
         assertTrue(json.contains("unreferenced-candidate-review-required") && json.contains("unused.jpg"));
-        assertTrue(json.contains("destination path was overwritten during generation") && json.contains("index.json"));
+        assertTrue(json.contains("expected generated-page overwrite") && json.contains("nested/index.html"));
+        assertTrue(json.contains("expected CMS-generated artifact overwrite") && json.contains("index.json"));
         assertFalse(Files.exists(site.resolve("outside.txt")));
         assertEquals(json,Files.readString(PublishingAnalysis.report(index,dest,shared)));
+    }
+
+    @Test void resolvesGeneratedSitemapRoutesAndFormActions() throws Exception {
+        Path site=temp.resolve("site"), content=site.resolve("content"), dest=site.resolve("dest"), shared=temp.resolve("cms-page");
+        Files.createDirectories(content); Files.createDirectories(dest.resolve("sitemap")); Files.createDirectories(dest.resolve("assets"));
+        Files.createDirectories(dest.resolve("section")); Files.createDirectories(dest.resolve("forms"));
+        Path index=content.resolve("index.xml");
+        Files.writeString(index,"<pages><logo>missing-logo.png</logo><page link='home.html' img='missing-source-image.png'/><page link='index.html'/></pages>");
+        Files.writeString(content.resolve("home.html"),"<html/>");
+        Files.writeString(content.resolve("index.html"),"<html/>");
+        Files.writeString(dest.resolve("home.html"),"<html><body><img src='/assets/root.png'/></body></html>");
+        Files.writeString(dest.resolve("sitemap/index.html"),"<html><body><img src='../assets/map.png'/></body></html>");
+        Files.writeString(dest.resolve("forms/form.html"),"<html><form action='send.php'></form><form action='missing.php'></form></html>");
+        Files.writeString(dest.resolve("forms/send.php"),"<?php echo 'ok'; ?>");
+        Files.writeString(dest.resolve("section/index.html"),"<html/>");
+        Files.writeString(dest.resolve("404.html"),"<html/>");
+        Files.writeString(dest.resolve("assets/root.png"),"root"); Files.writeString(dest.resolve("assets/map.png"),"map");
+        Files.writeString(dest.resolve("assets/literal space.png"),"space"); Files.writeString(dest.resolve("assets/encoded name.png"),"encoded");
+        Files.writeString(dest.resolve("assets/excess.png"),"excess");
+        Files.writeString(dest.resolve("index.html"),"<html><a href='/404?from=link#top'>404</a><a href='/section'>dir</a><a href='/forms/form.html'>form</a><img src='assets/literal space.png'/><img src='assets/encoded%20name.png'/><img src='../../../assets/excess.png'/></html>");
+        Path manifest=PublishingAnalysis.report(index,dest,shared); String json=Files.readString(manifest);
+        for(String path:new String[]{"assets/root.png","assets/map.png","assets/literal space.png","assets/encoded name.png","assets/excess.png","section/index.html","404.html"})
+            assertEquals("required-copied-asset",classification(json,path),path);
+        assertEquals("required-copied-asset",classification(json,"forms/send.php"));
+        assertTrue(json.contains("missing.php"));
+        assertFalse(json.contains("missing-logo.png"));
+        assertFalse(json.contains("missing-source-image.png"));
     }
 
     private static String classification(String json,String path) {
@@ -56,5 +86,43 @@ class PublishingAnalysisTest {
         try { Files.createSymbolicLink(dest.resolve("escape"),outside.getParent()); } catch (UnsupportedOperationException|SecurityException|java.io.IOException e) { return; }
         Path manifest=PublishingAnalysis.report(content.resolve("index.xml"),dest,temp.resolve("empty-page"));
         assertTrue(Files.readString(manifest).contains("SYMLINK_ESCAPE"));
+    }
+
+    @Test void reportsExplicitFileAndRecursiveDirectoryIncludesDeterministically() throws Exception {
+        Path site=temp.resolve("site"), content=site.resolve("content"), dest=site.resolve("dest"), shared=temp.resolve("cms-page");
+        Files.createDirectories(content.resolve("scripts/runtime/nested")); Files.createDirectories(dest.resolve("scripts/runtime/nested")); Files.createDirectories(shared);
+        Files.writeString(content.resolve("index.xml"),"<pages><all/><publish><include>robots.txt</include><include>robots.txt</include><include>scripts/runtime/</include><include>scripts/runtime/</include><include>missing.txt</include><include>../outside.txt</include><include>/absolute.txt</include></publish><page link='index.html'/></pages>");
+        Files.writeString(content.resolve("robots.txt"),"User-agent: *"); Files.writeString(dest.resolve("robots.txt"),"User-agent: *");
+        Files.writeString(content.resolve("scripts/runtime/app.js"),"const ready = true;"); Files.writeString(dest.resolve("scripts/runtime/app.js"),"const ready = true;");
+        Files.writeString(content.resolve("scripts/runtime/nested/data.json"),"{}"); Files.writeString(dest.resolve("scripts/runtime/nested/data.json"),"{}");
+        Files.writeString(dest.resolve("index.xml"),"<pages/>"); Files.writeString(dest.resolve("index.html"),"<html/>"); Files.writeString(content.resolve("index.html"),"<html/>");
+
+        Path manifest=PublishingAnalysis.report(content.resolve("index.xml"),dest,shared); String json=Files.readString(manifest);
+        var parsed=JsonParser.parseString(json).getAsJsonObject();
+        assertEquals(5,parsed.getAsJsonArray("publishingIncludes").size());
+        assertEquals("required-explicit-include",classification(json,"robots.txt"));
+        assertEquals("required-explicit-include",classification(json,"scripts/runtime/app.js"));
+        assertEquals("required-explicit-include",classification(json,"scripts/runtime/nested/data.json"));
+        assertTrue(parsed.getAsJsonArray("files").toString().contains("scripts/runtime/"));
+        assertEquals("unreferenced-candidate",classification(json,"index.xml"),"Configuration alone must not make the copied index a publication root");
+        assertTrue(json.contains("missing.txt") && json.contains("Path does not exist"));
+        assertTrue(json.contains("../outside.txt") && json.contains("escapes the website source root"));
+        assertTrue(json.contains("/absolute.txt") && json.contains("must be relative"));
+        assertEquals(json,Files.readString(PublishingAnalysis.report(content.resolve("index.xml"),dest,shared)));
+    }
+
+    @Test void reportsSourceSymlinkEscapeInAnIncludedDirectoryWhenSupported() throws Exception {
+        Path site=temp.resolve("site"), content=site.resolve("content"), dest=site.resolve("dest"), outside=temp.resolve("secret.txt"), shared=temp.resolve("cms-page");
+        Files.createDirectories(content.resolve("runtime")); Files.createDirectories(dest.resolve("runtime")); Files.createDirectories(shared);
+        Files.writeString(content.resolve("index.xml"),"<pages><publish><include>runtime/</include><include>runtime/escape.txt</include></publish><page link='index.html'/></pages>");
+        Files.writeString(content.resolve("index.html"),"<html/>"); Files.writeString(dest.resolve("index.html"),"<html/>");
+        Files.writeString(content.resolve("runtime/safe.txt"),"safe"); Files.writeString(dest.resolve("runtime/safe.txt"),"safe"); Files.writeString(outside,"secret");
+        try { Files.createSymbolicLink(content.resolve("runtime/escape.txt"),outside); }
+        catch(UnsupportedOperationException|SecurityException|java.io.IOException e) { return; }
+        Path manifest=PublishingAnalysis.report(content.resolve("index.xml"),dest,shared); String json=Files.readString(manifest);
+        assertEquals("required-explicit-include",classification(json,"runtime/safe.txt"));
+        assertFalse(json.contains("runtime/escape.txt\",\"classification"));
+        assertTrue(json.contains("Symlink escape in included directory"));
+        assertTrue(json.contains("runtime/escape.txt") && json.contains("Symlink escapes the website source root"));
     }
 }

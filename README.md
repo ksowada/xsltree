@@ -102,6 +102,19 @@ The input is an XML document rooted at `<pages>`. Its `<all>` element holds site
 
 Every `<page>` needs a `link` matching an existing source file. `title` and `description` feed navigation and generated metadata; `img` and `imgsmall` provide page and card imagery. Use paths relative to the content directory, without a leading slash. Nest pages to express their hierarchy. A page with `sitemap="no"` is omitted from the XML sitemap. The transform uses the source page's `<meta name="description">` when present, falling back to the index description.
 
+An optional `<publish>` sibling of `<all>` and `<page>` can identify additional deployment roots for the read-only publishing manifest:
+
+```xml
+<publish>
+  <include>.htaccess</include>
+  <include>robots.txt</include>
+  <include>contact/send.php</include>
+  <include>scripts/runtime/</include>
+</publish>
+```
+
+Each include is relative to the content directory. A path without a trailing slash names one file; a path ending in `/` names a directory whose files are included recursively. Duplicate paths are collapsed. Absolute paths, paths escaping the content directory, missing paths, and symlink escapes are reported in the manifest. Explicit roots are labeled `required-explicit-include` and record their `publish/include` origin. This configuration affects analysis only: the CMS still performs its existing full copy and does not filter deployment output. `index.xml` is not made a publication root merely by containing `<publish>`.
+
 JSON-LD `dateModified` and XML sitemap `<lastmod>` use the source page file's last-modified timestamp, formatted as UTC ISO 8601. The generated HTML sitemap has no source page timestamp and receives no date. The CMS does not infer `datePublished` from site-wide metadata.
 
 The Matomo block is optional. Tracking is included only when both `<matomo><url>` and `<matomo><siteId>` are non-empty. The URL should be the Matomo installation base URL, normally ending in `/`.
@@ -192,9 +205,9 @@ Console progress uses `input => stylesheet => output` for XSLT transformations, 
 
 ## 9. Publishing analysis
 
-After the existing diagnostics, the CMS analyzes completed `dest/` files and writes a deterministic `dest-publishing-manifest.json` beside the public output directory. It does not filter, copy, delete, or rewrite site output. Indexed pages and known CMS artifacts/runtime resources are publication roots. HTML, `srcset`, CSS `url()`/`@import`, SVG links, and straightforward literal JavaScript references are followed. The JSON records file classifications plus missing references, uncertain dependencies, and detected source/output collisions.
+After the existing diagnostics, the CMS analyzes completed `dest/` files and writes a deterministic `dest-publishing-manifest.json` beside the public output directory. It does not filter, copy, delete, or rewrite site output. Indexed pages and known CMS artifacts/runtime resources are publication roots. HTML links, form actions, `srcset`, CSS `url()`/`@import`, SVG links, and straightforward literal JavaScript references are followed. Generated sitemap dependencies are read from the generated sitemap HTML. Directory URLs and matching existing `.html`/`.php` extensionless outputs are resolved; query strings, fragments, percent-encoded paths, literal spaces, and browser-style parent-segment normalization are handled within the output root. Symlink escapes are rejected. The JSON records file classifications plus missing references, uncertain dependencies, collisions, and unreferenced candidates.
 
-`required-generated-page`, `required-cms-artifact`, `required-cms-resource`, and `required-copied-asset` mean the analyzer found a declared root or supported reference. `unreferenced-candidate` means supported analysis did not discover a reference; it is not a safe-to-remove determination. If dynamic JavaScript paths are detected, candidates are labeled `unreferenced-candidate-review-required`. Parser and static-analysis limits mean all candidate files require human review. The manifest schema is documented in `docs/architecture.md`.
+`required-generated-page`, `required-cms-artifact`, `required-cms-resource`, `required-explicit-include`, and `required-copied-asset` mean the analyzer found a declared root or supported reference. `unreferenced-candidate` means supported analysis did not discover a reference; it is not a safe-to-remove determination. If dynamic JavaScript paths are detected, candidates are labeled `unreferenced-candidate-review-required`. Parser and static-analysis limits mean all candidate files require human review. The manifest schema is documented in `docs/architecture.md`.
 
 ## 10. Troubleshooting and known limitations
 

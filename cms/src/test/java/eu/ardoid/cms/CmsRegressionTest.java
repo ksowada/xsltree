@@ -120,6 +120,24 @@ class CmsRegressionTest {
     }
 
     @Test
+    void optionalPublishingIncludesDoNotChangeFullCopyOrPageGeneration() throws Exception {
+        Path privateAsset=site.resolve("content/runtime/private-data.txt");
+        Files.createDirectories(privateAsset.getParent());
+        Files.writeString(privateAsset,"still copied by the existing full-copy pipeline");
+        Path index=site.resolve("content/index.xml");
+        Files.writeString(index,Files.readString(index).replace("</all>","</all>\n    <publish><include>runtime/private-data.txt</include></publish>"));
+
+        ProcessResult result=runCms(site,"content/index.xml");
+        assertSuccess(result);
+        assertTrue(result.output.contains("Generated 3 HTML pages."),result.output);
+        assertTrue(Files.isRegularFile(site.resolve("dest/guide/index.html")),result.output);
+        assertEquals("still copied by the existing full-copy pipeline",Files.readString(site.resolve("dest/runtime/private-data.txt")));
+        var manifest=JsonParser.parseString(Files.readString(site.resolve("dest-publishing-manifest.json"))).getAsJsonObject();
+        assertEquals("required-explicit-include",publicationClassification(manifest,"runtime/private-data.txt"));
+        assertFalse(publicationRoot(manifest,"index.xml"),"The publishing configuration must not make index.xml a publication root.");
+    }
+
+    @Test
     void missingSourceTimestampIsOmittedFromTimestampIndex() throws Exception {
         Path missingPage = site.resolve("content/guide/index.html");
         Files.delete(missingPage);
@@ -443,6 +461,21 @@ class CmsRegressionTest {
         int end = html.indexOf("</script>", start);
         assertTrue(end >= 0, "JSON-LD script is not closed.\n" + output);
         return html.substring(start, end).trim();
+    }
+
+    private static String publicationClassification(com.google.gson.JsonObject manifest,String path) {
+        for(var item:manifest.getAsJsonArray("files")) {
+            var file=item.getAsJsonObject();
+            if(file.get("path").getAsString().equals(path)) return file.get("classification").getAsString();
+        }
+        return "missing";
+    }
+    private static boolean publicationRoot(com.google.gson.JsonObject manifest,String path) {
+        for(var item:manifest.getAsJsonArray("files")) {
+            var file=item.getAsJsonObject();
+            if(file.get("path").getAsString().equals(path)) return file.get("root").getAsBoolean();
+        }
+        return false;
     }
 
     private static void assertSuccess(ProcessResult result) {

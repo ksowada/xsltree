@@ -2,6 +2,8 @@
 
 The CMS is a Java orchestrator with XSLT 3.0 transformations running on Saxon-HE 13.0. The site supplies `content/index.xml`; its `<all>` element holds site metadata and its nested `<page>` elements define page paths, hierarchy, and metadata. Each `link` is resolved against the index file's parent directory for source pages and output paths.
 
+An optional direct-child `<publish>` can contain `<include>` paths for read-only publishing analysis. Includes are relative to the index file's parent (the website content root). A path naming a file includes that file; a path ending in `/` recursively includes files in that directory. Duplicate normalized paths are collapsed. Absolute paths, source-root escapes, missing paths, and symlink escapes are reported, not copied or filtered. These values do not alter `<page>` hierarchy or XSLT input.
+
 ## Processing pipeline
 
 `eu.ardoid.cms.Cms` resolves the input against the process working directory and checks that it is a regular file before it clears `dest/`. It locates the CMS resource root from the running artifact's location, then:
@@ -47,17 +49,18 @@ The UTF-8 JSON manifest is stable by path and finding order and has this top-lev
 
 ```json
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "semantics": {"required": "...", "unreferenced-candidate": "...", "uncertain": "..."},
-  "files": [{"path": "...", "classification": "...", "producer": "...", "root": true}],
+  "publishingIncludes": [{"path": "...", "status": "included|missing|invalid"}],
+  "files": [{"path": "...", "classification": "...", "producer": "...", "root": true, "includeOrigins": ["..."]}],
   "missingReferences": [{"from": "...", "detail": "..."}],
   "uncertainDependencies": [{"from": "...", "detail": "..."}],
   "collisions": [{"fact": "...", "output": "...", "path": "...", "source": "..."}]
 }
 ```
 
-Classifications are `required-generated-page` (an `index.xml` page link), `required-cms-artifact` (known generated sitemap/navigation/keyword/metadata and transform-intermediate output), `required-cms-resource` (a file supplied by shared `page/`), `required-copied-asset` (a discovered local dependency), and `unreferenced-candidate` (a file not discovered by supported analysis). When dynamic JavaScript paths are detected, candidates are conservatively marked `unreferenced-candidate-review-required`. A candidate is never a safety or deletion recommendation. The `producer` field identifies CMS resources/artifacts, website source, or unknown/generated output where distinguishable.
+Classifications are `required-generated-page` (an `index.xml` page link), `required-cms-artifact` (known generated sitemap/navigation/keyword/metadata and transform-intermediate output), `required-cms-resource` (a file supplied by shared `page/`), `required-explicit-include` (a source file named by `<publish><include>`), `required-copied-asset` (a discovered local dependency), and `unreferenced-candidate` (a file not discovered by supported analysis). When dynamic JavaScript paths are detected, candidates are conservatively marked `unreferenced-candidate-review-required`. A candidate is never a safety or deletion recommendation. The `producer` field identifies CMS resources/artifacts, website source, or unknown/generated output where distinguishable. `publishingIncludes` records each normalized declaration and its `included`, `missing`, or `invalid` status; explicitly included file entries carry an `includeOrigins` array. If an include overlaps a generated page or CMS artifact/resource, the established classification is preserved and its explicit origin is still recorded.
 
-The analyzer resolves relative URLs from their referencing file and root-relative URLs from `dest/`, drops query and fragment components, decodes percent-encoded paths, maps directory URLs to `index.html`, and rejects lexical traversal and symlink escapes. External schemes and protocol-relative URLs are ignored. HTML references use the JDK HTML parser; CSS and JavaScript references use conservative pattern scanning. Literal JavaScript imports, `fetch`, and workers are recognized; computed paths are reported as uncertain. This is not a JavaScript interpreter. Server rewrites, PHP/runtime behavior, CSS/HTML parser edge cases, URL encoding variants, and computed paths can remain unresolved.
+The analyzer resolves relative URLs from their referencing output file and root-relative URLs from `dest/`, removes query and fragment components, and decodes percent-encoded paths (including literal spaces accepted by browsers). It follows the generated HTML sitemap itself; source `index.xml` image metadata is not treated as though it were embedded at the sitemap URL. Directory URLs resolve to an existing `index.html`. For extensionless URLs, it checks only for matching existing `.html` or `.php` output files and does not infer arbitrary server rewrites. URL `..` segments normalize at the website root as in browser URL paths; filesystem access remains confined to `dest/`, with symlink escapes rejected. External schemes and protocol-relative URLs are ignored. HTML references include form `action`; CSS and JavaScript references use conservative pattern scanning. Literal JavaScript imports, `fetch`, and workers are recognized; computed paths remain uncertain. PHP files remain uncertain because application routing and runtime behavior are not statically established. This is not a JavaScript interpreter, and runtime loaders or server-specific rewrite rules may still require explicit review.
 
-Detected source/output collisions report paths where a known generated destination overlaps a file in the content source tree. The report lists all files in `dest/`, including unreferenced candidates. Since current copying and generation remain unchanged, an analyzer limitation cannot remove a file from a deployment.
+Detected source/output collisions report paths where a known generated destination overlaps a file in the content source tree. Collision facts distinguish expected indexed-page and generated-artifact overwrites from shared resources that are byte-identical or differ from their source counterpart. The report lists all files in `dest/`, including unreferenced candidates. Since current copying and generation remain unchanged, an analyzer limitation cannot remove a file from a deployment.
