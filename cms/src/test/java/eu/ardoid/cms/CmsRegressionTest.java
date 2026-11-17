@@ -1,0 +1,189 @@
+package eu.ardoid.cms;
+
+import com.google.gson.JsonParser;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.time.Duration;
+import java.util.List;
+import java.util.concurrent.TimeUnit;
+import java.util.stream.Stream;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+class CmsRegressionTest {
+    private static final Duration PROCESS_TIMEOUT = Duration.ofSeconds(45);
+    private static final Path CMS_REPOSITORY = Path.of("..").toAbsolutePath().normalize();
+
+    @TempDir Path temporaryDirectory;
+    private Path site;
+
+    @BeforeEach
+    void prepareFixture() throws IOException {
+        site = temporaryDirectory.resolve("site");
+        copyTree(Path.of("src/test/resources/fixture"), site.resolve("content"));
+    }
+
+    @Test
+    // Checks the generated documents, site navigation, both sitemaps, and escaped JSON-LD values.
+    void generatesPagesNavigationSitemapsAndValidEscapedJsonLd() throws Exception {
+        ProcessResult result = runCms(site, "content/index.xml");
+        assertSuccess(result);
+
+        Path home = site.resolve("dest/index.html");
+        Path guide = site.resolve("dest/guide/index.html");
+        assertTrue(Files.isRegularFile(home), "Generated home page is missing.\n" + result.output);
+        assertTrue(Files.isRegularFile(guide), "Generated subpage is missing.\n" + result.output);
+        String homeHtml = Files.readString(home);
+        String guideHtml = Files.readString(guide);
+        assertTrue(homeHtml.contains("guide/"), "Home navigation should link to the guide.\n" + result.output);
+        assertTrue(guideHtml.contains("Regression Site") && (guideHtml.contains("href=\"/\"") || guideHtml.contains("href=\"../\"")),
+                "Subpage brand navigation should link back to the site root.\n" + guideHtml + "\n" + result.output);
+
+        String htmlSitemap = Files.readString(site.resolve("dest/sitemap/index.html"));
+        assertTrue(htmlSitemap.contains("Guide"), "HTML sitemap should list the guide.\n" + result.output);
+        String xmlSitemap = Files.readString(site.resolve("dest/sitemap.xml"));
+        assertTrue(xmlSitemap.contains("https://example.test/guide/"), "XML sitemap should list the guide URL.\n" + result.output);
+
+        String ldJson = jsonLd(homeHtml, result.output);
+        var json = JsonParser.parseString(ldJson).getAsJsonObject();
+        assertEquals("Home & \"Start\"", json.getAsJsonArray("@graph").get(0).getAsJsonObject().get("name").getAsString(),
+                "JSON-LD must preserve escaped title characters.");
+    }
+
+    @Test
+    // Confirms tracking appears only when both Matomo settings are supplied.
+    void emitsMatomoOnlyWhenBothSettingsArePresent() throws Exception {
+        Path index = site.resolve("content/index.xml");
+        String base = Files.readString(index);
+        Files.writeString(index, base.replace("</all>", "<matomo><url>https://stats.example.test/</url><siteId>42</siteId></matomo></all>"));
+        ProcessResult configured = runCms(site, "content/index.xml");
+        assertSuccess(configured);
+        String configuredHtml = Files.readString(site.resolve("dest/index.html"));
+        assertTrue(configuredHtml.contains("stats.example.test") && configuredHtml.contains("setSiteId"),
+                "Configured Matomo tracking should be emitted.\n" + configuredHtml + "\n" + configured.output);
+
+        // Rebuild from the fixture so the disabled case cannot inherit generated edits.
+        deleteTree(site);
+        copyTree(Path.of("src/test/resources/fixture"), site.resolve("content"));
+        ProcessResult absent = runCms(site, "content/index.xml");
+        assertSuccess(absent);
+        assertFalse(Files.readString(site.resolve("dest/index.html")).contains("matomo.php"),
+                "Matomo code must be absent when settings are not configured.\n" + absent.output);
+    }
+
+    @Test
+    // Ensures a normal build leaves every fixture source byte-for-byte unchanged.
+    void preservesSourceFilesDuringGeneration() throws Exception {
+        List<Path> sourceFiles;
+        try (Stream<Path> paths = Files.walk(site)) {
+            sourceFiles = paths.filter(Files::isRegularFile).toList();
+        }
+        var original = sourceFiles.stream().collect(java.util.stream.Collectors.toMap(site::relativize, p -> readBytes(p)));
+        ProcessResult result = runCms(site, "content/index.xml");
+        assertSuccess(result);
+        original.forEach((relative, bytes) -> assertArrayEquals(bytes, readBytes(site.resolve(relative)), "CMS changed fixture source " + relative + ".\n" + result.output));
+    }
+
+    @Test
+    // Protects existing output when argument validation rejects a CMS invocation.
+    void invalidArgumentsAndMissingInputDoNotDeleteExistingDest() throws Exception {
+        Path sentinel = site.resolve("dest/keep.txt");
+        Files.createDirectories(sentinel.getParent());
+        Files.writeString(sentinel, "preserve me");
+
+        ProcessResult missing = runCms(site, "missing.xml");
+        assertNotEquals(0, missing.exitCode, "Missing input must fail.\n" + missing.output);
+        assertEquals("preserve me", Files.readString(sentinel), "Missing input must not clear dest.\n" + missing.output);
+
+        ProcessResult badArguments = runCms(site);
+        assertNotEquals(0, badArguments.exitCode, "Invalid argument count must fail.\n" + badArguments.output);
+        assertEquals("preserve me", Files.readString(sentinel), "Invalid arguments must not clear dest.\n" + badArguments.output);
+    }
+
+    @Test
+    // Exercises the complete successful pipeline and checks shared assets are copied.
+    void successfulBuildCreatesExpectedSharedResourcesInTemporaryOutput() throws Exception {
+        ProcessResult result = runCms(site, "content/index.xml");
+        assertSuccess(result);
+        assertTrue(Files.isRegularFile(site.resolve("dest/index.js")), "Page index JavaScript is missing.\n" + result.output);
+        assertTrue(Files.isRegularFile(site.resolve("dest/keywords-data.js")), "Keyword index is missing.\n" + result.output);
+        assertTrue(Files.isRegularFile(site.resolve("dest/header.js")), "Shared page resource is missing.\n" + result.output);
+        assertTrue(site.startsWith(temporaryDirectory), "Fixture output must stay in the temporary test root.");
+    }
+
+    private ProcessResult runCms(Path workingDirectory, String... arguments) throws Exception {
+        Path stagedClasses = temporaryDirectory.resolve("cms/cms/target/classes");
+        Files.createDirectories(stagedClasses);
+        // Cms derives the shared resource root from its code source; staging only compiled classes reproduces
+        // the packaged JAR's directory relationship while the runtime dependencies remain on Surefire's classpath.
+        copyTree(Path.of("target/classes"), stagedClasses);
+        // Compiled classes resolve two parents above target/classes, matching the repository resource root.
+        Path resourceRoot = temporaryDirectory.resolve("cms");
+        copyTree(CMS_REPOSITORY.resolve("xslt"), resourceRoot.resolve("xslt"));
+        copyTree(CMS_REPOSITORY.resolve("page"), resourceRoot.resolve("page"));
+
+        String surefireClasspath = System.getProperty("surefire.test.class.path");
+        assertNotNull(surefireClasspath, "Surefire must expose the test runtime classpath for the CMS subprocess.");
+        String classpath = stagedClasses + System.getProperty("path.separator") + surefireClasspath;
+        var command = new java.util.ArrayList<String>();
+        command.add(Path.of(System.getProperty("java.home"), "bin", "java").toString());
+        command.add("-cp");
+        command.add(classpath);
+        command.add(Cms.class.getName());
+        command.addAll(List.of(arguments));
+        Process process = new ProcessBuilder(command).directory(workingDirectory.toFile()).redirectErrorStream(true).start();
+        boolean completed = process.waitFor(PROCESS_TIMEOUT.toMillis(), TimeUnit.MILLISECONDS);
+        if (!completed) {
+            process.destroyForcibly();
+            process.waitFor();
+            fail("CMS subprocess exceeded " + PROCESS_TIMEOUT + "; output:\n" + new String(process.getInputStream().readAllBytes(), StandardCharsets.UTF_8));
+        }
+        return new ProcessResult(process.exitValue(), new String(process.getInputStream().readAllBytes(), StandardCharsets.UTF_8));
+    }
+
+    private static String jsonLd(String html, String output) {
+        String marker = "<script type=\"application/ld+json\">";
+        int start = html.indexOf(marker);
+        assertTrue(start >= 0, "JSON-LD script is missing.\n" + output);
+        start += marker.length();
+        int end = html.indexOf("</script>", start);
+        assertTrue(end >= 0, "JSON-LD script is not closed.\n" + output);
+        return html.substring(start, end).trim();
+    }
+
+    private static void assertSuccess(ProcessResult result) {
+        assertEquals(0, result.exitCode, "CMS subprocess failed.\n" + result.output);
+    }
+
+    private static byte[] readBytes(Path path) {
+        try { return Files.readAllBytes(path); } catch (IOException e) { throw new RuntimeException(e); }
+    }
+
+    private static void copyTree(Path source, Path target) throws IOException {
+        if (!Files.exists(source)) return;
+        try (Stream<Path> paths = Files.walk(source)) {
+            for (Path path : paths.toList()) {
+                Path destination = target.resolve(source.relativize(path));
+                if (Files.isDirectory(path)) Files.createDirectories(destination);
+                else {
+                    Files.createDirectories(destination.getParent());
+                    Files.copy(path, destination, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+                }
+            }
+        }
+    }
+
+    private static void deleteTree(Path path) throws IOException {
+        if (!Files.exists(path)) return;
+        try (Stream<Path> paths = Files.walk(path)) {
+            for (Path item : paths.sorted(java.util.Comparator.reverseOrder()).toList()) Files.delete(item);
+        }
+    }
+
+    private record ProcessResult(int exitCode, String output) { }
+}

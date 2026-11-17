@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<pages>
+    <all>
+        <name>Regression Site</name>
+        <address>https://example.test/</address>
+        <author>CMS Tests</author>
+        <copyright>2026</copyright>
+        <locale>en_US</locale>
+        <twitter_creator>@cms-test</twitter_creator>
+        <datePublished>2026-01-01T00:00:00Z</datePublished>
+    </all>
+    <page title="Home &amp; &quot;Start&quot;" link="index.html" description="Home &amp; welcome">
+        <page title="Guide &amp; &quot;Quotes&quot;" link="guide/index.html" description="A guide &amp; details"/>
+        <page title="Sitemap" link="sitemap/index.html" description="All pages"/>
+    </page>
+</pages>
