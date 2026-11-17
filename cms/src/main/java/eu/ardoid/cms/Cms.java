@@ -1,9 +1,7 @@
 package eu.ardoid.cms;
 
-import java.io.BufferedReader;
 import java.io.File;
 import java.io.IOException;
-import java.io.InputStreamReader;
 import java.net.URISyntaxException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -15,12 +13,9 @@ import javax.xml.transform.TransformerException;
 
 public class Cms {
 
-    // Prüfen, ob das System Windows ist
-    private static final boolean IS_WINDOWS = System.getProperty("os.name").toLowerCase().contains("win");
-
     /**
      * 
-     * @param args[0] ditamapFile
+     * @param args[0] input XML file
      */
     public static void main(String[] args) {
         System.out.println("=== CMS Orchestrator started ===");
@@ -211,53 +206,4 @@ public class Cms {
      
     }
 
-    /**
-     * Führt den DITA-OT Befehl aus.
-     */
-    private static boolean runDitaOT(File inputFile, File outputDir, String format) {
-        // Unter Windows ist der Befehl 'dita.bat', unter Linux/macOS 'dita'
-        String ditaExecutable = IS_WINDOWS ? "dita.bat" : "dita";
-
-        // Befehl als Array aufbauen
-        ProcessBuilder processBuilder = new ProcessBuilder(
-            ditaExecutable,
-            "--input=" + inputFile.toString(),
-            "--format=" + format,
-            "--output=" + outputDir.toString()
-        );
-
-        // Standard-Fehlerstream mit Standard-Ausgabe zusammenführen
-        processBuilder.redirectErrorStream(true);
-
-        return executeProcess(processBuilder);
-    }
-
-    /**
-     * Hilfsmethode zum Ausführen beliebiger Systembefehle
-     */
-    private static boolean executeProcess(ProcessBuilder pb) {
-        try {
-            Process process = pb.start();
-
-            // Konsolenausgabe des aufgerufenen Prozesses in Echtzeit mitlesen
-            try (BufferedReader reader = new BufferedReader(new InputStreamReader(process.getInputStream()))) {
-                String line;
-                while ((line = reader.readLine()) != null) {
-                    System.out.println("[CLI] " + line);
-                }
-            }
-
-            int exitCode = process.waitFor();
-            if (exitCode == 0) {
-                return true;
-            } else {
-                System.err.println("Prozess beendet mit Fehlercode: " + exitCode);
-                return false;
-            }
-
-        } catch (IOException | InterruptedException e) {
-            System.err.println("Fehler beim Ausführen des Prozesses: " + e.getMessage());
-            return false;
-        }
-    }
 }

@@ -189,4 +189,3 @@ Typical generated files include `index.json`, `keywords-data.js`, `keywords.json
 - **`sun.misc.Unsafe` warning:** This warning originates from Guava bundled with the system Maven installation. It is separate from Maven Shade and its duplicate-class warnings.
 - **Shade duplicate-class warnings:** These concern duplicate classes encountered while assembling the shaded JAR, often because an incremental build shaded an artifact that was already shaded. Re-run `mvn clean verify` to build from a clean target directory.
 - **Failure after output clearing:** Input validation protects `dest/` from invalid arguments or a missing input, but later copy or transformation failures can occur after the old `dest/` has been deleted. Keep source content authoritative and deploy only after a successful generation.
-- **Legacy code:** `Cms.java` still contains unused DITA-OT helper methods; the current main pipeline does not invoke DITA-OT.
