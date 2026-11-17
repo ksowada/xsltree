@@ -116,6 +116,18 @@ class CmsRegressionTest {
         assertTrue(site.startsWith(temporaryDirectory), "Fixture output must stay in the temporary test root.");
     }
 
+    @Test
+    // Required keyword artifacts must make the CMS subprocess fail when an artifact cannot be written.
+    void keywordArtifactWriteFailureFailsCmsWithCause() throws Exception {
+        Files.createDirectory(site.resolve("content/keywords-data.js"));
+
+        ProcessResult result = runCms(site, "content/index.xml");
+
+        assertNotEquals(0, result.exitCode, "Keyword output failure must fail the CMS build.\n" + result.output);
+        assertTrue(result.output.contains("Failed to generate keyword index"), "Failure should identify keyword generation.\n" + result.output);
+        assertTrue(result.output.contains("Is a directory"), "Failure output should retain the underlying write cause.\n" + result.output);
+    }
+
     private ProcessResult runCms(Path workingDirectory, String... arguments) throws Exception {
         Path stagedClasses = temporaryDirectory.resolve("cms/cms/target/classes");
         Files.createDirectories(stagedClasses);

@@ -2,6 +2,14 @@
 
 This record summarizes implementation decisions visible in recent Git history and the current source. Verification below refers to regression coverage present in the repository; it does not imply the tests were run as part of this documentation change.
 
+## Fail the build when keyword output generation fails
+
+**Changed:** `KeywordIndexer.index` now propagates index parsing and required output write failures to `Cms`; the CMS reports the cause and exits nonzero. Individual page read failures remain warnings, with potentially incomplete keyword coverage.
+
+**Why:** Required keyword and related-topic artifacts are part of successful site output, so logging an artifact generation failure as success can publish an incomplete build. An isolated page read failure has historically been tolerated, so this change preserves that behavior while making its impact explicit.
+
+**Verified:** `keywordArtifactWriteFailureFailsCmsWithCause` injects a deterministic output-path conflict and checks the process status and cause message. `mvn test` passed all six regression tests.
+
 ## Validate input before clearing output
 
 **Changed:** `Cms.main` now rejects anything other than one non-empty argument, resolves the input relative to the site's working directory, and requires it to be a regular file before deleting `dest/` (commit `1d0c32f`).

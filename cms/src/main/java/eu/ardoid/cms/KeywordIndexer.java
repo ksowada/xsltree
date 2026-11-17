@@ -123,7 +123,7 @@ public class KeywordIndexer {
      * @param indexXmlFile The content/index.xml file
      * @param outputDir The dest directory containing generated HTML pages
      */
-    public static void index(File indexXmlFile, File outputDir) {
+    public static void index(File indexXmlFile, File outputDir) throws IOException {
         System.out.println("=== KeywordIndexer starting ===");
         try {
             Map<String, PageMeta> pagesMap = parseIndexXml(indexXmlFile);
@@ -155,8 +155,7 @@ public class KeywordIndexer {
 
             System.out.println("=== KeywordIndexer finished successfully ===");
         } catch (Exception e) {
-            System.err.println("Error in KeywordIndexer: " + e.getMessage());
-            e.printStackTrace();
+            throw new IOException("Failed to generate keyword index: " + e.getMessage(), e);
         }
     }
 
@@ -325,7 +324,7 @@ public class KeywordIndexer {
                     }
                 }
             } catch (IOException e) {
-                System.err.println("Failed reading " + htmlFile + ": " + e.getMessage());
+                System.err.println("Warning: failed reading keyword source " + htmlFile + "; keyword coverage may be incomplete: " + e.getMessage());
             }
         }
     }

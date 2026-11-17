@@ -191,7 +191,13 @@ public class Cms {
         }        
 
         // Generate keyword and related-topic indexes in dest for the site's pages.
-        KeywordIndexer.index(inputFile, outputDir);
+        try {
+            KeywordIndexer.index(inputFile, outputDir);
+        } catch (IOException ex) {
+            System.err.println("CMS failed while generating required keyword-index output: " + ex.getMessage());
+            ex.printStackTrace();
+            System.exit(1);
+        }
      
     }
 

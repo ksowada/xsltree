@@ -146,7 +146,7 @@ mvn test
 mvn clean verify
 ```
 
-`mvn test` currently executes five regression tests. They run the generator against an isolated fixture site and cover generated pages and navigation, both sitemaps, escaped JSON-LD, optional Matomo output, source preservation, validation safety, and shared generated assets. Tests do not build the executable shaded JAR.
+`mvn test` currently executes six regression tests. They run the generator against an isolated fixture site and cover generated pages and navigation, both sitemaps, escaped JSON-LD, optional Matomo output, source preservation, validation safety, shared generated assets, and keyword artifact failure handling. Tests do not build the executable shaded JAR.
 
 `mvn clean verify` runs verification and, through the `package` phase, builds the executable shaded JAR at `target/cms-1.0-SNAPSHOT.jar`. `clean` is currently recommended before `verify`: an incremental Shade run can consume an already shaded JAR and shade its dependency classes again, producing duplicate-class warnings. A clean build avoids carrying that prior shaded artifact forward.
 
@@ -182,6 +182,7 @@ Typical generated files include `index.js`, `keywords-data.js`, `keywords.json`,
 - **Missing input:** The CMS expects exactly one non-empty path, relative to the current working directory or absolute, and checks that it is a regular file before clearing `dest/`.
 - **Missing or untransformed pages:** Check that the `link` path exactly matches a well-formed XHTML source file under the index XML's parent directory. Only indexed pages are transformed.
 - **Images without dimensions:** The dimension indexer supports common raster formats and SVG dimensions it can parse. If dimensions cannot be read, the CMS still generates the page but may omit width and height attributes.
+- **Keyword source read warning:** An individual generated page that cannot be read during keyword scanning produces a warning and keyword coverage may be incomplete; the scan continues. Failure to parse the index or write either required keyword artifact fails the CMS invocation with a nonzero status and reports the underlying cause.
 - **Matomo absent:** Both URL and site ID must be present and non-empty in `<all>`.
 - **`sun.misc.Unsafe` warning:** This warning originates from Guava bundled with the system Maven installation. It is separate from Maven Shade and its duplicate-class warnings.
 - **Shade duplicate-class warnings:** These concern duplicate classes encountered while assembling the shaded JAR, often because an incremental build shaded an artifact that was already shaded. Re-run `mvn clean verify` to build from a clean target directory.

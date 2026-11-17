@@ -11,7 +11,7 @@ The CMS is a Java orchestrator with XSLT 3.0 transformations running on Saxon-HE
 3. Copies shared resources from the CMS `page/` directory to `dest/`.
 4. Indexes image dimensions from source content into `dest/image-dimensions.xml`.
 5. Transforms each indexed XHTML page with `xslt/html/index-pages-add-js.xsl`. The transform adds shared structure and metadata and writes pages using their indexed paths. It also enhances the HTML sitemap.
-6. Generates `dest/sitemap.xml` from the index and keyword/related-topic files through `KeywordIndexer`.
+6. Generates `dest/sitemap.xml` from the index and keyword/related-topic files through `KeywordIndexer`. Failure to parse keyword index input or write either required keyword artifact propagates to `Cms`, which reports the error and exits nonzero. An individual page read failure during scanning remains a warning and can leave keyword coverage incomplete.
 
 The order ensures that copied assets and shared files are ready for generated pages, and image dimensions are available to the page transform. A failure after output clearing can leave partial `dest/` output; source files are not the output target.
 
