@@ -22,10 +22,10 @@ public class Cms {
     public static void main(String[] args) {
         System.out.println("=== CMS Orchestrator started ===");
         
-        // if main() is invoked without parameters, stop
-        if (args.length==0) {
-            System.out.println("need parameters");
-            System.exit(0);
+        // Validate input before any source-side or output-side files are changed.
+        if (args.length != 1 || args[0] == null || args[0].isBlank()) {
+            System.err.println("Expected exactly one non-empty input XML path.");
+            System.exit(1);
         }
         
         // handle paths
@@ -36,7 +36,11 @@ public class Cms {
         String inputFileStr = args[0];
         System.out.println("inputFile:"+inputFileStr);
         
-        File inputFile = new File(workingDir, inputFileStr);
+        File inputFile = new File(workingDir, inputFileStr).getAbsoluteFile();
+        if (!inputFile.isFile()) {
+            System.err.println("Input XML file does not exist or is not a regular file: " + inputFile);
+            System.exit(1);
+        }
         File sourceDir = inputFile.getParentFile();
         System.out.println("sourceDir:"+sourceDir.getPath());
         File outputDir = new File(workingDir, "dest");
@@ -53,7 +57,7 @@ public class Cms {
             );
         } catch (URISyntaxException ex) {
             System.getLogger(Cms.class.getName()).log(System.Logger.Level.ERROR, (String) null, ex);
-            System.exit(0);
+            System.exit(1);
         }
         // Ordnerpfad (Ordner, in dem die JAR liegt)
         File jarDirectory = jarFile.getParentFile();
@@ -72,7 +76,7 @@ public class Cms {
             FileUtil.deleteDirectory(outputDir.toPath());
         } catch (IOException ex) {
             System.getLogger(Cms.class.getName()).log(System.Logger.Level.ERROR, (String) null, ex);
-            System.exit(0);
+            System.exit(1);
         }
 
         // Generate sitemap HTML before copyDirectory and index-pages-add-js
@@ -88,7 +92,7 @@ public class Cms {
                 XsltRunner.transform(inputFile, sitemapXsltFile, sitemapHtmlFile);
             } catch (Exception ex) {
                 System.getLogger(Cms.class.getName()).log(System.Logger.Level.ERROR, (String) null, ex);
-                System.exit(0);
+                System.exit(1);
             }
         }
 
@@ -98,7 +102,7 @@ public class Cms {
             FileUtil.copyDirectory(sourceDir.toPath(),outputDir.toPath());
         } catch (IOException ex) {
             System.getLogger(Cms.class.getName()).log(System.Logger.Level.ERROR, (String) null, ex);
-            System.exit(0);
+            System.exit(1);
         }
 
         // index-to-js.xsl
@@ -110,7 +114,7 @@ public class Cms {
             XsltRunner.transform(xslInputFile, xsltFile, xslOutputFile);
         } catch (Exception ex) {
             System.getLogger(Cms.class.getName()).log(System.Logger.Level.ERROR, (String) null, ex);
-            System.exit(0);
+            System.exit(1);
         }
         
         // copy page/ to outputDir
@@ -120,7 +124,7 @@ public class Cms {
             FileUtil.copyDirectory(copySource.toPath(),outputDir.toPath());
         } catch (IOException ex) {
             System.getLogger(Cms.class.getName()).log(System.Logger.Level.ERROR, (String) null, ex);
-            System.exit(0);
+            System.exit(1);
         }
 
         // Index image dimensions for CLS optimization and lazy loading in XSLT
@@ -143,7 +147,7 @@ public class Cms {
             XsltRunner.transform(xslInputFile, xsltFile, xslOutputFile, params);
         } catch (Exception ex) {
             System.getLogger(Cms.class.getName()).log(System.Logger.Level.ERROR, (String) null, ex);
-            System.exit(0);
+            System.exit(1);
         }        
         
         // sitemap.xsl
@@ -155,7 +159,7 @@ public class Cms {
             XsltRunner.transform(xslInputFile, xsltFile, xslOutputFile);
         } catch (Exception ex) {
             System.getLogger(Cms.class.getName()).log(System.Logger.Level.ERROR, (String) null, ex);
-            System.exit(0);
+            System.exit(1);
         }        
 
         // Keyword Indexing & Related Topics
