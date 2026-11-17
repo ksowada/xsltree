@@ -1,0 +1,28 @@
+# CMS architecture
+
+The CMS is a Java orchestrator with XSLT 3.0 transformations running on Saxon-HE 13.0. The site supplies `content/index.xml`; its `<all>` element holds site metadata and its nested `<page>` elements define page paths, hierarchy, and metadata. Each `link` is resolved against the index file's parent directory for source pages and output paths.
+
+## Processing pipeline
+
+`eu.ardoid.cms.Cms` resolves the input against the process working directory and checks that it is a regular file before it clears `dest/`. It locates the CMS resource root from the running artifact's location, then:
+
+1. Clears `dest/` and copies the content directory there. Source files remain the inputs; generated content is written to `dest/`.
+2. Generates `dest/sitemap/index.html` from the source index, then generates `dest/index.js`.
+3. Copies shared resources from the CMS `page/` directory to `dest/`.
+4. Indexes image dimensions from source content into `dest/image-dimensions.xml`.
+5. Transforms each indexed XHTML page with `xslt/html/index-pages-add-js.xsl`. The transform adds shared structure and metadata and writes pages using their indexed paths. It also enhances the HTML sitemap.
+6. Generates `dest/sitemap.xml` from the index and keyword/related-topic files through `KeywordIndexer`.
+
+The order ensures that copied assets and shared files are ready for generated pages, and image dimensions are available to the page transform. A failure after output clearing can leave partial `dest/` output; source files are not the output target.
+
+## Java and XSLT responsibilities
+
+`Cms.java` coordinates file operations and stage order. `XsltRunner.java` constructs Saxon's `TransformerFactoryImpl`, compiles each stylesheet, passes optional parameters, and writes transformation results. Java indexers handle image dimensions and keyword data. XSLT handles HTML page enhancement, the HTML sitemap, browser-side page index, XML sitemap, and Schema.org JSON-LD serialization.
+
+The main page transform receives the image-dimension document URI plus separate sitemap input and output URIs. JSON-LD is constructed as XSLT maps and arrays and emitted with `serialize(..., map {'method': 'json'})`, so JSON escaping and value serialization are handled by the serializer.
+
+## Resource resolution and output
+
+The input index path is relative to the website process working directory unless absolute. Its parent is the site's content source directory. `dest/` is rooted in the working directory. Shared `xslt/` and `page/` resources are resolved relative to the CMS artifact: in a repository build the executable JAR is under `cms/target`, and the resource root is the CMS repository root.
+
+The page XSLT uses `document()` to load each indexed source page. Its `xsl:result-document` writes to the page's `link` path, relative to the output base; for the sitemap page, Java supplies explicit snapshot and final output URIs. Typical generated output includes transformed HTML, `index.js`, shared page assets, both sitemaps, keyword data, and the image dimension index.

@@ -80,3 +80,53 @@ The CMS is maintained over long periods, so its implementation must remain under
 For every significant change, the resulting source code should explain both what the change accomplishes and why its implementation is necessary.
 
 Do not rely on Git history, commit messages or external conversations as the only explanation of important design decisions.
+
+## Documentation and Development History
+
+Documentation is part of every significant development task.
+
+### README.md
+
+Keep `README.md` synchronized with the current implementation.
+
+Update it when commands, configuration, features, directory structure, build procedures or usage change.
+
+Do not add development history or lengthy implementation discussions to the README.
+
+### docs/
+
+Maintain technical documentation in `docs/`, organized by topic rather than by conversation.
+
+Suggested documents:
+
+- `docs/architecture.md` — CMS processing pipeline, Java/XSLT interaction and resource resolution.
+- `docs/build-and-testing.md` — Maven build, regression tests, packaging and troubleshooting.
+- `docs/decisions.md` — Important architectural decisions and their rationale.
+
+Create additional documents only when a topic becomes substantial enough to justify one.
+
+### Development decisions
+
+For each significant implementation change, document:
+
+- What changed.
+- Why the change was necessary.
+- Important design decisions and rejected alternatives, when relevant.
+- How the change was verified.
+- Any remaining limitations or follow-up work.
+
+Update the relevant existing document instead of creating duplicate explanations.
+
+### Before committing
+
+Before proposing a commit:
+
+1. Review whether the README needs updating.
+2. Review whether technical documentation needs updating.
+3. Ensure important implementation decisions are documented in source comments.
+4. Include related documentation changes in the same commit as the code.
+5. Summarize the documentation changes in the final development report.
+
+Do not document every minor edit or create a new file for every conversation.
+
+Do not commit or push unless explicitly requested.

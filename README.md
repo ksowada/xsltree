@@ -1,91 +1,189 @@
 # CMS
 
-walk through static .XHTML files and transform them to HTML, with features
-- site menu
-- header
-- footer
-- head data
-  - JSON-LD
-  - common source files
-- image gets html attributes width and height derived from image dimensions
+This repository contains a Java and XSLT static site generator. It copies a website's source content into a deployable `dest/` directory, transforms indexed XHTML pages, and generates shared navigation and search resources.
 
-## function
-integrated JAVA app, that works through content to create a deployable copy, you may add it later to local server or deploy server
-- uses XSLT and Java
+## 1. Overview and features
 
-## index.xml
-you need this file, as index for menu
+The CMS uses Java for orchestration and helper tasks, and Saxon-HE 13.0 for XSLT 3.0 transformations. It provides:
+
+- A site header, navigation sidebar, breadcrumbs, and related-page cards based on `content/index.xml`.
+- Common page metadata, canonical URLs, Open Graph and Twitter metadata, and JSON-LD.
+- Optional Matomo tracking when both its URL and site ID are configured.
+- HTML and XML sitemaps, a browser page index, keyword/related-topic indexes, and shared CSS and JavaScript.
+- Image width and height attributes for indexed images where dimensions can be read.
+
+The CMS is shared infrastructure. Each website keeps its own source content and runs the same CMS artifact from its own working directory.
+
+## 2. CMS architecture and processing stages
+
+`eu.ardoid.cms.Cms` coordinates the build. Given one index XML path, it resolves that path relative to the current working directory and validates that it is a regular file before changing output. It then performs these stages:
+
+1. Deletes and recreates `dest/` and copies the index file's parent directory there. Copying excludes `node_modules/` directories and `.zip` files.
+2. Generates `dest/sitemap/index.html` and `dest/index.js` from the index XML.
+3. Copies shared resources from this repository's `page/` directory into `dest/`.
+4. Indexes source image dimensions, then transforms each page listed in the XML. The HTML transform adds shared page structure and metadata, inserts image dimensions when available, and generates page output at each indexed `link` path.
+5. Generates `dest/sitemap.xml` and keyword/related-topic data (`keywords-data.js` and `keywords.json`).
+
+The order matters: source assets and shared resources must be present before generated pages refer to them, and image dimensions are indexed before the page transform. The sitemap is read from a temporary snapshot while being rewritten, because Saxon cannot read and write the same URI in one transformation.
+
+## 3. Directory structure
+
+```text
+cms/
+├── cms/                         Maven Java project
+│   ├── pom.xml                  Dependencies, tests, executable shaded JAR
+│   └── src/
+│       ├── main/java/           CMS orchestration and Java indexers
+│       └── test/                Regression test and isolated fixture site
+├── page/                        Shared page JavaScript and CSS
+├── xslt/
+│   ├── html/                    Page enhancement and HTML sitemap transforms
+│   ├── js/                      Index XML to browser-side JavaScript
+│   ├── xml/                     XML sitemap transform
+│   ├── util/                    Shared XSLT functions
+│   └── redirect/                Supporting redirect transform
+├── build.sh                     Convenience script for clean Maven package
+└── rsync.sh                     Repository deployment helper
+```
+
+Each website repository supplies its own `content/` tree and `content/index.xml`. Website-specific `cms.sh` scripts may wrap generation and deployment.
+
+## 4. `index.xml` configuration
+
+The input is an XML document rooted at `<pages>`. Its `<all>` element holds site-wide metadata. Nested `<page>` elements describe the page tree; their `link` values identify both the source XHTML file and the generated output path, relative to the directory containing `index.xml`.
+
 ```xml
 <?xml version="1.0" encoding="UTF-8"?>
 <pages>
-	<all>
-		<logo>logo.png</logo>
-		<name>spare-benzin.de</name>
-		<address>https://spare-benzin.de/</address>
-		<author>Karl Sowada</author>
-		<copyright>2026</copyright>
-		<locale>de_DE</locale>
-		<twitter_creator>@KarlSounds911</twitter_creator>
-		<social>
-			<LinkedIn>https://www.linkedin.com/in/karl-sowada-8a7337117/</LinkedIn>
-			<X.com>https://x.com/KarlSounds911</X.com>
-			<Instagram>https://www.instagram.com/karlito.rt/</Instagram>
-		</social>
-		<datePublished>2026-09-26T08:00:00+01:00</datePublished>
-	</all>
-	<page title="spare-benzin.de" link="index.html" img="pics/auto-mit-energielinien-vor-kurve.chatgpt.pn.webp" imgsmall="pics/auto-mit-energielinien-vor-kurve.chatgpt.nl.webp" description="Wer spart kommt zu Geld. Man kann sehr viel Geld sparen, wenn man effizient fährt. Diese Seite beschreibt ausführlich wie man den Kraftstoffverbrauch senken kann. Auto fahren wird entspannt, wenn man bewusst fährt. Beim Tanken sieht man den Spritverbrauch. Wie kann man sparen?">
-		<page title="Fahrweise" link="fahrweise/index.html" img="fahrweise/fahrt-auf-landstrasse-mit-tacho.pn.webp" imgsmall="fahrweise/fahrt-auf-landstrasse-mit-tacho.nl.webp" description="Die Fahrweise bestimmt den Verbrauch. Was man einspart, landet im Geldbeutel. Wer viel Gas gibt, verbraucht am meisten. Man muss das Gas streicheln, damit man weniger verbraucht.">
-			<page title="Warnhinweise" link="fahrweise/warnhinweise/index.html" img="fahrweise/warnhinweise/uluru-warning-sign.pn.webp" imgsmall="fahrweise/warnhinweise/uluru-warning-sign.nl.webp" description="Beim Erstellen dieser Seite wurde große Sorgfalt auf Korrektheit gestellt. Jedoch können bei einem so umfangreichen Werk auch Fehler unterlaufen. Ich trage keine Verantwortung für eventuelle Schäden, die durch die Tipps entstehen."/>
+  <all>
+    <logo>logo.png</logo>
+    <name>spare-benzin.de</name>
+    <address>https://spare-benzin.de/</address>
+    <author>Karl Sowada</author>
+    <copyright>2026</copyright>
+    <locale>de_DE</locale>
+    <twitter_creator>@KarlSounds911</twitter_creator>
+    <social>
+      <LinkedIn>https://www.linkedin.com/in/karl-sowada-8a7337117/</LinkedIn>
+      <X.com>https://x.com/KarlSounds911</X.com>
+      <Instagram>https://www.instagram.com/karlito.rt/</Instagram>
+    </social>
+    <datePublished>2026-09-26T08:00:00+01:00</datePublished>
+    <!-- Optional: both values are required to emit Matomo tracking. -->
+    <matomo>
+      <url>https://stats.example.com/</url>
+      <siteId>42</siteId>
+    </matomo>
+  </all>
+  <page title="spare-benzin.de" link="index.html"
+        img="pics/auto-mit-energielinien-vor-kurve.chatgpt.pn.webp"
+        imgsmall="pics/auto-mit-energielinien-vor-kurve.chatgpt.nl.webp"
+        description="Wer spart kommt zu Geld. Diese Seite beschreibt, wie man den Kraftstoffverbrauch senken kann.">
+    <page title="Fahrweise" link="fahrweise/index.html"
+          img="fahrweise/fahrt-auf-landstrasse-mit-tacho.pn.webp"
+          imgsmall="fahrweise/fahrt-auf-landstrasse-mit-tacho.nl.webp"
+          description="Die Fahrweise bestimmt den Verbrauch.">
+      <page title="Warnhinweise" link="fahrweise/warnhinweise/index.html"
+            img="fahrweise/warnhinweise/uluru-warning-sign.pn.webp"
+            imgsmall="fahrweise/warnhinweise/uluru-warning-sign.nl.webp"
+            description="Hinweise zur Nutzung dieser Website."/>
+    </page>
+  </page>
+</pages>
 ```
 
-## HTML files
+Every `<page>` needs a `link` matching an existing source file. `title` and `description` feed navigation and generated metadata; `img` and `imgsmall` provide page and card imagery. Use paths relative to the content directory, without a leading slash. Nest pages to express their hierarchy. A page with `sitemap="no"` is omitted from the XML sitemap. The transform uses the source page's `<meta name="description">` when present, falling back to the index description.
 
-- replace `&nbsp;` to Unicode `&#160;`
+The Matomo block is optional. Tracking is included only when both `<matomo><url>` and `<matomo><siteId>` are non-empty. The URL should be the Matomo installation base URL, normally ending in `/`.
+
+## 5. XHTML source file requirements
+
+The CMS reads source pages as XHTML: use the XHTML namespace on the root `<html>` element. Keep each file well-formed XML, including closed/empty elements and escaped ampersands. The filename and relative path must match the corresponding `link` in `index.xml`. The CMS transforms only indexed pages; other files are copied as assets.
 
 ```html
-<html xmlns="http://www.w3.org/1999/xhtml" lang="de"> <!-- needed for XSLT transformation -->
-
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="de">
 <head>
   <title>Slots und Wetten</title>
-  <meta name="description" content="Erfahre alles über Fußballwetten, Slot-Automaten und den Hausvorteil. Tipps zu Gewinnchancen, Spielsuchtprävention und verantwortungsvollem Spielen."/>
+  <meta name="description" content="Erfahre alles über Fußballwetten, Slot-Automaten und den Hausvorteil." />
 </head>
-
 <body>
   <h1>Slots und Wetten</h1>
-  <p>Was ich über Fußballwetten und Spielautomaten gelernt habe: Glücksspiel kann unterhalten, doch langfristig entscheidet der Hausvorteil. Wer spielt, sollte sein Budget schützen und Verluste nicht zurückjagen.</p>
+  <p>Glücksspiel kann unterhalten, doch langfristig entscheidet der Hausvorteil. Wer spielt, sollte sein Budget schützen und Verluste nicht zurückjagen.</p>
   <div class="card-container">
     <div class="card">
-      <img src="Fussballwetten/football-sky-sports-equipment-cloud-plant-ball-1672462-pxhere.com.mn.jpg" class="card-image" alt="Fussball-Vorschaubild"/>
+      <img src="Fussballwetten/football-sky-sports-equipment-cloud-plant-ball-1672462-pxhere.com.mn.jpg" class="card-image" alt="Fußball-Vorschaubild" />
       <div class="card-content">
         <h2 class="card-title">Fußballwetten</h2>
-        <p class="card-description">
-          Fußballwetten können mehr Gewinn geben, als manch ein Lottogewinn. Doch Vorsicht mit jeder Kombination multipliziert sich nicht nur die Gewinnquote auch der Buchmacher profitiert prozentual von jeder Quote.
-        </p>
+        <p class="card-description">Quoten und Kombinationen beeinflussen Gewinnchancen und Buchmacheranteil.</p>
         <a href="Fussballwetten/Fussballwetten.html" class="card-button">Fußballwetten</a>
       </div>
     </div>
     <div class="card">
-      <img src="Slots/Einleitung/gluckliches-spiel-slot-maschine-mit-fallenden-wurfeln-und-jetons-1099748.mn.jpg" class="card-image" alt="Slots-Vorschaubild"/>
+      <img src="Slots/Einleitung/gluckliches-spiel-slot-maschine-mit-fallenden-wurfeln-und-jetons-1099748.mn.jpg" class="card-image" alt="Slots-Vorschaubild" />
       <div class="card-content">
         <h2 class="card-title">Glücksspielautomaten</h2>
-        <p class="card-description">
-          Manche probieren ihr Glück im Casino, in der Bar oder im Internet am Glücksspielautomaten. Einiges über das Spielen, Einsetzen und Gewinnen hier.
-        </p>
+        <p class="card-description">Informationen zum Spielen, Einsetzen und Gewinnen.</p>
         <a href="Slots/Einleitung/Einleitung.html" class="card-button">Glücksspielautomaten</a>
       </div>
     </div>
   </div>
   <h2>Sprüche</h2>
   <blockquote>Neues Spiel, neues Glück.</blockquote>
- 
 </body>
-
 </html>
 ```
 
+Escape XML-sensitive characters in text and attributes (`&amp;`, `&lt;`, `&quot;` where needed). For a non-breaking space, use `&#160;` (or the literal Unicode character); the named HTML entity `&nbsp;` is not predefined in XML. Use self-closing syntax for empty elements such as `<meta />` and `<img />`.
 
-## usage
+## 6. Building and running the CMS
 
+From the CMS repository root:
+
+```sh
+cd cms
+mvn test
+mvn clean verify
 ```
-java -jar /home/karl/Desktop/website/cms/cms/target/cms-1.0-SNAPSHOT.jar content/index.xml
+
+`mvn test` currently executes five regression tests. They run the generator against an isolated fixture site and cover generated pages and navigation, both sitemaps, escaped JSON-LD, optional Matomo output, source preservation, validation safety, and shared generated assets. Tests do not build the executable shaded JAR.
+
+`mvn clean verify` runs verification and, through the `package` phase, builds the executable shaded JAR at `target/cms-1.0-SNAPSHOT.jar`. `clean` is currently recommended before `verify`: an incremental Shade run can consume an already shaded JAR and shade its dependency classes again, producing duplicate-class warnings. A clean build avoids carrying that prior shaded artifact forward.
+
+The Java runtime must support the configured Java release (currently 26), and Maven must be installed. Once built, invoke the CMS with the website as the current working directory:
+
+```sh
+java -jar /path/to/cms/cms/target/cms-1.0-SNAPSHOT.jar content/index.xml
 ```
+
+The argument is resolved from the website's working directory, so run the command from the website repository root (the directory containing `content/`). Generated files go to that website's `dest/` directory.
+
+The repository's `build.sh` runs `mvn clean package`. It builds the JAR; it does not generate a website. Website-specific scripts such as `spare-benzin.de/cms.sh` can run the JAR and then deploy `dest/` to a local server. Review each site's script before using it because deployment targets and behavior are site-specific.
+
+## 7. Automated regression testing
+
+Run the tests without invoking a website build:
+
+```sh
+cd cms
+mvn test
+```
+
+The regression tests stage the compiled CMS classes and shared XSLT/page resources in a temporary directory, then run the generator in a temporary fixture website. They do not depend on or modify a production website's `dest/` tree.
+
+## 8. Generated output and deployment
+
+On a successful invocation, the CMS deletes and recreates `dest/` after validating the argument and confirming the input XML is a regular file. It copies the input XML's parent directory into `dest/`, then writes transformed pages and generated resources there. Thus `dest/` is disposable build output: preserve any files that are not reproducible from the site's sources before running the generator.
+
+Typical generated files include `index.js`, `keywords-data.js`, `keywords.json`, `sitemap.xml`, `sitemap/index.html`, shared files such as `header.js` and CSS, and transformed HTML pages at their indexed paths. Deploy the contents of `dest/` to the web root using the website's established process. A local website script may combine generation and deployment; the CMS JAR itself only generates output.
+
+## 9. Troubleshooting and known limitations
+
+- **Missing input:** The CMS expects exactly one non-empty path, relative to the current working directory or absolute, and checks that it is a regular file before clearing `dest/`.
+- **Missing or untransformed pages:** Check that the `link` path exactly matches a well-formed XHTML source file under the index XML's parent directory. Only indexed pages are transformed.
+- **Images without dimensions:** The dimension indexer supports common raster formats and SVG dimensions it can parse. If dimensions cannot be read, the CMS still generates the page but may omit width and height attributes.
+- **Matomo absent:** Both URL and site ID must be present and non-empty in `<all>`.
+- **`sun.misc.Unsafe` warning:** This warning originates from Guava bundled with the system Maven installation. It is separate from Maven Shade and its duplicate-class warnings.
+- **Shade duplicate-class warnings:** These concern duplicate classes encountered while assembling the shaded JAR, often because an incremental build shaded an artifact that was already shaded. Re-run `mvn clean verify` to build from a clean target directory.
+- **Failure after output clearing:** Input validation protects `dest/` from invalid arguments or a missing input, but later copy or transformation failures can occur after the old `dest/` has been deleted. Keep source content authoritative and deploy only after a successful generation.
+- **Legacy code:** `Cms.java` still contains unused DITA-OT helper methods; the current main pipeline does not invoke DITA-OT.
