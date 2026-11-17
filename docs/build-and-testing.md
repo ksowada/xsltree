@@ -6,11 +6,21 @@ The Maven project is `cms/` within this repository. Everyday build commands and 
 
 The project targets Java release 26 and uses Saxon-HE 13.0. Surefire runs JUnit 5 tests in Maven's `test` phase. The Maven Shade plugin runs at `package`, creates the executable `target/cms-1.0-SNAPSHOT.jar`, and writes its dependency-reduced POM to `target/dependency-reduced-pom.xml` so the generated file stays with build output.
 
+An additional Surefire execution runs `CmsJarIT` in `integration-test`, after Shade has produced the JAR. The exact lifecycle commands are:
+
+```sh
+mvn test       # Eight fast classpath-based regression tests; no shaded JAR required.
+mvn package    # Regression tests plus the executable shaded JAR; skips packaged-JAR integration checks.
+mvn verify     # Regression tests, package, then two packaged-JAR integration checks.
+```
+
+`mvn test` remains suitable for the quick regression suite. `mvn package` verifies packaging completes but does not prove the artifact can run. `mvn verify` launches the actual `java -jar` artifact from temporary site directories, checks successful generation and external `xslt/` and `page/` resource resolution, parses generated navigation JSON and checks keyword outputs, then confirms a missing index exits nonzero. The existing fixture under `src/test/resources/fixture/` supplies the source site. Every integration working directory is created under JUnit's temporary directory, so the test cannot reach a website `dest/` directory or invoke `/var/www/html/` deployment. This uses the already configured Surefire plugin and adds no build plugin dependency.
+
 An incremental Shade invocation can encounter the already shaded artifact and shade dependency classes again, resulting in duplicate-class warnings. A clean package/verification starts without that prior artifact. The `sun.misc.Unsafe` warning sometimes observed during Maven execution comes from Guava bundled with the system Maven installation; it is separate from Shade warnings.
 
 ## Regression suite
 
-`CmsRegressionTest` currently contains seven tests. Each test stages CMS classes and shared `xslt/` and `page/` resources under a JUnit temporary directory, copies the fixture site into a temporary site directory, and runs the CMS as a Java subprocess with that site as its working directory. No production website is used by this harness.
+`CmsRegressionTest` contains eight tests. Each test stages CMS classes and shared `xslt/` and `page/` resources under a JUnit temporary directory, copies the fixture site into a temporary site directory, and runs the CMS as a Java subprocess with that site as its working directory. No production website is used by this harness.
 
 The tests cover:
 
@@ -24,4 +34,4 @@ The tests cover:
 
 Keyword scanning warns and continues when an individual page cannot be read; keyword coverage may then be incomplete. Failure to parse the index or write `keywords-data.js` or `keywords.json` fails the CMS process.
 
-The test fixture is in `cms/src/test/resources/fixture/`. These tests exercise the classpath launch path and generation stages; they do not test creation of the shaded JAR. The executable artifact is produced in the `package` phase.
+The test fixture is in `cms/src/test/resources/fixture/`. These eight tests exercise the classpath launch path and generation stages; they do not test creation or execution of the shaded JAR. `CmsJarIT` contains two packaged-JAR integration tests: complete generation through the JAR and a nonzero exit on missing input. They run after the package phase and use the fixture and isolated temporary directories.

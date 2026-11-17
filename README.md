@@ -144,12 +144,13 @@ From the CMS repository root:
 ```sh
 cd cms
 mvn test
-mvn clean verify
+mvn package
+mvn verify
 ```
 
-`mvn test` currently executes seven regression tests. They run the generator against an isolated fixture site and cover generated pages and navigation, both sitemaps, escaped JSON-LD, optional Matomo output, source preservation, validation safety, standalone navigation JSON and its page-relative URL, shared generated assets, and keyword artifact failure handling. Tests do not build the executable shaded JAR.
+`mvn test` runs the eight fast JUnit regression tests against an isolated fixture site; it does not build or exercise the packaged JAR. `mvn package` runs those tests and builds the executable shaded JAR at `target/cms-1.0-SNAPSHOT.jar`, but does not run the packaged-JAR integration checks. `mvn verify` runs the regression tests, packages the JAR, then runs two integration tests against the actual shaded artifact. They check successful generation, generated HTML and JSON, keyword files, external XSLT resolution, and a controlled missing-input failure. Both use temporary site directories and never call deployment scripts.
 
-`mvn clean verify` runs verification and, through the `package` phase, builds the executable shaded JAR at `target/cms-1.0-SNAPSHOT.jar`. `clean` is currently recommended before `verify`: an incremental Shade run can consume an already shaded JAR and shade its dependency classes again, producing duplicate-class warnings. A clean build avoids carrying that prior shaded artifact forward.
+`mvn clean verify` is also available for a clean full run. `clean` is recommended before full verification because an incremental Shade run can consume an already shaded JAR and shade its dependency classes again, producing duplicate-class warnings.
 
 The Java runtime must support the configured Java release (currently 26), and Maven must be installed. Once built, invoke the CMS with the website as the current working directory:
 
@@ -161,7 +162,7 @@ The argument is resolved from the website's working directory, so run the comman
 
 The repository's `build.sh` runs `mvn clean package`. It builds the JAR; it does not generate a website. Website-specific scripts such as `spare-benzin.de/cms.sh` can run the JAR and then deploy `dest/` to a local server. Review each site's script before using it because deployment targets and behavior are site-specific.
 
-## 7. Automated regression testing
+## 7. Automated testing
 
 Run the tests without invoking a website build:
 
@@ -170,7 +171,7 @@ cd cms
 mvn test
 ```
 
-The regression tests stage the compiled CMS classes and shared XSLT/page resources in a temporary directory, then run the generator in a temporary fixture website. They do not depend on or modify a production website's `dest/` tree.
+The eight regression tests stage the compiled CMS classes and shared XSLT/page resources in a temporary directory, then run the generator in a temporary fixture website. They do not depend on or modify a production website's `dest/` tree. `mvn verify` additionally runs the two packaged-JAR checks against the packaged JAR in temporary directories; they do not invoke website-specific `cms.sh` scripts or deployment.
 
 ## 8. Generated output and deployment
 
