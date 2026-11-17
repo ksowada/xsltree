@@ -9,11 +9,11 @@ The CMS is a Java orchestrator with XSLT 3.0 transformations running on Saxon-HE
 1. Clears `dest/` and copies the content directory there. Source files remain the inputs; generated content is written to `dest/`.
 2. Generates `dest/sitemap/index.html` from the source index, then generates standalone navigation data at `dest/index.json`. A copied legacy `dest/index.js` is removed during this clean-output stage.
 3. Copies shared resources from the CMS `page/` directory to `dest/`.
-4. Indexes image dimensions from source content into `dest/image-dimensions.xml`.
+4. Indexes image dimensions from source content into the required `dest/image-dimensions.xml`. A source scan or output write failure stops generation and is reported by `Cms` with the original exception. A malformed/unsupported individual image is warned about and omitted from the index.
 5. Transforms each indexed XHTML page with `xslt/html/index-pages-add-js.xsl`. The transform adds shared structure and metadata and writes pages using their indexed paths. It also enhances the HTML sitemap.
 6. Generates `dest/sitemap.xml` from the index and keyword/related-topic files through `KeywordIndexer`. Failure to parse keyword index input or write either required keyword artifact propagates to `Cms`, which reports the error and exits nonzero. An individual page read failure during scanning remains a warning and can leave keyword coverage incomplete.
 
-The order ensures that copied assets and shared files are ready for generated pages, and image dimensions are available to the page transform. A failure after output clearing can leave partial `dest/` output; source files are not the output target.
+The order ensures that copied assets and shared files are ready for generated pages, and image dimensions are available to the page transform. The transform uses matching index entries to add width and height attributes to images, cards and the logo. If an individual image has no usable dimensions, those attributes are omitted for that image. The XML index itself is required by this pipeline: failure to create it must stop generation rather than silently producing pages without indexed dimensions. A failure after output clearing can leave partial `dest/` output; source files are not the output target.
 
 ## Java and XSLT responsibilities
 

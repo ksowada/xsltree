@@ -145,7 +145,9 @@ public class Cms {
             System.out.println("ImageDimensionIndexer => " + imageDimensionsFile.getName());
             ImageDimensionIndexer.indexImages(sourceDir, imageDimensionsFile);
         } catch (IOException ex) {
-            System.getLogger(Cms.class.getName()).log(System.Logger.Level.ERROR, "Failed to index image dimensions", ex);
+            System.err.println("CMS failed while generating required image-dimension index: " + ex.getMessage());
+            ex.printStackTrace();
+            System.exit(1);
         }
 
         // Enhance site pages with shared metadata and scripts after their resources and image index are ready.

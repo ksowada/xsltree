@@ -188,6 +188,31 @@ class CmsRegressionTest {
         assertTrue(result.output.contains("Is a directory"), "Failure output should retain the underlying write cause.\n" + result.output);
     }
 
+    @Test
+    // A copied directory at the required index path deterministically makes index output fail without permission tricks.
+    void imageDimensionArtifactWriteFailureFailsCmsWithCause() throws Exception {
+        Files.createDirectory(site.resolve("content/image-dimensions.xml"));
+
+        ProcessResult result = runCms(site, "content/index.xml");
+
+        assertNotEquals(0, result.exitCode, "Image-dimension output failure must fail the CMS build.\n" + result.output);
+        assertTrue(result.output.contains("failed while generating required image-dimension index"), result.output);
+        assertTrue(result.output.contains("Is a directory"), "Failure output should retain the underlying write cause.\n" + result.output);
+    }
+
+    @Test
+    // A malformed individual SVG is warned about and skipped while the required index and pages are still generated.
+    void malformedIndividualImageWarnsAndDoesNotFailGeneration() throws Exception {
+        Files.writeString(site.resolve("content/malformed.svg"), "<svg viewBox=\"0 0 invalid 20\"></svg>");
+
+        ProcessResult result = runCms(site, "content/index.xml");
+
+        assertSuccess(result);
+        assertTrue(result.output.contains("Could not determine dimension for"), "Malformed image should produce a warning.\n" + result.output);
+        assertTrue(Files.isRegularFile(site.resolve("dest/image-dimensions.xml")));
+        assertTrue(Files.isRegularFile(site.resolve("dest/index.html")));
+    }
+
     private ProcessResult runCms(Path workingDirectory, String... arguments) throws Exception {
         Path stagedClasses = temporaryDirectory.resolve("cms/cms/target/classes");
         Files.createDirectories(stagedClasses);

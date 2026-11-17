@@ -14,6 +14,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import javax.imageio.ImageIO;
 import javax.imageio.ImageReader;
+import javax.imageio.IIOException;
 import javax.imageio.stream.ImageInputStream;
 
 /**
@@ -80,7 +81,7 @@ public class ImageDimensionIndexer {
                 || name.endsWith(".svg") || name.endsWith(".bmp");
     }
 
-    public static Dimension getImageDimension(Path path) {
+    public static Dimension getImageDimension(Path path) throws IOException {
         String name = path.getFileName().toString().toLowerCase();
         try {
             if (name.endsWith(".svg")) {
@@ -92,7 +93,7 @@ public class ImageDimensionIndexer {
             } else {
                 return getRasterDimension(path);
             }
-        } catch (Exception e) {
+        } catch (IIOException | RuntimeException e) {
             System.err.println("Could not determine dimension for " + path + ": " + e.getMessage());
             return null;
         }
