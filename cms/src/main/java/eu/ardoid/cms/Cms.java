@@ -225,11 +225,7 @@ public class Cms {
             System.exit(1);
         }
 
-        // Inspect final HTML so generated cards, logos, and source images share one diagnostic path.
-        ImageDiagnostics.report(outputDir.toPath());
-        // SEO checks inspect the completed output tree and are advisory only.
-        SeoDiagnostics.report(outputDir.toPath());
-        // Publishing analysis runs after existing diagnostics so it cannot change their scan scope.
+        // Analyze the full-copy output before selective staging; this analysis defines candidate roots.
         PublishingAnalysis.AnalysisResult publishingResult=null;
         try {
             publishingResult=PublishingAnalysis.reportWithResult(inputFile.toPath(), outputDir.toPath(), copySource.toPath());
@@ -259,6 +255,9 @@ public class Cms {
                 return;
             }
         }
+        // Diagnostics describe the active published tree: full dest/ in full mode, promoted dest/ in selective mode.
+        ImageDiagnostics.report(outputDir.toPath());
+        SeoDiagnostics.report(outputDir.toPath());
         System.out.println("=== CMS completed successfully ===");
     }
 

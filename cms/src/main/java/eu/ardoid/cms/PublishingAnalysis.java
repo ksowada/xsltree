@@ -505,7 +505,6 @@ public final class PublishingAnalysis {
             System.out.println("WARNING: Publishing include "+includeConsoleName(include.path)+": "+include.detail);
         System.out.println("NOTICE: Unreferenced candidates are not automatically safe to remove.");
         System.out.println("PublishingAnalysis => build/publishing-manifest.json");
-        System.out.println();
     }
     private static void findingCount(String label,int count){
         System.out.println((count>0?"WARNING: ":"")+label+": "+count);

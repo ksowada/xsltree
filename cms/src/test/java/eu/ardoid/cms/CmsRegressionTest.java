@@ -35,7 +35,9 @@ class CmsRegressionTest {
     void generatesPagesNavigationSitemapsAndValidEscapedJsonLd() throws Exception {
         ProcessResult result = runCms(site, "content/index.xml");
         assertSuccess(result);
-        assertTrue(result.output.contains("\nPublishingAnalysis => build/publishing-manifest.json\n\n=== CMS completed successfully ==="), result.output);
+        assertTrue(result.output.contains("PublishingAnalysis => build/publishing-manifest.json"), result.output);
+        assertTrue(result.output.contains("=== ImageDiagnostics ==="),result.output);
+        assertTrue(result.output.contains("\n=== CMS completed successfully ==="),result.output);
         assertFalse(result.output.contains("Manifest: /"), result.output);
         assertTrue(result.output.contains("NOTICE: Unreferenced candidates are not automatically safe to remove."), result.output);
         assertTrue(result.output.contains("Unreferenced candidates: "), result.output);
@@ -170,6 +172,67 @@ class CmsRegressionTest {
         assertEquals("validated",report.get("status").getAsString());
         assertTrue(report.get("promoted").getAsBoolean());
         assertTrue(report.getAsJsonObject("omitted").get("fileCount").getAsInt()>0);
+    }
+
+    @Test
+    void selectiveDiagnosticsScanPromotedOutputOnlyOnce() throws Exception {
+        addSelectiveFixtureDependencies();
+        Path obsolete=site.resolve("content/obsolete.html");
+        Files.writeString(obsolete,"<html><head><title>obsolete</title></head><body><img src=\"missing-obsolete.png\"/></body></html>");
+        Path index=site.resolve("content/index.xml");
+        Files.writeString(index,Files.readString(index).replace("</all>","</all>\n    <publish mode=\"selective\" reviewUncertain=\"true\"/>"));
+
+        ProcessResult result=runCms(site,"content/index.xml");
+        assertSuccess(result);
+        assertFalse(Files.exists(site.resolve("dest/obsolete.html")),result.output);
+        assertTrue(result.output.contains("Scanned: 3 HTML pages"),result.output);
+        assertTrue(result.output.contains("HTML pages: 3"),result.output);
+        assertFalse(result.output.contains("obsolete.html"),result.output);
+        assertEquals(1,occurrences(result.output,"=== ImageDiagnostics ==="),result.output);
+        assertEquals(1,occurrences(result.output,"=== SeoDiagnostics ==="),result.output);
+        assertTrue(result.output.indexOf("=== SelectivePublishing ===")<result.output.indexOf("=== ImageDiagnostics ==="),result.output);
+    }
+
+    @Test
+    void fullCopyDiagnosticsRetainUnindexedHtmlInScope() throws Exception {
+        Files.writeString(site.resolve("content/obsolete.html"),"<html><head><title>obsolete</title></head><body></body></html>");
+        ProcessResult result=runCms(site,"content/index.xml");
+        assertSuccess(result);
+        assertTrue(result.output.contains("Scanned: 4 HTML pages"),result.output);
+        assertTrue(result.output.contains("HTML pages: 4"),result.output);
+    }
+
+    @Test
+    void blockedSelectivePromotionDoesNotReportDiagnosticsAsSelectiveValidation() throws Exception {
+        Path index=site.resolve("content/index.xml");
+        Files.writeString(index,Files.readString(index).replace("</all>","</all>\n    <publish mode=\"selective\"><include>does-not-exist.txt</include></publish>"));
+        ProcessResult result=runCms(site,"content/index.xml");
+        assertNotEquals(0,result.exitCode,result.output);
+        assertTrue(Files.isRegularFile(site.resolve("dest/index.html")),result.output);
+        assertFalse(result.output.contains("=== ImageDiagnostics ==="),result.output);
+        assertFalse(result.output.contains("=== SeoDiagnostics ==="),result.output);
+        assertFalse(result.output.contains("CMS completed successfully"),result.output);
+        assertTrue(result.output.contains("ERROR:") || result.output.contains("blocker"),result.output);
+    }
+
+    @Test
+    void selectiveDiagnosticsIncludeMissingReferencedImages() throws Exception {
+        addSelectiveFixtureDependencies();
+        Path home=site.resolve("content/index.html");
+        Files.writeString(home,Files.readString(home).replace("</body>","<img src=\"missing-selective.png\" alt=\"missing\"/></body>"));
+        Path index=site.resolve("content/index.xml");
+        Files.writeString(index,Files.readString(index).replace("</all>","</all>\n    <publish mode=\"selective\" reviewUncertain=\"true\"/>"));
+        ProcessResult result=runCms(site,"content/index.xml");
+        assertNotEquals(0,result.exitCode,result.output);
+        assertTrue(result.output.contains("missing-selective.png"),result.output);
+        assertFalse(result.output.contains("=== ImageDiagnostics ==="),result.output);
+    }
+
+    private void addSelectiveFixtureDependencies() throws IOException {
+        for(String dependency:List.of("apple-touch-icon.png","favicon.ico","style.css")) {
+            Path file=site.resolve("content").resolve(dependency);
+            if(!Files.exists(file)) Files.writeString(file,"fixture dependency: "+dependency);
+        }
     }
 
     @Test

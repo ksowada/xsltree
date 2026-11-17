@@ -255,7 +255,6 @@ public final class SelectivePublisher {
         if(!uncertainties.isEmpty() && acknowledged) System.out.println("WARNING: Uncertain dependencies explicitly acknowledged by <publish reviewUncertain=\"true\">.");
         for(String blocker:consoleBlockers(blockers)) System.out.println("ERROR: Selective publishing blocked: "+blocker);
         System.out.println("SelectivePublishing => build/selective-report.json");
-        System.out.println();
     }
 
     /** Candidate validation can repeat a finding already reported for the full output. */
