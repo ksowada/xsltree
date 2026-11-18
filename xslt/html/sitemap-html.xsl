@@ -82,7 +82,7 @@
                                 <xsl:variable name="homeImg" select="if ($homePage/@imgsmall and string($homePage/@imgsmall) != '') then func:relative-path('sitemap/index.html', $homePage/@imgsmall) else ''"/>
                                 <xsl:choose>
                                     <xsl:when test="$homeImg != ''">
-                                        <img src="{$homeImg}" alt="{$homePage/@title}" class="sitemap-thumb" loading="lazy" width="80" height="80"/>
+                                        <img src="{$homeImg}" alt="{$homePage/@title}" class="sitemap-thumb" loading="lazy" width="200" height="108"/>
                                     </xsl:when>
                                     <xsl:otherwise>
                                         <div class="sitemap-thumb-placeholder">🏠</div>
@@ -135,7 +135,7 @@
                                         <xsl:if test="$catImg != ''">
                                             <div class="cat-banner-thumb">
                                                 <a href="{$catLink}">
-                                                    <img src="{$catImg}" alt="{@title}" class="cat-thumb-img" loading="lazy" width="96" height="96"/>
+                                                    <img src="{$catImg}" alt="{@title}" class="cat-thumb-img" loading="lazy" width="200" height="108"/>
                                                 </a>
                                             </div>
                                         </xsl:if>
@@ -222,7 +222,7 @@
                     <xsl:choose>
                         <xsl:when test="$nodeImg != ''">
                             <a href="{$nodeLink}" tabindex="-1" aria-hidden="true">
-                                <img src="{$nodeImg}" alt="{@title}" class="sitemap-thumb" loading="lazy" width="64" height="64"/>
+                                <img src="{$nodeImg}" alt="{@title}" class="sitemap-thumb" loading="lazy" width="180" height="96"/>
                             </a>
                         </xsl:when>
                         <xsl:otherwise>
@@ -282,7 +282,7 @@
                     <xsl:choose>
                         <xsl:when test="$nodeImg != ''">
                             <a href="{$nodeLink}" tabindex="-1" aria-hidden="true">
-                                <img src="{$nodeImg}" alt="{@title}" class="sitemap-thumb" loading="lazy" width="54" height="54"/>
+                                <img src="{$nodeImg}" alt="{@title}" class="sitemap-thumb" loading="lazy" width="140" height="76"/>
                             </a>
                         </xsl:when>
                         <xsl:otherwise>
