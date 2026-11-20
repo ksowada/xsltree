@@ -145,6 +145,34 @@ class CmsRegressionTest {
     }
 
     @Test
+    void explicitApplicationIncludeIsCopiedOpaqueWhileOrdinaryPageDependenciesAreChecked() throws Exception {
+        Path app=site.resolve("content/apps/sample");
+        Files.createDirectories(app.resolve("node_modules/vendor"));
+        Files.createDirectories(app.resolve("empty-directory"));
+        Files.writeString(app.resolve("index.html"),"<html><body><script src=\"missing-app-runtime.js\"></script></body></html>");
+        Files.writeString(app.resolve("unused.txt"),"unused but supplied");
+        Files.writeString(app.resolve(".hidden"),"hidden but supplied");
+        Files.writeString(app.resolve("bundle.zip"),"bundle but supplied");
+        Files.writeString(app.resolve("node_modules/vendor/package.json"),"{}\n");
+        Path ordinary=site.resolve("content/guide/index.html");
+        Files.writeString(ordinary,Files.readString(ordinary).replace("</body>","<script src=\"missing-ordinary-runtime.js\"></script></body>"));
+        Path index=site.resolve("content/index.xml");
+        Files.writeString(index,Files.readString(index).replace("</all>","</all>\n    <publish><include>apps/sample/</include></publish>"));
+
+        ProcessResult result=runCms(site,"content/index.xml");
+        assertSuccess(result);
+        for(String path:List.of("index.html","unused.txt",".hidden","bundle.zip","node_modules/vendor/package.json"))
+            assertEquals(Files.readString(app.resolve(path)),Files.readString(site.resolve("dest/apps/sample").resolve(path)),path);
+        assertTrue(Files.isDirectory(site.resolve("dest/apps/sample/empty-directory")));
+        var manifest=JsonParser.parseString(Files.readString(site.resolve("build/publishing-manifest.json"))).getAsJsonObject();
+        String json=manifest.toString();
+        assertFalse(json.contains("missing-app-runtime.js"),json);
+        assertTrue(json.contains("missing-ordinary-runtime.js"),json);
+        assertFalse(result.output.contains("apps/sample"),result.output);
+        assertTrue(json.contains("missing-ordinary-runtime.js"),json);
+    }
+
+    @Test
     void selectiveModePromotesValidatedCandidateAndReportsOmissions() throws Exception {
         Path unused=site.resolve("content/private/original-photo.bin");
         Files.createDirectories(unused.getParent());

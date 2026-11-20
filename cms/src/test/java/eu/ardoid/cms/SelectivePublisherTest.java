@@ -66,6 +66,22 @@ class SelectivePublisherTest {
         assertFalse(Files.exists(f.dest.resolve("unused.txt")));
     }
 
+    @Test void stagedAnalysisChecksIncludedUrlTargetWithoutInspectingAppContents() throws Exception {
+        Fixture f=fixture("selective","");
+        Files.writeString(f.index,Files.readString(f.index).replace("</publish>","<include>apps/sample/</include></publish>"));
+        f.writeSourceAndOutput("index.html","<html><a href='/apps/sample/'>App</a></html>");
+        f.writeSourceAndOutput("apps/sample/index.html","<html><script src='missing-app-runtime.js'></script></html>");
+        f.writeSourceAndOutput("apps/sample/unused.txt","keep me");
+        PublishingAnalysis.AnalysisResult analysis=PublishingAnalysis.reportWithResult(f.index,f.dest,f.shared);
+        assertTrue(analysis.missingReferences().isEmpty(),analysis.missingReferences().toString());
+        SelectivePublisher.Result result=SelectivePublisher.execute(f.index,f.dest,f.shared,analysis,PublishingAnalysis.options(f.index));
+        assertTrue(result.promoted(),result.blockers().toString());
+        assertTrue(Files.isRegularFile(f.dest.resolve("apps/sample/index.html")));
+        assertTrue(Files.isRegularFile(f.dest.resolve("apps/sample/unused.txt")));
+        var staged=PublishingAnalysis.inspect(f.index,f.dest,f.shared);
+        assertTrue(staged.missingReferences().isEmpty(),staged.missingReferences().toString());
+    }
+
     @Test void computedJavaScriptResourceStillBlocksSelectivePublishing() throws Exception {
         Fixture f=fixture("selective","");
         f.writeSourceAndOutput("index.html","<html><script src='app.js'></script></html>");

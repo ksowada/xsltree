@@ -39,11 +39,12 @@ public final class PublishingAnalysis {
     /** Optional deployment mode; uncertainty requires an explicit configuration acknowledgement. */
     public record Options(boolean selective, boolean reviewUncertain) {}
     public record AnalysisResult(Path manifestPath, List<String> requiredFiles, List<String> destinationFiles,
-            List<String> missingReferences, List<String> uncertainDependencies, List<String> invalidIncludes) {
+            List<String> missingReferences, List<String> uncertainDependencies, List<String> invalidIncludes,
+            List<String> explicitFiles) {
         public AnalysisResult {
             requiredFiles=List.copyOf(requiredFiles); destinationFiles=List.copyOf(destinationFiles);
             missingReferences=List.copyOf(missingReferences); uncertainDependencies=List.copyOf(uncertainDependencies);
-            invalidIncludes=List.copyOf(invalidIncludes);
+            invalidIncludes=List.copyOf(invalidIncludes); explicitFiles=List.copyOf(explicitFiles);
         }
     }
     private final Path root;
@@ -53,6 +54,7 @@ public final class PublishingAnalysis {
     private final Map<String, Entry> entries = new TreeMap<>();
     private final Set<String> roots = new LinkedHashSet<>();
     private final Set<String> visited = new LinkedHashSet<>();
+    private final Set<String> explicitFiles = new LinkedHashSet<>();
     private final Set<String> datasetUrlProperties = new LinkedHashSet<>();
     private final ArrayDeque<String> pending = new ArrayDeque<>();
     private final List<Map<String, String>> missing = new ArrayList<>(), uncertain = new ArrayList<>(), collisions = new ArrayList<>();
@@ -139,7 +141,7 @@ public final class PublishingAnalysis {
         List<String> uncertainFindings=uncertain.stream().map(m->m.get("from")+": "+m.get("detail")).toList();
         List<String> badIncludes=publishingIncludes.values().stream().filter(e->!e.status.equals("included"))
                 .map(e->e.path+": "+e.status+(e.detail==null?"":" — "+e.detail)).toList();
-        return new AnalysisResult(manifest,required,files,missingFindings,uncertainFindings,badIncludes);
+        return new AnalysisResult(manifest,required,files,missingFindings,uncertainFindings,badIncludes,new ArrayList<>(explicitFiles));
     }
 
     private void run(Path indexXml) throws IOException {
@@ -234,6 +236,7 @@ public final class PublishingAnalysis {
     }
     private void addExplicitFile(Path relative,String origin) throws IOException {
         String path=relative.toString().replace('\\','/');
+        explicitFiles.add(path);
         Entry e=entries.computeIfAbsent(path,k->new Entry(k,"required-explicit-include","website source"));
         if(!e.classification.equals("required-generated-page") && !e.classification.equals("required-cms-artifact") && !e.classification.equals("required-cms-resource")) {
             e.classification="required-explicit-include";
@@ -246,7 +249,7 @@ public final class PublishingAnalysis {
             String detail="Included output path escapes dest/ through a symlink: "+path;
             missing.add(record("index.xml <publish>",detail)); recordInclude(origin,"invalid",detail);
         }
-        else if(Files.isRegularFile(safeOutput)) pending.add(path);
+        else if(Files.isRegularFile(safeOutput)) { /* Explicit content is opaque to dependency analysis. */ }
         else {
             String detail="Included source file is absent from dest/: "+path;
             missing.add(record("index.xml <publish>",detail)); recordInclude(origin,"missing",detail);
@@ -262,7 +265,13 @@ public final class PublishingAnalysis {
         roots.add(clean); Entry e=entries.computeIfAbsent(clean,k->new Entry(k,type,producer)); e.classification=type; e.producer=producer; e.root=true;
         if(Files.isRegularFile(root.resolve(clean))) pending.add(clean); else missing.add(record("index.xml",clean));
     }
+    private boolean isExplicit(String path) {
+        if(explicitFiles.contains(path)) return true;
+        for(String included:explicitFiles) if(path.startsWith(included+"/")) return true;
+        return false;
+    }
     private void scan(String rel) throws IOException {
+        if(isExplicit(rel)) return;
         if(!visited.add(rel)) return;
         Path file=root.resolve(rel); if(!Files.isRegularFile(file)) return;
         String lower=rel.toLowerCase(Locale.ROOT);
@@ -401,7 +410,7 @@ public final class PublishingAnalysis {
             Entry e=entries.computeIfAbsent(rel,k->new Entry(k,producer(k).equals("website source")?"required-copied-asset":"required-copied-asset",producer(k)));
             if(e.classification.startsWith("unreferenced")) e.classification="required-copied-asset";
             if(!Files.isRegularFile(resolved)) { missing.add(record(from,value)); return; }
-            if(rel.toLowerCase(Locale.ROOT).endsWith(".html")||rel.toLowerCase(Locale.ROOT).endsWith(".css")||rel.toLowerCase(Locale.ROOT).endsWith(".js")||rel.toLowerCase(Locale.ROOT).endsWith(".mjs")||rel.toLowerCase(Locale.ROOT).endsWith(".svg")) pending.add(rel);
+            if(!isExplicit(rel) && (rel.toLowerCase(Locale.ROOT).endsWith(".html")||rel.toLowerCase(Locale.ROOT).endsWith(".css")||rel.toLowerCase(Locale.ROOT).endsWith(".js")||rel.toLowerCase(Locale.ROOT).endsWith(".mjs")||rel.toLowerCase(Locale.ROOT).endsWith(".svg"))) pending.add(rel);
         } catch(Exception ex) { uncertain.add(record(from,"Unresolved "+kind+" reference: "+value)); }
     }
     private String resolveUrlPath(String from,String decoded) {

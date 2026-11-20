@@ -9,6 +9,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -23,6 +24,10 @@ public final class SeoDiagnostics {
 
     /** Scans every generated .html file in stable path order without changing it. */
     public static void report(Path websiteRoot) {
+        report(websiteRoot,Set.of());
+    }
+    /** Explicitly included files retain their supplied content and are excluded from generated-page checks. */
+    public static void report(Path websiteRoot,Set<String> explicitFiles) {
         Path root = websiteRoot.toAbsolutePath().normalize();
         System.out.println();
         System.out.println("=== SeoDiagnostics ===");
@@ -31,6 +36,7 @@ public final class SeoDiagnostics {
         try (var paths = Files.walk(root)) {
             for (Path file : paths.filter(Files::isRegularFile)
                     .filter(p -> p.getFileName().toString().toLowerCase(Locale.ROOT).endsWith(".html"))
+                    .filter(p -> !explicitFiles.contains(root.relativize(p).toString().replace('\\','/')))
                     .sorted(Comparator.comparing(p -> root.relativize(p).toString().replace('\\', '/'))).toList()) {
                 String relative = root.relativize(file).toString().replace('\\', '/');
                 inspect(relative, Files.readString(file), pages, findings);

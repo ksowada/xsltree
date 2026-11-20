@@ -225,6 +225,14 @@ public class Cms {
             System.exit(1);
         }
 
+        // Reapply includes after generation so CMS transforms cannot replace explicitly supplied bytes.
+        try {
+            FileUtil.copyPublishingIncludes(inputFile.toPath(),sourceDir.toPath(),outputDir.toPath());
+        } catch(IOException ex) {
+            error("Could not copy explicit publishing includes.",ex);
+            System.exit(1);
+        }
+
         // Analyze the full-copy output before selective staging; this analysis defines candidate roots.
         PublishingAnalysis.AnalysisResult publishingResult=null;
         try {
@@ -256,8 +264,9 @@ public class Cms {
             }
         }
         // Diagnostics describe the active published tree: full dest/ in full mode, promoted dest/ in selective mode.
-        ImageDiagnostics.report(outputDir.toPath());
-        SeoDiagnostics.report(outputDir.toPath());
+        Set<String> explicitFiles=publishingResult==null?Set.of():Set.copyOf(publishingResult.explicitFiles());
+        ImageDiagnostics.report(outputDir.toPath(),explicitFiles);
+        SeoDiagnostics.report(outputDir.toPath(),explicitFiles);
         System.out.println("=== CMS completed successfully ===");
     }
 

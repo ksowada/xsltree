@@ -7,6 +7,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -21,6 +22,10 @@ public final class ImageDiagnostics {
 
     /** Scans generated HTML only; diagnostics are best-effort and never change build status. */
     public static void report(Path websiteRoot) {
+        report(websiteRoot,Set.of());
+    }
+    /** Explicitly included files are copied as supplied and are outside generated-image diagnostics. */
+    public static void report(Path websiteRoot,Set<String> explicitFiles) {
         Path root = websiteRoot.toAbsolutePath().normalize();
         System.out.println();
         System.out.println("=== ImageDiagnostics ===");
@@ -30,7 +35,8 @@ public final class ImageDiagnostics {
         List<Warning> unavailable = new ArrayList<>();
         try (var paths = Files.walk(root)) {
             for (Path page : paths.filter(Files::isRegularFile)
-                    .filter(p -> p.getFileName().toString().toLowerCase(Locale.ROOT).endsWith(".html")).toList()) {
+                    .filter(p -> p.getFileName().toString().toLowerCase(Locale.ROOT).endsWith(".html"))
+                    .filter(p -> !explicitFiles.contains(root.relativize(p).toString().replace('\\','/'))).toList()) {
                 pages++;
                 String html = Files.readString(page);
                 Matcher tags = IMG.matcher(html);
