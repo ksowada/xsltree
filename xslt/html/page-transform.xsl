@@ -183,6 +183,11 @@
                 <script defer="defer">
                     var _paq = window._paq = window._paq || [];
                     /* tracker methods like "setCustomDimension" should be called before "trackPageView" */
+                    <!-- Opt-in cookieless tracking: disableCookies must precede trackPageView so that the
+                         first request already sets no cookies. Sites without the flag keep the previous output. -->
+                    <xsl:if test="normalize-space($all/matomo/disableCookies) = 'true'">
+                    _paq.push(['disableCookies']);
+                    </xsl:if>
                     _paq.push(['trackPageView']);
                     _paq.push(['enableLinkTracking']);
                     (function() {
