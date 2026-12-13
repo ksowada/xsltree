@@ -355,7 +355,7 @@ function buildPageNavigation(data) {
     const nextItem = flatList[currentIndex + 1] || null;
     const parentItem = currentItem.parent;
 
-    const createLink = (item, prefix) => {
+    const createLink = (item, arrow, label) => {
         if (!item) {
             const span = document.createElement('span');
             span.className = 'nav-placeholder';
@@ -363,11 +363,18 @@ function buildPageNavigation(data) {
         }
         const a = document.createElement('a');
         a.href = shortenLink(item.link);
-        a.textContent = `${prefix} ${item.title}`;
+        const indicator = document.createElement('span');
+        indicator.className = 'page-nav-arrow';
+        indicator.setAttribute('aria-hidden', 'true');
+        indicator.textContent = arrow;
+        const description = document.createElement('span');
+        description.className = 'page-nav-label';
+        description.textContent = `${label} ${item.title}`;
+        a.append(indicator, description);
         return a;
     };
 
-    pageNavContainer.appendChild(createLink(prevItem, '← Vorherige:'));
-    pageNavContainer.appendChild(createLink(parentItem, '↑ Übergeordnet:'));
-    pageNavContainer.appendChild(createLink(nextItem, 'Nächste: →'));
+    pageNavContainer.appendChild(createLink(prevItem, '←', 'Vorherige:'));
+    pageNavContainer.appendChild(createLink(parentItem, '↑', 'Übergeordnet:'));
+    pageNavContainer.appendChild(createLink(nextItem, '→', 'Nächste:'));
 }

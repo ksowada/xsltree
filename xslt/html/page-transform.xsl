@@ -233,6 +233,12 @@
                     <xsl:with-param name="page" select="$page"/>
                     <xsl:with-param name="rootImg" select="$rootImg"/>
                 </xsl:apply-templates>
+                <!-- Keep page navigation with the article, before generated discovery sections. -->
+                <xsl:if test="not($page/@link = 'index.html')">
+                    <div class="page-nav-container">
+                        <nav class="page-nav" id="pageNav" aria-label="Seiten-Navigation"></nav>
+                    </div>
+                </xsl:if>
                 <xsl:if test="$page/page and not($page/@link = 'index.html')">
                     <h2>Unterkategorien</h2>
                     <div class="card-container">
@@ -267,12 +273,6 @@
                 <div id="related-topics" class="related-topics-container"></div>
             </main>
 
-            <!-- footer insert -->
-            <xsl:call-template name="menu-footer">
-                <xsl:with-param name="scriptPrefix" select="$scriptPrefix"/>
-                <xsl:with-param name="all" select="$all"/>
-                <xsl:with-param name="page" select="$page"/>
-            </xsl:call-template>
         </body>
     </xsl:template>
 
@@ -437,18 +437,6 @@
                         <span>Effizient unterwegs</span>
                     </div>
                 </div>
-            </div>
-        </xsl:if>
-    </xsl:template>
-
-    <xsl:template name="menu-footer">
-        <xsl:param name="scriptPrefix"/>
-        <xsl:param name="all"/>
-        <xsl:param name="page"/>
-        <!-- Seiten-Navigation vor dem Footer nur auf Unterseiten -->
-        <xsl:if test="not($page/@link = 'index.html')">
-            <div class="page-nav-container">
-                <nav class="page-nav" id="pageNav" aria-label="Seiten-Navigation"></nav>
             </div>
         </xsl:if>
     </xsl:template>
