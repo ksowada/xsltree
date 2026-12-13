@@ -157,6 +157,16 @@ public class Cms {
         }
         artifact("SourceTimestampIndexer", timestampsFile);
 
+        // Hash CSS/JS after source and shared resources are in dest; pages opt in to "?v=" URLs via <all><assetVersioning>.
+        File assetVersionsFile = new File(outputDir, "asset-versions.xml");
+        try {
+            AssetVersionIndexer.write(outputDir.toPath(), assetVersionsFile.toPath());
+        } catch (IOException ex) {
+            error("Could not generate asset version index.", ex);
+            System.exit(1);
+        }
+        artifact("AssetVersionIndexer", assetVersionsFile);
+
         // Enhance site pages with shared metadata and scripts after their resources and image index are ready.
         xslInputFile = inputFile;
         xslOutputFile = new File(outputDir, "temp.xml");
@@ -173,6 +183,7 @@ public class Cms {
             Map<String, Object> params = new HashMap<>();
             params.put("imageDimensionsFile", imageDimensionsFile.toURI().toString());
             params.put("timestampsFile", timestampsFile.toURI().toString());
+            params.put("assetVersionsFile", assetVersionsFile.toURI().toString());
             params.put("sitemapHtmlFile", sitemapTransformInput.toUri().toString());
             params.put("sitemapOutputFile", sitemapHtmlFile.toURI().toString());
             XsltRunner.transform(xslInputFile, xsltFile, xslOutputFile, params);

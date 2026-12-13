@@ -19,6 +19,24 @@
     <xsl:variable name="sourceTimestamps" select="if ($timestampsFile != '' and doc-available($timestampsFile)) then doc($timestampsFile)/timestamps/page else ()"/>
     <xsl:variable name="dimDoc" select="if ($imageDimensionsFile != '' and doc-available($imageDimensionsFile)) then doc($imageDimensionsFile) else if (doc-available('image-dimensions.xml')) then doc('image-dimensions.xml') else ()"/>
     <xsl:key name="image-dim" match="image" use="@path"/>
+    <!-- Cache busting (opt-in per site via <all><assetVersioning>true</assetVersioning>): Java writes a short
+         content hash per dest CSS/JS file; local stylesheet/script URLs get "?v=hash". Sites without the flag
+         keep their previous output. -->
+    <xsl:param name="assetVersionsFile" select="''"/>
+    <xsl:variable name="assetVersioning" select="normalize-space(/pages/all/assetVersioning) = 'true'"/>
+    <xsl:variable name="assetDoc" select="if ($assetVersioning and $assetVersionsFile != '' and doc-available($assetVersionsFile)) then doc($assetVersionsFile) else ()"/>
+    <xsl:key name="asset-version" match="asset" use="@path"/>
+
+    <!-- Append "?v=hash" to a local CSS/JS URL as seen from the page at $pageLink; other URLs are returned unchanged. -->
+    <xsl:function name="func:assetUrl">
+        <xsl:param name="url"/>
+        <xsl:param name="pageLink"/>
+        <xsl:variable name="u" select="string($url)"/>
+        <xsl:variable name="local" select="exists($assetDoc) and $u != '' and not(contains($u, '?')) and not(contains($u, '#')) and not(starts-with($u, '//')) and not(matches($u, '^[a-zA-Z][a-zA-Z0-9+.-]*:'))"/>
+        <xsl:variable name="resolved" select="if ($local) then replace(substring-after(resolve-uri($u, concat('http://dummy/', $pageLink)), 'http://dummy/'), '%20', ' ') else ''"/>
+        <xsl:variable name="v" select="if ($resolved != '') then string((key('asset-version', $resolved, $assetDoc)/@v)[1]) else ''"/>
+        <xsl:sequence select="if ($v != '') then concat($u, '?v=', $v) else $u"/>
+    </xsl:function>
 
     <!-- Pass site metadata and root-page context through the page tree for each generated document. -->
     <xsl:template match="/pages">
@@ -154,16 +172,16 @@
             </script>
             <xsl:text>&#10;</xsl:text>
             <!-- Script einfügen -->
-            <script src="{func:pathToRoot($scriptPrefix,'header.js')}"
+            <script src="{func:assetUrl(func:pathToRoot($scriptPrefix,'header.js'), $page/@link)}"
                     data-menu-url="{func:pathToRoot($scriptPrefix,'index.json')}" defer="defer"/>
             <xsl:text>&#10;</xsl:text>
             <script src="{func:pathToRoot($scriptPrefix,'keywords-data.js')}" defer="defer"/>
             <xsl:text>&#10;</xsl:text>
-            <script src="{func:pathToRoot($scriptPrefix,'keywords.js')}" defer="defer"/>
+            <script src="{func:assetUrl(func:pathToRoot($scriptPrefix,'keywords.js'), $page/@link)}" defer="defer"/>
             <xsl:text>&#10;</xsl:text>
-            <link rel="stylesheet" href="{func:pathToRoot($scriptPrefix,'menu.css')}"/>
+            <link rel="stylesheet" href="{func:assetUrl(func:pathToRoot($scriptPrefix,'menu.css'), $page/@link)}"/>
             <xsl:text>&#10;</xsl:text>
-            <link rel="stylesheet" href="{func:pathToRoot($scriptPrefix,'keywords.css')}"/>
+            <link rel="stylesheet" href="{func:assetUrl(func:pathToRoot($scriptPrefix,'keywords.css'), $page/@link)}"/>
             <!--       <link rel="stylesheet" href="{func:pathToRoot($scriptPrefix,'style.css')}"/>-->
 
             <!-- <script type="application/ld+json"> -->
@@ -606,6 +624,12 @@
                 <xsl:with-param name="rootImg" select="$rootImg"/>
             </xsl:apply-templates>
         </img>
+    </xsl:template>
+
+    <!-- Cache busting for stylesheet and script URLs written in the source pages (e.g. style.css, scripts.min.js). -->
+    <xsl:template match="h:link/@href | h:script/@src">
+        <xsl:param name="page"/>
+        <xsl:attribute name="{local-name()}" select="func:assetUrl(., string($page/@link))"/>
     </xsl:template>
 
     <xsl:template match="*">
