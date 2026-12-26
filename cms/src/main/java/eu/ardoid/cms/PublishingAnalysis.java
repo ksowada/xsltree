@@ -280,6 +280,9 @@ public final class PublishingAnalysis {
         else if(lower.endsWith(".js")||lower.endsWith(".mjs")) scanJs(rel,Files.readString(file));
     }
     private void scanHtml(String from,String text) throws IOException {
+        // The supplemental tag scan must ignore comments, just as the HTML parser does.
+        // Otherwise disabled script tags keep obsolete source files in selective output.
+        text=Pattern.compile("(?s)<!--.*?(?:-->|$)").matcher(text).replaceAll("");
         new ParserDelegator().parse(new StringReader(text),new HTMLEditorKit.ParserCallback(){
             private void attrs(MutableAttributeSet a) { for(String key:List.of("src","href","poster","data","action","xlink:href")) { Object v=a.getAttribute(HTML.getAttributeKey(key)); if(v!=null) discover(from,v.toString(),"HTML "+key); }
                 Object ss=a.getAttribute(HTML.getAttributeKey("srcset")); if(ss!=null) for(String v:ss.toString().split(",")) { String u=v.trim().split("\\s+",2)[0]; discover(from,u,"HTML srcset"); }

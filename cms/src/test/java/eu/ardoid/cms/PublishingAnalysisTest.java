@@ -11,6 +11,27 @@ import org.junit.jupiter.api.io.TempDir;
 class PublishingAnalysisTest {
     @TempDir Path temp;
 
+    @Test void ignoresCommentedOutHtmlReferencesButKeepsLiveAssets() throws Exception {
+        Path content=temp.resolve("site/content"), dest=temp.resolve("site/dest"), shared=temp.resolve("shared");
+        Files.createDirectories(content);
+        Files.createDirectories(dest.resolve("scripts/src"));
+        Files.createDirectories(shared);
+        Files.writeString(content.resolve("index.xml"),"<pages><page link='index.html'/></pages>");
+        Files.writeString(dest.resolve("index.html"),"""
+                <html><body>
+                <!-- <script src="scripts/src/old.js"></script>
+                     <img src="missing.png"> -->
+                <script src="scripts/live.js"></script>
+                </body></html>
+                """);
+        Files.writeString(dest.resolve("scripts/src/old.js"),"");
+        Files.writeString(dest.resolve("scripts/live.js"),"");
+        var result=PublishingAnalysis.inspect(content.resolve("index.xml"),dest,shared);
+        assertFalse(result.requiredFiles().contains("scripts/src/old.js"));
+        assertTrue(result.requiredFiles().contains("scripts/live.js"));
+        assertTrue(result.missingReferences().stream().noneMatch(s->s.contains("missing.png")));
+    }
+
     @Test void reportsRootsDependenciesUncertaintyAndCandidatesDeterministically() throws Exception {
         Path site=temp.resolve("site"), content=site.resolve("content"), dest=site.resolve("dest"), shared=temp.resolve("cms-page");
         Files.createDirectories(content.resolve("nested")); Files.createDirectories(dest.resolve("nested")); Files.createDirectories(dest.resolve("css")); Files.createDirectories(dest.resolve("assets")); Files.createDirectories(dest.resolve("downloads")); Files.createDirectories(shared);
