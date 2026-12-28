@@ -13,6 +13,7 @@ import java.util.Locale;
 import java.util.Set;
 import javax.xml.XMLConstants;
 import javax.xml.parsers.DocumentBuilderFactory;
+import javax.xml.xpath.XPathFactory;
 import org.w3c.dom.Element;
 
 public class Cms {
@@ -39,6 +40,14 @@ public class Cms {
         if (!inputFile.isFile()) {
             error("Input XML file does not exist or is not a regular file: " + inputFile, null);
             System.exit(1);
+        }
+        boolean siteSearch;
+        try {
+            siteSearch = siteSearchEnabled(inputFile);
+        } catch (Exception ex) {
+            error("Could not read site search configuration in index.xml.", ex);
+            System.exit(1);
+            return;
         }
         PublishingAnalysis.Options publishingOptions;
         try {
@@ -135,6 +144,26 @@ public class Cms {
         } catch (IOException ex) {
             error("Could not copy shared page resources.", ex);
             System.exit(1);
+        }
+
+        // Optional full-text search. Its files live outside page/ so that sites without the flag do not receive
+        // them. Copy before asset hashing below, which versions the script and stylesheet URLs.
+        if (siteSearch) {
+            try {
+                FileUtil.copyDirectory(webtoolDir.toPath().resolve("page-search"), outputDir.toPath());
+            } catch (IOException ex) {
+                error("Could not copy site search resources.", ex);
+                System.exit(1);
+            }
+            xslOutputFile = new File(outputDir, "search-index.json");
+            xsltFile = new File(webtoolDir, "xslt/json/search-index.xsl");
+            transformation(inputFile, xsltFile, xslOutputFile);
+            try {
+                XsltRunner.transform(inputFile, xsltFile, xslOutputFile);
+            } catch (Exception ex) {
+                error("Search index transformation failed.", ex);
+                System.exit(1);
+            }
         }
 
         // Index source image dimensions before XSLT so pages can gain layout data without changing source assets.
@@ -288,6 +317,17 @@ public class Cms {
 
     private static void transformationLine(File input, File stylesheet, File output) {
         System.out.println(input.getName() + " => " + stylesheet.getName() + " => " + relative(output));
+    }
+
+    /** Read the opt-in {@code <all><siteSearch>true</siteSearch>}; absent or any other value means disabled. */
+    private static boolean siteSearchEnabled(File indexFile) throws Exception {
+        var factory = DocumentBuilderFactory.newInstance();
+        factory.setFeature(XMLConstants.FEATURE_SECURE_PROCESSING, true);
+        factory.setFeature("http://apache.org/xml/features/disallow-doctype-decl", true);
+        var document = factory.newDocumentBuilder().parse(indexFile);
+        // Same path as in page-transform.xsl, so Java and XSLT cannot disagree about the flag.
+        String value = XPathFactory.newInstance().newXPath().evaluate("normalize-space(/pages/all/siteSearch)", document);
+        return value.equals("true");
     }
 
     /** Count distinct indexed HTML output files that exist after the result-document transform succeeds. */

@@ -65,3 +65,20 @@ This record summarizes implementation decisions visible in recent Git history an
 **Why:** Website scripts can invoke one artifact containing the CMS and its runtime dependencies with `java -jar`.
 
 **Verified:** The README documents the artifact path and invocation, and `cms/pom.xml` declares the Shade execution and manifest transformer. The regression harness starts `Cms` with a classpath subprocess, so it does not verify the shaded JAR itself.
+
+## Optional full-text site search
+
+**Changed:** `<all><siteSearch>true</siteSearch>` enables a header search button and full-text results in the sidebar. `search-index.xsl` writes `dest/search-index.json`; `page-search/` holds the browser script and stylesheet.
+
+**Why:** The sidebar field only matched menu titles, so words found only in the page text gave no result.
+
+**Design:**
+
+- The search runs in the browser on a static JSON file. The sites are small enough that a server-side search or a search library is not justified. The file is fetched when the search field is first used.
+- XSLT builds the index from the source pages. Reading `dest/` instead would index the generated menus, cards and related topics, which repeat on many pages.
+- The search files are kept outside `page/` because every file in `page/` is copied to, and published by, every site.
+- Characters above U+FFFF (emoji) are dropped from the index. Saxon 13.0 fails with an `ArrayIndexOutOfBoundsException` when normalizing or JSON-escaping some texts containing them, for example a dash followed by an emoji.
+
+**Verified:** Regression tests cover the default (no search output), index content, selective publishing and the emoji case. Builds of ardoid.eu and football-better.com with the previous and the new CMS were byte-identical.
+
+**Limitations:** Matching is by substring without word stemming, and the interface texts are German. Searches are not reported to Matomo.

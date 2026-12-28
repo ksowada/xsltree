@@ -9,6 +9,7 @@ The CMS uses Java for orchestration and helper tasks, and Saxon-HE 13.0 for XSLT
 - A site header, navigation sidebar, breadcrumbs, and related-page cards based on `content/index.xml`.
 - Common page metadata, canonical URLs, Open Graph and Twitter metadata, and JSON-LD.
 - Source-based JSON-LD `dateModified` and XML sitemap `<lastmod>` timestamps for indexed XHTML pages; dates are omitted when a source timestamp is unavailable.
+- Optional full-text site search in the sidebar, enabled per site with `<siteSearch>`.
 - Optional Matomo tracking when both its URL and site ID are configured.
 - HTML and XML sitemaps, a browser page index, keyword/related-topic indexes, and shared CSS and JavaScript.
 - Image width and height attributes for indexed images where dimensions can be read.
@@ -23,7 +24,7 @@ The CMS is shared infrastructure. Each website keeps its own source content and 
 
 1. Deletes and recreates `dest/` and copies the index file's parent directory there. Copying excludes `node_modules/` directories and `.zip` files.
 2. Generates `dest/sitemap/index.html` and standalone navigation data at `dest/index.json` from the index XML.
-3. Copies shared resources from this repository's `page/` directory into `dest/`.
+3. Copies shared resources from this repository's `page/` directory into `dest/`. If the site enables `<siteSearch>`, it also copies `page-search/` and generates the full-text index `dest/search-index.json`.
 4. Indexes source image dimensions, then transforms each page listed in the XML. The HTML transform adds shared page structure and metadata, inserts image dimensions when available, and generates page output at each indexed `link` path.
 5. Generates `dest/sitemap.xml` and keyword/related-topic data (`keywords-data.js` and `keywords.json`), then prints non-failing image and SEO diagnostics for the completed HTML output, followed by publishing analysis. Reports are written under `build/` beside `dest/`, outside both source content and deployed output.
 
@@ -43,9 +44,10 @@ cms/
 │       ├── main/java/           CMS orchestration and Java indexers
 │       └── test/                Regression test and isolated fixture site
 ├── page/                        Shared page JavaScript and CSS
+├── page-search/                 Site search JavaScript and CSS, copied only for sites that enable it
 ├── xslt/
 │   ├── html/                    Page enhancement and HTML sitemap transforms
-│   ├── json/                    Index XML to browser-side navigation JSON
+│   ├── json/                    Browser-side navigation JSON and full-text search index
 │   ├── js/                      JavaScript-related transforms
 │   ├── xml/                     XML sitemap transform
 │   ├── util/                    Shared XSLT functions
@@ -77,6 +79,8 @@ The input is an XML document rooted at `<pages>`. Its `<all>` element holds site
       <Instagram>https://www.instagram.com/karlito.rt/</Instagram>
     </social>
     <datePublished>2026-09-26T08:00:00+01:00</datePublished>
+    <!-- Optional: full-text site search in the sidebar; off unless "true". -->
+    <siteSearch>true</siteSearch>
     <!-- Optional: both values are required to emit Matomo tracking. -->
     <matomo>
       <url>https://stats.example.com/</url>
@@ -126,6 +130,8 @@ To opt in, set attributes on the existing element:
 Omit `mode` (or use `mode="full"`) to keep full-copy output. `reviewUncertain="true"` is a deliberate acknowledgement for cases where static analysis cannot establish runtime dependencies; review the report before enabling it.
 
 JSON-LD `dateModified` and XML sitemap `<lastmod>` use the source page file's last-modified timestamp, formatted as UTC ISO 8601. The generated HTML sitemap has no source page timestamp and receives no date. The CMS does not infer `datePublished` from site-wide metadata.
+
+`<siteSearch>true</siteSearch>` in `<all>` adds a search button to the header and full-text results below the sidebar menu. The index covers the body text of all indexed source pages except the sitemap and 404 pages. Browsers download it only when a visitor uses the search field. Without the element, the generated site is unchanged: the sidebar field filters menu titles only, and no search files are published. The interface texts are German.
 
 The Matomo block is optional. Tracking is included only when both `<matomo><url>` and `<matomo><siteId>` are non-empty. The URL should be the Matomo installation base URL, normally ending in `/`.
 
@@ -209,7 +215,7 @@ The regression tests stage the compiled CMS classes and shared XSLT/page resourc
 
 On a successful invocation, the CMS deletes and recreates `dest/` after validating the argument and confirming the input XML is a regular file. It copies the input XML's parent directory into `dest/`, then writes transformed pages and generated resources there. Thus `dest/` is disposable build output: preserve any files that are not reproducible from the site's sources before running the generator.
 
-Typical generated files include `index.json`, `image-dimensions.xml`, `timestamps.xml`, `keywords-data.js`, `keywords.json`, `sitemap.xml`, `sitemap/index.html`, shared files such as `header.js` and CSS, and transformed HTML pages at their indexed paths. The shared `header.js` fetches and validates `index.json` before initializing navigation; keyword scripts initialize independently. Deploy the contents of `dest/` to the web root using the website's established process. A local website script may combine generation and deployment; the CMS JAR itself only generates output.
+Typical generated files include `index.json`, `image-dimensions.xml`, `timestamps.xml`, `keywords-data.js`, `keywords.json`, `sitemap.xml`, `sitemap/index.html`, `search-index.json` (only with `<siteSearch>`), shared files such as `header.js` and CSS, and transformed HTML pages at their indexed paths. The shared `header.js` fetches and validates `index.json` before initializing navigation; keyword scripts initialize independently. Deploy the contents of `dest/` to the web root using the website's established process. A local website script may combine generation and deployment; the CMS JAR itself only generates output.
 
 Console progress uses `input => stylesheet => output` for XSLT transformations, `ComponentName => output-file` for Java-generated artifacts, and labeled component groups for multi-step operations and diagnostics. Failure messages use `ERROR`, `WARNING` or `NOTICE`; successful generation ends with `=== CMS completed successfully ===`.
 

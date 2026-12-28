@@ -26,6 +26,9 @@
     <xsl:variable name="assetVersioning" select="normalize-space(/pages/all/assetVersioning) = 'true'"/>
     <xsl:variable name="assetDoc" select="if ($assetVersioning and $assetVersionsFile != '' and doc-available($assetVersionsFile)) then doc($assetVersionsFile) else ()"/>
     <xsl:key name="asset-version" match="asset" use="@path"/>
+    <!-- Full-text search (opt-in per site via <all><siteSearch>true</siteSearch>): Java then also supplies
+         search-index.json and the page-search/ files referenced here. Without the flag the output is unchanged. -->
+    <xsl:variable name="siteSearch" select="normalize-space(/pages/all/siteSearch) = 'true'"/>
 
     <!-- Append "?v=hash" to a local CSS/JS URL as seen from the page at $pageLink; other URLs are returned unchanged. -->
     <xsl:function name="func:assetUrl">
@@ -175,6 +178,13 @@
             <script src="{func:assetUrl(func:pathToRoot($scriptPrefix,'header.js'), $page/@link)}"
                     data-menu-url="{func:pathToRoot($scriptPrefix,'index.json')}" defer="defer"/>
             <xsl:text>&#10;</xsl:text>
+            <!-- After header.js, whose functions it uses. -->
+            <xsl:if test="$siteSearch">
+                <script src="{func:assetUrl(func:pathToRoot($scriptPrefix,'site-search.js'), $page/@link)}"
+                        data-search-url="{func:pathToRoot($scriptPrefix,'search-index.json')}" defer="defer"/>
+                <link rel="stylesheet" href="{func:assetUrl(func:pathToRoot($scriptPrefix,'site-search.css'), $page/@link)}"/>
+                <xsl:text>&#10;</xsl:text>
+            </xsl:if>
             <script src="{func:pathToRoot($scriptPrefix,'keywords-data.js')}" defer="defer"/>
             <xsl:text>&#10;</xsl:text>
             <script src="{func:assetUrl(func:pathToRoot($scriptPrefix,'keywords.js'), $page/@link)}" defer="defer"/>
@@ -362,6 +372,15 @@
                 </nav>
 
                 <div class="header-actions">
+                    <xsl:if test="$siteSearch">
+                        <!-- Shares the tag cloud button's class so both header buttons follow the site's styling. -->
+                        <button id="search-toggle" class="tagcloud-btn" aria-label="Suche öffnen" title="Suche">
+                            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true">
+                                <circle cx="10.5" cy="10.5" r="6.5"/>
+                                <path d="M15.5 15.5 21 21"/>
+                            </svg>
+                        </button>
+                    </xsl:if>
                     <button id="tagcloud-toggle" class="tagcloud-btn" aria-label="Schlagwörter / Tag-Cloud öffnen" title="Schlagwörter-Übersicht">
                         <span>#</span>
                     </button>
@@ -386,7 +405,12 @@
             </div>
 
             <div class="search-container">
-                <input type="text" id="menu-search" class="search-input" placeholder="Menü durchsuchen..."/>
+                <input type="text" id="menu-search" class="search-input" placeholder="{if ($siteSearch) then 'Seite durchsuchen...' else 'Menü durchsuchen...'}">
+                    <xsl:if test="$siteSearch">
+                        <xsl:attribute name="aria-label">Seite durchsuchen</xsl:attribute>
+                        <xsl:attribute name="autocomplete">off</xsl:attribute>
+                    </xsl:if>
+                </input>
             </div>
 
             <nav class="tree-nav">
@@ -401,6 +425,9 @@
                     </li>
                 </ul>
                 <ul id="tree-root"></ul>
+                <xsl:if test="$siteSearch">
+                    <div id="site-search-results" class="site-search-results" hidden="hidden"></div>
+                </xsl:if>
             </nav>
         </aside>
     </xsl:template>

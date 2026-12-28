@@ -2,4 +2,4 @@
 
 - [ ] translate german comments
 - [ ] remove clutter from deploy (f.e. tdl, unused image) for deploy quality and speed
-- [ ] site search
+- [x] site search
