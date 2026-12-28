@@ -312,6 +312,10 @@ class CmsRegressionTest {
         String configuredHtml = Files.readString(site.resolve("dest/index.html"));
         assertTrue(configuredHtml.contains("stats.example.test") && configuredHtml.contains("setSiteId"),
                 "Configured Matomo tracking should be emitted.\n" + configuredHtml + "\n" + configured.output);
+        // The guard only works if it runs before the tracker script is requested.
+        int localGuard = configuredHtml.indexOf(".test(location.hostname)) return;");
+        assertTrue(localGuard >= 0 && localGuard < configuredHtml.indexOf("matomo.js"),
+                "Local previews must return before loading Matomo.\n" + configuredHtml);
 
         // Rebuild from the fixture so the disabled case cannot inherit generated edits.
         deleteTree(site);

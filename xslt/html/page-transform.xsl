@@ -219,6 +219,9 @@
                     _paq.push(['trackPageView']);
                     _paq.push(['enableLinkTracking']);
                     (function() {
+                    <!-- Local previews use the same generated pages as production, so the check must run in the
+                         browser. Returning before matomo.js is loaded keeps test visits out of the live statistics. -->
+                    if (/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)) return;
                     var u="<xsl:value-of select="$all/matomo/url"/>";
                     _paq.push(['setTrackerUrl', u+'matomo.php']);
                     _paq.push(['setSiteId', '<xsl:value-of select="$all/matomo/siteId"/>']);

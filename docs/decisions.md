@@ -26,6 +26,16 @@ This record summarizes implementation decisions visible in recent Git history an
 
 **Verified:** `emitsMatomoOnlyWhenBothSettingsArePresent` checks output with both values and output with no Matomo block. The condition is in `xslt/html/page-transform.xsl`.
 
+## No Matomo tracking on local previews
+
+**Changed:** The Matomo snippet returns before loading `matomo.js` when the hostname is `localhost`, `127.0.0.1` or `[::1]`. This applies to every site that configures Matomo.
+
+**Why:** Local previews serve the same generated pages as production, so test visits were sent to the live statistics. The check runs in the browser because the build does not know where its output will be opened.
+
+**Verified:** `emitsMatomoOnlyWhenBothSettingsArePresent` checks that the guard is emitted before the tracker is loaded.
+
+**Limitations:** Previews opened through another hostname or a LAN address are still tracked.
+
 ## Serialize JSON-LD from XSLT maps
 
 **Changed:** Hand-assembled JSON text was replaced by XSLT maps and arrays serialized with the JSON output method (commit `9ff5648`).
