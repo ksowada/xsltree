@@ -1,10 +1,11 @@
 <xsl:stylesheet
         version="3.0"
         xmlns:xsl="http://www.w3.org/1999/XSL/Transform"
+        xmlns:xs="http://www.w3.org/2001/XMLSchema"
         xmlns:h="http://www.w3.org/1999/xhtml"
         xmlns:func="urn:my-functions"
         xmlns:map="http://www.w3.org/2005/xpath-functions/map"
-        exclude-result-prefixes="func h map">   <!-- Default XHTML -->
+        exclude-result-prefixes="func h map xs">   <!-- Default XHTML -->
     <xsl:include href="../util/util.xsl"/>
     <xsl:output method="html" version="5" omit-xml-declaration="yes"/>
 
@@ -170,9 +171,11 @@
 
             <!-- scripts and css-links -->
             <xsl:text>&#10;</xsl:text>
+            <!-- uiLanguage is read by uiText() in header.js; without it the scripts use their German texts. -->
             <script>const pathToRoot = '<xsl:value-of select="func:pathToRoot($scriptPrefix,'')"/>';
-                const pathToThis = '<xsl:value-of select="$page/@link"/>';
-            </script>
+                const pathToThis = '<xsl:value-of select="$page/@link"/>';<xsl:if test="$englishLabels">
+                const uiLanguage = 'en';</xsl:if><xsl:text>
+            </xsl:text></script>
             <xsl:text>&#10;</xsl:text>
             <!-- Script einfügen -->
             <script src="{func:assetUrl(func:pathToRoot($scriptPrefix,'header.js'), $page/@link)}"
@@ -202,6 +205,7 @@
                     <xsl:with-param name="all" select="$all"/>
                     <xsl:with-param name="page" select="$page"/>
                     <xsl:with-param name="rootImg" select="$rootImg"/>
+                    <xsl:with-param name="desc" select="$desc"/>
                 </xsl:call-template>
             </xsl:if>
             <xsl:text>&#10;</xsl:text>
@@ -272,11 +276,11 @@
                 <!-- Keep page navigation with the article, before generated discovery sections. -->
                 <xsl:if test="not($page/@link = 'index.html')">
                     <div class="page-nav-container">
-                        <nav class="page-nav" id="pageNav" aria-label="Seiten-Navigation"></nav>
+                        <nav class="page-nav" id="pageNav" aria-label="{func:label('Seiten-Navigation', 'Page navigation')}"></nav>
                     </div>
                 </xsl:if>
                 <xsl:if test="$page/page and not($page/@link = 'index.html')">
-                    <h2>Unterkategorien</h2>
+                    <h2><xsl:value-of select="func:label('Unterkategorien', 'Subpages')"/></h2>
                     <div class="card-container">
                         <xsl:for-each select="$page/page">
                         <a href="{func:shortenUrl(func:relative-path($page/@link,@link))}">
@@ -285,7 +289,7 @@
                                 <xsl:variable name="cardImgPath" select="string(@imgsmall)"/>
                                 <xsl:variable name="cardDim" select="if ($cardImgPath != '' and $dimDoc) then key('image-dim', $cardImgPath, $dimDoc) else ()"/>
                                 <img src="{func:relative-path($page/@link,@imgsmall)}" class="card-image"
-                                     alt="{concat('Vorschaubild für ',@title)}"
+                                     alt="{concat(func:label('Vorschaubild für ', 'Preview image for '),@title)}"
                                      loading="lazy" decoding="async">
                                     <xsl:if test="$cardDim">
                                         <xsl:attribute name="width" select="$cardDim/@width"/>
@@ -339,7 +343,7 @@
         <header class="site-header">
             <div class="header-container">
                 <div class="header-left">
-                    <button id="sidebar-toggle" class="menu-toggle" aria-label="Menü öffnen" title="Menü">
+                    <button id="sidebar-toggle" class="menu-toggle" aria-label="{func:label('Menü öffnen', 'Open menu')}" title="{func:label('Menü', 'Menu')}">
                         <span>☰</span>
                     </button>
                     <a href="{func:pathToRoot($scriptPrefix,'')}" class="brand-link">
@@ -363,7 +367,7 @@
                     </a>
                 </div>
 
-                <nav class="site-nav" aria-label="Hauptnavigation">
+                <nav class="site-nav" aria-label="{func:label('Hauptnavigation', 'Main navigation')}">
                     <xsl:for-each select="root($page)/pages/page/page">
                         <a href="{func:pathToRoot($scriptPrefix, func:shortenUrl(@link))}" class="nav-item">
                             <xsl:if test="$page/ancestor-or-self::page[@link = current()/@link]">
@@ -377,14 +381,14 @@
                 <div class="header-actions">
                     <xsl:if test="$siteSearch">
                         <!-- Shares the tag cloud button's class so both header buttons follow the site's styling. -->
-                        <button id="search-toggle" class="tagcloud-btn" aria-label="Suche öffnen" title="Suche">
+                        <button id="search-toggle" class="tagcloud-btn" aria-label="{func:label('Suche öffnen', 'Open search')}" title="{func:label('Suche', 'Search')}">
                             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true">
                                 <circle cx="10.5" cy="10.5" r="6.5"/>
                                 <path d="M15.5 15.5 21 21"/>
                             </svg>
                         </button>
                     </xsl:if>
-                    <button id="tagcloud-toggle" class="tagcloud-btn" aria-label="Schlagwörter / Tag-Cloud öffnen" title="Schlagwörter-Übersicht">
+                    <button id="tagcloud-toggle" class="tagcloud-btn" aria-label="{func:label('Schlagwörter / Tag-Cloud öffnen', 'Open keywords / tag cloud')}" title="{func:label('Schlagwörter-Übersicht', 'Keyword overview')}">
                         <span>#</span>
                     </button>
                 </div>
@@ -404,13 +408,13 @@
         <aside id="sidebar" class="sidebar">
             <div class="sidebar-header">
                 <div class="sidebar-title">Navigation</div>
-                <button id="sidebar-close" class="close-btn" aria-label="Menü schließen">✕</button>
+                <button id="sidebar-close" class="close-btn" aria-label="{func:label('Menü schließen', 'Close menu')}">✕</button>
             </div>
 
             <div class="search-container">
-                <input type="text" id="menu-search" class="search-input" placeholder="{if ($siteSearch) then 'Seite durchsuchen...' else 'Menü durchsuchen...'}">
+                <input type="text" id="menu-search" class="search-input" placeholder="{if ($siteSearch) then func:label('Seite durchsuchen...', 'Search site...') else func:label('Menü durchsuchen...', 'Search menu...')}">
                     <xsl:if test="$siteSearch">
-                        <xsl:attribute name="aria-label">Seite durchsuchen</xsl:attribute>
+                        <xsl:attribute name="aria-label" select="func:label('Seite durchsuchen', 'Search site')"/>
                         <xsl:attribute name="autocomplete">off</xsl:attribute>
                     </xsl:if>
                 </input>
@@ -420,9 +424,9 @@
                 <ul class="tree-special-nav">
                     <li class="tree-node">
                         <div class="item-row">
-                            <a class="item-link open-tag-cloud" href="#" role="button" aria-label="Schlagwörter &amp; Rechner Übersicht öffnen">
+                            <a class="item-link open-tag-cloud" href="#" role="button" aria-label="{func:label('Schlagwörter &amp; Rechner Übersicht öffnen', 'Open keywords &amp; tools overview')}">
                                 <span class="item-menu-hash">#</span>
-                                <span class="item-text">Schlagwörter &amp; Rechner</span>
+                                <span class="item-text"><xsl:value-of select="func:label('Schlagwörter &amp; Rechner', 'Keywords &amp; Tools')"/></span>
                             </a>
                         </div>
                     </li>
@@ -447,11 +451,11 @@
                         <ol class="breadcrumb-list" itemscope="" itemtype="https://schema.org/BreadcrumbList">
                             <!-- Home Token -->
                             <li class="breadcrumb-item breadcrumb-home" itemprop="itemListElement" itemscope="" itemtype="https://schema.org/ListItem">
-                                <a href="{func:pathToRoot($scriptPrefix,'')}" class="breadcrumb-link" title="Startseite" aria-label="Startseite" itemprop="item">
+                                <a href="{func:pathToRoot($scriptPrefix,'')}" class="breadcrumb-link" title="{func:label('Startseite', 'Home')}" aria-label="{func:label('Startseite', 'Home')}" itemprop="item">
                                     <svg class="breadcrumb-home-icon" viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true">
                                         <path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/>
                                     </svg>
-                                    <span class="visually-hidden" itemprop="name">Startseite</span>
+                                    <span class="visually-hidden" itemprop="name"><xsl:value-of select="func:label('Startseite', 'Home')"/></span>
                                 </a>
                                 <meta itemprop="position" content="1"/>
                             </li>
@@ -493,6 +497,8 @@
         <xsl:param name="all"/>
         <xsl:param name="page"/>
         <xsl:param name="rootImg"/>
+        <!-- Same value as the page's meta description, including its index.xml fallback. -->
+        <xsl:param name="desc" as="xs:string"/>
         <xsl:if test="not($page/@schema = 'none')">
             <xsl:variable name="pageUrl" select="concat($all/address,func:shortenUrl($page/@link))"/>
             <xsl:variable name="fallbackImg" select="if (string($rootImg) != '') then $rootImg else string(($page/ancestor-or-self::pages/page[@link='index.html']/@img)[1])"/>
@@ -508,8 +514,8 @@
                             'url': $pageUrl,
                             'name': string(//h:title),
                             'headline': string(//h:title),
-                            'description': string(//h:meta[@name='description']/@content),
-                            'inLanguage': 'de-DE',
+                            'description': $desc,
+                            'inLanguage': $siteLanguageTag,
                             'publisher': map {
                                 '@type': 'Organization',
                                 'name': string($all/name),
@@ -538,7 +544,7 @@
                             'url': $pageUrl,
                             'name': string(//h:title),
                             'headline': string(//h:title),
-                            'description': string(//h:meta[@name='description']/@content),
+                            'description': $desc,
                             'isPartOf': map {
                                 '@type': 'WebSite',
                                 '@id': concat($all/address, '#website')
@@ -549,7 +555,7 @@
                                 'url': concat($all/address, $resolvedImg)
                             },
                             'mainEntityOfPage': $pageUrl,
-                            'inLanguage': 'de-DE',
+                            'inLanguage': $siteLanguageTag,
                             'publisher': map {
                                 '@type': 'Organization',
                                 'name': string($all/name),
@@ -575,7 +581,7 @@
                             map {
                                 '@type': 'ItemList',
                                 '@id': concat($pageUrl, '#topics'),
-                                'name': 'Spartipps nach Kategorien',
+                                'name': func:label('Spartipps nach Kategorien', 'Subpages'),
                                 'itemListElement': array {
                                     for $topic in $page/page
                                     return map {

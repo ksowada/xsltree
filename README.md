@@ -131,7 +131,9 @@ Omit `mode` (or use `mode="full"`) to keep full-copy output. `reviewUncertain="t
 
 JSON-LD `dateModified` and XML sitemap `<lastmod>` use the source page file's last-modified timestamp, formatted as UTC ISO 8601. The generated HTML sitemap has no source page timestamp and receives no date. The CMS does not infer `datePublished` from site-wide metadata.
 
-`<siteSearch>true</siteSearch>` in `<all>` adds a search button to the header and full-text results below the sidebar menu. The index covers the body text of all indexed source pages except the sitemap and 404 pages. Browsers download it only when a visitor uses the search field. Without the element, the generated site is unchanged: the sidebar field filters menu titles only, and no search files are published. The interface texts are German.
+`<siteSearch>true</siteSearch>` in `<all>` adds a search button to the header and full-text results below the sidebar menu. The index covers the body text of all indexed source pages except the sitemap and 404 pages. Browsers download it only when a visitor uses the search field. Without the element, the generated site is unchanged: the sidebar field filters menu titles only, and no search files are published.
+
+`<locale>` in `<all>` (for example `en_US`) sets `og:locale`, the JSON-LD `inLanguage` (`en-US`) and the language of all generated interface texts: header, sidebar, breadcrumbs, cards, HTML sitemap, keyword dialogs and site search. English is used for `en` locales and German for all others. Without `<locale>`, texts are German and `inLanguage` is `de-DE`.
 
 The Matomo block is optional. Tracking is included only when both `<matomo><url>` and `<matomo><siteId>` are non-empty. The URL should be the Matomo installation base URL, normally ending in `/`. Pages opened on `localhost`, `127.0.0.1` or `[::1]` do not load the tracker, so local previews are not counted.
 

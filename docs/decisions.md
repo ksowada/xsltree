@@ -91,4 +91,21 @@ This record summarizes implementation decisions visible in recent Git history an
 
 **Verified:** Regression tests cover the default (no search output), index content, selective publishing and the emoji case. Builds of ardoid.eu and football-better.com with the previous and the new CMS were byte-identical.
 
-**Limitations:** Matching is by substring without word stemming, and the interface texts are German. Searches are not reported to Matomo.
+**Limitations:** Matching is by substring without word stemming, and search result messages exist only in German and English. Searches are not reported to Matomo.
+
+## Interface language follows the site locale
+
+**Changed:** Generated labels and the JSON-LD `inLanguage` follow `<all><locale>` instead of being hard-coded German and `de-DE`. The JSON-LD `description` now uses the same `index.xml` fallback as the meta description; it was empty for pages without their own meta description.
+
+**Why:** The templates were written for a German site, so English sites received German headings, accessibility labels and language data.
+
+**Design:**
+
+- German and English texts stand side by side at the place of use. Two languages do not justify translation files.
+- German stays the default for a missing locale, because football-better.com is German and has none. Locales other than `en` also get German labels, while `inLanguage` follows the locale.
+- The page script variable `uiLanguage` is emitted only for English, so the HTML of German sites stays unchanged.
+- The German ItemList name `Spartipps nach Kategorien` is kept to leave spare-benzin.de unchanged. It also appears on football-better.com, where it does not fit.
+
+**Verified:** Regression tests cover English, German and missing locales. Copies of all three sites were built with the previous and the new CMS: football-better.com HTML was byte-identical, and spare-benzin.de HTML differed only in the `?v=` hashes of the changed scripts.
+
+**Limitations:** The sitemap's calculator/diagram badges and category icons are still chosen from German words in page titles.

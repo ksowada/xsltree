@@ -7,6 +7,9 @@
 (function() {
     'use strict';
 
+    // Sites may leave the sitemap out of index.xml; it then has no header.js, so uiText() is unavailable here.
+    const english = document.documentElement.lang === 'en';
+
     let allSubtreesExpanded = true;
     let totalItemsCount = 0;
 
@@ -63,7 +66,9 @@
                 const icon = toggleBtn.querySelector('.btn-icon');
                 const text = toggleBtn.querySelector('.btn-text');
                 if (icon) icon.textContent = allSubtreesExpanded ? '▼' : '▶';
-                if (text) text.textContent = allSubtreesExpanded ? 'Alle einklappen' : 'Alle ausklappen';
+                if (text) text.textContent = allSubtreesExpanded
+                    ? (english ? 'Collapse all' : 'Alle einklappen')
+                    : (english ? 'Expand all' : 'Alle ausklappen');
             });
         }
 
@@ -114,7 +119,7 @@
             });
 
             if (counterBadge) {
-                counterBadge.textContent = totalItemsCount + ' Seiten';
+                counterBadge.textContent = totalItemsCount + (english ? ' pages' : ' Seiten');
             }
             if (noResults) {
                 noResults.style.display = 'none';
@@ -164,7 +169,7 @@
         });
 
         if (counterBadge) {
-            counterBadge.textContent = matchCount === 1 ? '1 Treffer' : `${matchCount} Treffer`;
+            counterBadge.textContent = matchCount === 1 ? (english ? '1 match' : '1 Treffer') : `${matchCount} ${english ? 'matches' : 'Treffer'}`;
         }
 
         if (noResults) {

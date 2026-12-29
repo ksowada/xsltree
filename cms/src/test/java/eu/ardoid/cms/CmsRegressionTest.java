@@ -61,7 +61,7 @@ class CmsRegressionTest {
         String htmlSitemap = Files.readString(site.resolve("dest/sitemap/index.html"));
         assertTrue(htmlSitemap.contains("Guide"), "HTML sitemap should list the guide.\n" + result.output);
         assertTrue(htmlSitemap.contains("<title>Sitemap | Regression Site</title>"), "HTML sitemap title should use site metadata.\n" + htmlSitemap);
-        assertTrue(htmlSitemap.contains("Vollständige Übersicht der Seiten und Themen auf Regression Site (https://example.test/)") ,
+        assertTrue(htmlSitemap.contains("Complete overview of the pages and topics on Regression Site (https://example.test/)") ,
                 "HTML sitemap description should use site metadata.\n" + htmlSitemap);
         assertFalse(htmlSitemap.contains("spare-benzin.de"), "Shared sitemap must not contain another site's domain.\n" + htmlSitemap);
         assertTrue(htmlSitemap.contains("href=\"../guide/\"") && htmlSitemap.contains("id=\"sec-home\""),
@@ -298,7 +298,7 @@ class CmsRegressionTest {
         assertSuccess(result);
         String htmlSitemap = Files.readString(site.resolve("dest/sitemap/index.html"));
         assertTrue(htmlSitemap.contains("<title>Sitemap | this website</title>"), htmlSitemap);
-        assertTrue(htmlSitemap.contains("<strong>this website</strong> in übersichtlicher Hierarchie"), htmlSitemap);
+        assertTrue(htmlSitemap.contains("<strong>this website</strong> in a clear hierarchy"), htmlSitemap);
     }
 
     @Test
@@ -327,13 +327,63 @@ class CmsRegressionTest {
     }
 
     @Test
+    // Generated labels and structured data follow <locale>; sites without a locale keep the German default.
+    void generatedLabelsAndLanguageFollowSiteLocale() throws Exception {
+        Path index = site.resolve("content/index.xml");
+        String base = Files.readString(index).replace("</all>", "<siteSearch>true</siteSearch></all>")
+                .replace("description=\"A guide &amp; details\"/>", "description=\"A guide &amp; details\"><page title=\"Child\" link=\"guide/child.html\" description=\"Child page\"/></page>");
+        Files.copy(site.resolve("content/guide/index.html"), site.resolve("content/guide/child.html"));
+
+        Files.writeString(index, base);
+        assertSuccess(runCms(site, "content/index.xml"));
+        String guide = Files.readString(site.resolve("dest/guide/index.html"));
+        assertTrue(guide.contains("<h2>Subpages</h2>") && guide.contains("alt=\"Preview image for Child\""), guide);
+        assertTrue(guide.contains("aria-label=\"Main navigation\"") && guide.contains("const uiLanguage = 'en';"), guide);
+        assertLanguage(guide, "en-US", "Subpages");
+        assertLanguage(Files.readString(site.resolve("dest/guide/child.html")), "en-US", null);
+        for (String file : List.of("index.html", "guide/index.html", "guide/child.html", "sitemap/index.html", "keywords-data.js", "keywords.json")) {
+            String output = Files.readString(site.resolve("dest").resolve(file));
+            assertFalse(output.matches("(?s).*([äöüÄÖÜß]|Thema|Rechner|Seite|Startseite|lang=\"de\").*"), file + " contains German text.\n" + output);
+        }
+
+        for (String locale : List.of("<locale>de_DE</locale>", "")) {
+            Files.writeString(index, base.replace("<locale>en_US</locale>", locale));
+            assertSuccess(runCms(site, "content/index.xml"));
+            guide = Files.readString(site.resolve("dest/guide/index.html"));
+            assertTrue(guide.contains("<h2>Unterkategorien</h2>") && guide.contains("aria-label=\"Hauptnavigation\""), guide);
+            assertFalse(guide.contains("uiLanguage"), guide);
+            assertLanguage(guide, "de-DE", "Spartipps nach Kategorien");
+            assertTrue(Files.readString(site.resolve("dest/sitemap/index.html")).contains("in übersichtlicher Hierarchie."));
+        }
+    }
+
+    private static void assertLanguage(String html, String language, String itemListName) {
+        var graph = JsonParser.parseString(jsonLd(html, "")).getAsJsonObject().getAsJsonArray("@graph");
+        assertEquals(language, graph.get(0).getAsJsonObject().get("inLanguage").getAsString());
+        if (itemListName != null) assertEquals(itemListName, graph.get(1).getAsJsonObject().get("name").getAsString());
+    }
+
+    @Test
+    // JSON-LD uses the index description when the source page has no meta description, like the meta tag.
+    void jsonLdDescriptionFallsBackToIndexDescription() throws Exception {
+        Path guideSource = site.resolve("content/guide/index.html");
+        Files.writeString(guideSource, Files.readString(guideSource).replaceAll("<meta name=\"description\"[^>]*>", ""));
+        assertSuccess(runCms(site, "content/index.xml"));
+        String guide = Files.readString(site.resolve("dest/guide/index.html"));
+        assertTrue(guide.contains("<meta name=\"description\" content=\"A guide &amp; details\">"), guide);
+        var page = JsonParser.parseString(jsonLd(guide, "")).getAsJsonObject().getAsJsonArray("@graph").get(0).getAsJsonObject();
+        assertEquals("A guide & details", page.get("description").getAsString());
+        assertTrue(Files.readString(site.resolve("dest/index.html")).contains("\"description\":\"Home page\""), "Source meta descriptions keep precedence.");
+    }
+
+    @Test
     // Sites sharing the CMS must not receive any search output unless they opt in.
     void siteSearchIsAbsentByDefault() throws Exception {
         ProcessResult result = runCms(site, "content/index.xml");
         assertSuccess(result);
         String home = Files.readString(site.resolve("dest/index.html"));
         assertFalse(home.contains("site-search") || home.contains("search-toggle"), home);
-        assertTrue(home.contains("placeholder=\"Menü durchsuchen...\""), home);
+        assertTrue(home.contains("placeholder=\"Search menu...\""), home);
         for (String file : List.of("search-index.json", "site-search.js", "site-search.css"))
             assertFalse(Files.exists(site.resolve("dest").resolve(file)), file + " must not be generated by default.");
     }

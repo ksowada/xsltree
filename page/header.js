@@ -9,6 +9,12 @@ function shortenLink(link) {
     return pathToRoot + link + '/';
 }
 
+// German unless the generated page declares English via uiLanguage (from the site's <locale>).
+// Shared with keywords.js and site-search.js.
+function uiText(german, english) {
+    return typeof uiLanguage !== 'undefined' && uiLanguage === 'en' ? english : german;
+}
+
 /* ==========================================================================
    2. SESSION STORAGE MANAGEMENT
    ========================================================================== */
@@ -110,7 +116,7 @@ function createTreeNav(items) {
         if (item.children && item.children.length > 0) {
             const toggleBtn = document.createElement('button');
             toggleBtn.className = 'toggle-btn';
-            toggleBtn.setAttribute('aria-label', `${navigationTitle(item)} Untermenü umschalten`);
+            toggleBtn.setAttribute('aria-label', `${navigationTitle(item)} ${uiText('Untermenü umschalten', 'toggle submenu')}`);
             toggleBtn.innerHTML = '<span class="arrow-icon"></span>';
 
             toggleBtn.addEventListener('click', (e) => {
@@ -374,7 +380,7 @@ function buildPageNavigation(data) {
         return a;
     };
 
-    pageNavContainer.appendChild(createLink(prevItem, '←', 'Vorherige:'));
-    pageNavContainer.appendChild(createLink(parentItem, '↑', 'Übergeordnet:'));
-    pageNavContainer.appendChild(createLink(nextItem, '→', 'Nächste:'));
+    pageNavContainer.appendChild(createLink(prevItem, '←', uiText('Vorherige:', 'Previous:')));
+    pageNavContainer.appendChild(createLink(parentItem, '↑', uiText('Übergeordnet:', 'Up:')));
+    pageNavContainer.appendChild(createLink(nextItem, '→', uiText('Nächste:', 'Next:')));
 }

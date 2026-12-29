@@ -59,10 +59,10 @@
       <div class="kw-sheet-handle"></div>
       <div class="kw-modal-header">
         <div class="kw-modal-title-wrap">
-          <h2 class="kw-modal-title" id="kw-modal-title"># Schlagwort</h2>
-          <span class="kw-modal-badge" id="kw-modal-badge">Thema</span>
+          <h2 class="kw-modal-title" id="kw-modal-title"># ${uiText('Schlagwort', 'Keyword')}</h2>
+          <span class="kw-modal-badge" id="kw-modal-badge">${uiText('Thema', 'Topic')}</span>
         </div>
-        <button class="kw-modal-close" id="kw-modal-close" aria-label="Schließen">✕</button>
+        <button class="kw-modal-close" id="kw-modal-close" aria-label="${uiText('Schließen', 'Close')}">✕</button>
       </div>
       <div class="kw-modal-body" id="kw-modal-body"></div>
     `;
@@ -80,19 +80,19 @@
       <div class="kw-sheet-handle"></div>
       <div class="kw-modal-header">
         <div class="kw-modal-title-wrap">
-          <h2 class="kw-modal-title"># Schlagwörter & Themen</h2>
+          <h2 class="kw-modal-title"># ${uiText('Schlagwörter & Themen', 'Keywords & Topics')}</h2>
         </div>
-        <button class="kw-modal-close" id="kw-cloud-close" aria-label="Schließen">✕</button>
+        <button class="kw-modal-close" id="kw-cloud-close" aria-label="${uiText('Schließen', 'Close')}">✕</button>
       </div>
       <div class="kw-modal-body" id="kw-cloud-body">
         <div class="kw-cloud-tabs" id="kw-cloud-tabs">
-          <button class="kw-cloud-tab is-active" data-cat="all">Alle</button>
-          <button class="kw-cloud-tab" data-cat="topic">Themen</button>
-          <button class="kw-cloud-tab" data-cat="function">Rechner &amp; Tools</button>
-          <button class="kw-cloud-tab" data-cat="object">Bauteile &amp; Physik</button>
+          <button class="kw-cloud-tab is-active" data-cat="all">${uiText('Alle', 'All')}</button>
+          <button class="kw-cloud-tab" data-cat="topic">${uiText('Themen', 'Topics')}</button>
+          <button class="kw-cloud-tab" data-cat="function">${uiText('Rechner &amp; Tools', 'Calculators &amp; Tools')}</button>
+          <button class="kw-cloud-tab" data-cat="object">${uiText('Bauteile &amp; Physik', 'Components &amp; Physics')}</button>
         </div>
         <div class="search-container" style="margin-bottom: 14px;">
-          <input type="text" id="kw-cloud-search" class="search-input" placeholder="Schlagwort filtern..." autocomplete="off">
+          <input type="text" id="kw-cloud-search" class="search-input" placeholder="${uiText('Schlagwort filtern...', 'Filter keywords...')}" autocomplete="off">
         </div>
         <div class="kw-cloud-wrap" id="kw-cloud-tags"></div>
       </div>
@@ -180,11 +180,11 @@
 
     titleEl.textContent = '#' + keyword;
 
-    let catLabel = 'Thema';
+    let catLabel = uiText('Thema', 'Topic');
     if (data.toolType === 'rechner') {
-      catLabel = 'Rechner';
+      catLabel = uiText('Rechner', 'Calculator');
     } else if (data.toolType === 'diagramm') {
-      catLabel = 'Diagramm';
+      catLabel = uiText('Diagramm', 'Diagram');
     } else {
       const catInfo = KEYWORDS_DATA.categories[data.category];
       if (catInfo) catLabel = catInfo.label;
@@ -201,12 +201,12 @@
     // Group describing pages by topCategory
     const groups = {};
     targetPages.forEach(item => {
-      const cat = item.topCategory || 'Hauptseite';
+      const cat = item.topCategory || uiText('Hauptseite', 'Main page');
       if (!groups[cat]) groups[cat] = [];
       groups[cat].push(item);
     });
 
-    let html = '<div style="font-size: 0.85rem; color: #64748b; margin-bottom: 12px; font-weight: 600; letter-spacing: 0.02em;">Ausführliche Beschreibung &amp; Inhalte:</div>';
+    let html = `<div style="font-size: 0.85rem; color: #64748b; margin-bottom: 12px; font-weight: 600; letter-spacing: 0.02em;">${uiText('Ausführliche Beschreibung &amp; Inhalte:', 'Detailed description &amp; content:')}</div>`;
 
     const preferredOrder = ['Fahrweise', 'Fahrphysik', 'Fahrten', 'Allgemein', 'Hauptseite'];
     const sortedCats = Object.keys(groups).sort((a, b) => {
@@ -233,7 +233,7 @@
           <a href="${pageUrl}" class="kw-item-card" data-anchor="${escapeHtml(item.anchor || '')}">
             <div class="kw-item-breadcrumbs">
               ${escapeHtml(item.breadcrumbs)}
-              ${isCurrent ? ' <span style="color: #0284c7; font-weight: 700;">(Hier auf dieser Seite)</span>' : ''}
+              ${isCurrent ? ` <span style="color: #0284c7; font-weight: 700;">${uiText('(Hier auf dieser Seite)', '(On this page)')}</span>` : ''}
             </div>
             <div class="kw-item-title">${escapeHtml(item.title)}</div>
             ${item.description ? `<p class="kw-item-desc">${escapeHtml(item.description)}</p>` : ''}
@@ -334,12 +334,12 @@
     }
 
     if (keywordsList.length === 0) {
-      tagsContainer.innerHTML = '<p style="color: #94a3b8; text-align: center; width: 100%; padding: 20px;">Keine Einträge gefunden.</p>';
+      tagsContainer.innerHTML = `<p style="color: #94a3b8; text-align: center; width: 100%; padding: 20px;">${uiText('Keine Einträge gefunden.', 'No entries found.')}</p>`;
       return;
     }
 
     // Sort alphabetically for clean overview
-    keywordsList.sort((a, b) => a.name.localeCompare(b.name, 'de'));
+    keywordsList.sort((a, b) => a.name.localeCompare(b.name, uiText('de', 'en')));
 
     let html = '';
     keywordsList.forEach(k => {
@@ -351,7 +351,7 @@
       }
 
       html += `
-        <span class="kw kw-cloud-tag" keyword="${escapeHtml(k.name)}" category="${escapeHtml(k.category)}" title="${k.describingPages ? k.describingPages.length : 1} Seite(n)">
+        <span class="kw kw-cloud-tag" keyword="${escapeHtml(k.name)}" category="${escapeHtml(k.category)}" title="${k.describingPages ? k.describingPages.length : 1} ${uiText('Seite(n)', 'page(s)')}">
           ${escapeHtml(k.name)}${icon}
         </span>
       `;
@@ -389,8 +389,8 @@
 
     let html = `
       <div class="related-topics-header">
-        <h2 class="related-topics-title">Ähnliche Themen &amp; Rechner</h2>
-        <p class="related-topics-subtitle">Automatisch ermittelt anhand gemeinsamer Schlagworte</p>
+        <h2 class="related-topics-title">${uiText('Ähnliche Themen &amp; Rechner', 'Related Topics &amp; Tools')}</h2>
+        <p class="related-topics-subtitle">${uiText('Automatisch ermittelt anhand gemeinsamer Schlagworte', 'Automatically selected by shared keywords')}</p>
       </div>
       <div class="related-grid">
     `;

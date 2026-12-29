@@ -72,5 +72,18 @@ string($file)
             replace($url, 'index\.html$', ''),'\.html$','')"/>
   </xsl:function>
 
+  <!-- Generated interface text follows <all><locale>. German is the default because sites without a locale
+       (and locales without a translation) have always received it. -->
+  <xsl:variable name="siteLocale" select="normalize-space(/pages/all/locale)"/>
+  <xsl:variable name="englishLabels" select="matches($siteLocale, '^en([_-]|$)', 'i')"/>
+  <xsl:function name="func:label" as="xs:string">
+    <xsl:param name="german" as="xs:string"/>
+    <xsl:param name="english" as="xs:string"/>
+    <xsl:sequence select="if ($englishLabels) then $english else $german"/>
+  </xsl:function>
+
+  <!-- BCP 47 language tag for structured data, e.g. en_US becomes en-US. -->
+  <xsl:variable name="siteLanguageTag" select="if ($siteLocale != '') then translate($siteLocale, '_', '-') else 'de-DE'"/>
+
 
 </xsl:stylesheet>

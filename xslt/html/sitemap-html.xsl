@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<xsl:stylesheet version="3.0"
+<!-- expand-text: the {func:label('German', 'English')} text below follows the site's locale. -->
+<xsl:stylesheet version="3.0" expand-text="yes"
     xmlns:xsl="http://www.w3.org/1999/XSL/Transform"
     xmlns:func="urn:my-functions"
     exclude-result-prefixes="func">
@@ -15,10 +16,10 @@
         <xsl:variable name="metaPages" select="page[@link!='index.html' and @link!='404.html' and @link!='sitemap/index.html']"/>
         <xsl:variable name="totalCount" select="count(//page[not(@link='404.html') and not(@link='sitemap/index.html')])"/>
 
-        <html xmlns="http://www.w3.org/1999/xhtml" xml:lang="de" lang="de">
+        <html xmlns="http://www.w3.org/1999/xhtml" xml:lang="{func:label('de', 'en')}" lang="{func:label('de', 'en')}">
             <head>
                 <title><xsl:value-of select="concat('Sitemap | ', $siteName)"/></title>
-                <meta name="description" content="{if ($siteAddress != '') then concat('Vollständige Übersicht der Seiten und Themen auf ', $siteName, ' (', $siteAddress, ') in übersichtlicher hierarchischer Struktur.') else concat('Vollständige Übersicht der Seiten und Themen auf ', $siteName, ' in übersichtlicher hierarchischer Struktur.')}"/>
+                <meta name="description" content="{concat(func:label('Vollständige Übersicht der Seiten und Themen auf ', 'Complete overview of the pages and topics on '), $siteName, if ($siteAddress != '') then concat(' (', $siteAddress, ')') else '', func:label(' in übersichtlicher hierarchischer Struktur.', ' in a clear hierarchical structure.'))}"/>
                 <link rel="stylesheet" href="../style.css"/>
                 <link rel="stylesheet" href="../sitemap.css"/>
                 <script src="../sitemap.js" defer="defer">&#160;</script>
@@ -28,16 +29,16 @@
                     <!-- Hero / Intro -->
                     <header class="sitemap-hero">
                         <div class="sitemap-hero-icon" aria-hidden="true">🗺️</div>
-                        <h1 class="sitemap-title">Sitemap &amp; Inhaltsverzeichnis</h1>
+                        <h1 class="sitemap-title">{func:label('Sitemap &amp; Inhaltsverzeichnis', 'Sitemap &amp; Table of Contents')}</h1>
                         <p class="sitemap-lead">
-                            Vollständige Übersicht aller Seiten und Themen auf <strong><xsl:value-of select="$siteName"/></strong> in übersichtlicher Hierarchie.
+                            {func:label('Vollständige Übersicht aller Seiten und Themen auf', 'Complete overview of all pages and topics on')} <strong><xsl:value-of select="$siteName"/></strong> {func:label('in übersichtlicher Hierarchie.', 'in a clear hierarchy.')}
                         </p>
 
                         <!-- Quick Jump Bar -->
-                        <nav class="sitemap-quicknav" aria-label="Schnellzugriff auf Kategorien">
-                            <span class="quicknav-label">Schnellzugriff:</span>
+                        <nav class="sitemap-quicknav" aria-label="{func:label('Schnellzugriff auf Kategorien', 'Quick access to categories')}">
+                            <span class="quicknav-label">{func:label('Schnellzugriff:', 'Quick access:')}</span>
                             <div class="quicknav-chips">
-                                <a href="#sec-home" class="quicknav-chip">🏠 Startseite</a>
+                                <a href="#sec-home" class="quicknav-chip">🏠 {func:label('Startseite', 'Home')}</a>
                                 <xsl:for-each select="$homePage/page">
                                     <xsl:variable name="catId" select="replace(replace(@link, '/index\.html$', ''), '/', '-')"/>
                                     <xsl:variable name="catIcon">
@@ -52,7 +53,7 @@
                                         <xsl:value-of select="concat($catIcon, @title)"/>
                                     </a>
                                 </xsl:for-each>
-                                <a href="#sec-meta" class="quicknav-chip">ℹ️ Rechtliches &amp; Kontakt</a>
+                                <a href="#sec-meta" class="quicknav-chip">ℹ️ {func:label('Rechtliches &amp; Kontakt', 'Legal &amp; Contact')}</a>
                             </div>
                         </nav>
 
@@ -60,16 +61,16 @@
                         <div class="sitemap-toolbar">
                             <div class="sitemap-search-wrap">
                                 <span class="search-icon" aria-hidden="true">🔍</span>
-                                <input type="search" id="sitemap-search" class="sitemap-search-input" placeholder="In Sitemap suchen (z. B. Rechner, Motor, Autobahn, Rollwiderstand...)" aria-label="In Sitemap suchen" autocomplete="off"/>
-                                <button type="button" id="sitemap-clear-search" class="sitemap-clear-btn" aria-label="Suche zurücksetzen" style="display:none;">✕</button>
+                                <input type="search" id="sitemap-search" class="sitemap-search-input" placeholder="{func:label('In Sitemap suchen (z. B. Rechner, Motor, Autobahn, Rollwiderstand...)', 'Search sitemap...')}" aria-label="{func:label('In Sitemap suchen', 'Search sitemap')}" autocomplete="off"/>
+                                <button type="button" id="sitemap-clear-search" class="sitemap-clear-btn" aria-label="{func:label('Suche zurücksetzen', 'Reset search')}" style="display:none;">✕</button>
                             </div>
                             <div class="sitemap-toolbar-actions">
-                                <button type="button" id="sitemap-toggle-subtrees" class="sitemap-action-btn" aria-label="Alle Unterebenen ein- oder ausklappen">
+                                <button type="button" id="sitemap-toggle-subtrees" class="sitemap-action-btn" aria-label="{func:label('Alle Unterebenen ein- oder ausklappen', 'Expand or collapse all sublevels')}">
                                     <span class="btn-icon">▼</span>
-                                    <span class="btn-text">Alle einklappen</span>
+                                    <span class="btn-text">{func:label('Alle einklappen', 'Collapse all')}</span>
                                 </button>
-                                <span id="sitemap-counter" class="sitemap-counter-badge" title="Gesamtzahl aller indizierten Seiten">
-                                    <xsl:value-of select="concat($totalCount, ' Seiten')"/>
+                                <span id="sitemap-counter" class="sitemap-counter-badge" title="{func:label('Gesamtzahl aller indizierten Seiten', 'Total number of indexed pages')}">
+                                    <xsl:value-of select="concat($totalCount, func:label(' Seiten', if ($totalCount = 1) then ' page' else ' pages'))"/>
                                 </span>
                             </div>
                         </div>
@@ -91,7 +92,7 @@
                             </div>
                             <div class="card-body">
                                 <div class="card-meta">
-                                    <span class="sitemap-badge badge-root">Portal-Startseite</span>
+                                    <span class="sitemap-badge badge-root">{func:label('Portal-Startseite', 'Home page')}</span>
                                 </div>
                                 <h2 class="card-title">
                                     <a href="{func:shortenUrl(func:relative-path('sitemap/index.html', $homePage/@link))}">
@@ -120,8 +121,8 @@
                                     <div class="cat-banner-inner">
                                         <div class="cat-banner-body">
                                             <div class="cat-badge-row">
-                                                <span class="sitemap-badge badge-cat">Hauptkategorie <xsl:value-of select="$catIndex"/></span>
-                                                <span class="sitemap-badge badge-count"><xsl:value-of select="$subCount"/> Themen &amp; Rechner</span>
+                                                <span class="sitemap-badge badge-cat">{func:label('Hauptkategorie', 'Main category')} <xsl:value-of select="$catIndex"/></span>
+                                                <span class="sitemap-badge badge-count"><xsl:value-of select="$subCount"/> {func:label('Themen &amp; Rechner', 'topics &amp; tools')}</span>
                                             </div>
                                             <h2 class="cat-title">
                                                 <a href="{$catLink}">
@@ -155,8 +156,8 @@
                     <!-- Meta / Service Pages Section -->
                     <section class="sitemap-section meta-section" id="sec-meta">
                         <div class="meta-section-header">
-                            <h2 class="meta-section-title">Rechtliches, Kontakt &amp; Service</h2>
-                            <p class="meta-section-desc">Impressum, Datenschutzerklärung und Kontaktmöglichkeiten.</p>
+                            <h2 class="meta-section-title">{func:label('Rechtliches, Kontakt &amp; Service', 'Legal, Contact &amp; Service')}</h2>
+                            <p class="meta-section-desc">{func:label('Impressum, Datenschutzerklärung und Kontaktmöglichkeiten.', 'Legal notice, privacy policy and contact options.')}</p>
                         </div>
                         <div class="meta-cards-grid">
                             <xsl:for-each select="$metaPages">
@@ -183,7 +184,7 @@
                                                     <xsl:value-of select="@description"/>
                                                 </xsl:when>
                                                 <xsl:otherwise>
-                                                    <xsl:value-of select="concat('Rechtliche Informationen und Hinweise zu ', @title, '.')"/>
+                                                    <xsl:value-of select="concat(func:label('Rechtliche Informationen und Hinweise zu ', 'Legal information and notes about '), @title, '.')"/>
                                                 </xsl:otherwise>
                                             </xsl:choose>
                                         </p>
@@ -196,9 +197,9 @@
                     <!-- No Results Placeholder for Live Search -->
                     <div id="sitemap-no-results" class="sitemap-no-results" style="display:none;">
                         <div class="no-results-icon" aria-hidden="true">🔍</div>
-                        <h3>Keine passenden Seiten gefunden</h3>
-                        <p>Bitte versuchen Sie einen anderen Suchbegriff oder leeren Sie das Suchfeld.</p>
-                        <button type="button" class="sitemap-reset-search-btn">Suche zurücksetzen</button>
+                        <h3>{func:label('Keine passenden Seiten gefunden', 'No matching pages found')}</h3>
+                        <p>{func:label('Bitte versuchen Sie einen anderen Suchbegriff oder leeren Sie das Suchfeld.', 'Please try another search term or clear the search field.')}</p>
+                        <button type="button" class="sitemap-reset-search-btn">{func:label('Suche zurücksetzen', 'Reset search')}</button>
                     </div>
                 </div>
             </body>
@@ -232,16 +233,16 @@
                 </div>
                 <div class="card-body">
                     <div class="card-meta">
-                        <span class="sitemap-badge badge-topic">Thema</span>
+                        <span class="sitemap-badge badge-topic">{func:label('Thema', 'Topic')}</span>
                         <xsl:if test="$isTool">
-                            <span class="sitemap-badge badge-tool">🧮 Rechner</span>
+                            <span class="sitemap-badge badge-tool">🧮 {func:label('Rechner', 'Calculator')}</span>
                         </xsl:if>
                         <xsl:if test="$isDiagram">
-                            <span class="sitemap-badge badge-diagram">📈 Diagramm</span>
+                            <span class="sitemap-badge badge-diagram">📈 {func:label('Diagramm', 'Diagram')}</span>
                         </xsl:if>
                         <xsl:if test="$hasChildren">
                             <span class="sitemap-badge badge-subcount">
-                                <xsl:value-of select="concat($childCount, ' Unterseite', if ($childCount &gt; 1) then 'n' else '')"/>
+                                <xsl:value-of select="concat($childCount, func:label(' Unterseite', ' subpage'), if ($childCount &gt; 1) then func:label('n', 's') else '')"/>
                             </span>
                         </xsl:if>
                     </div>
@@ -292,12 +293,12 @@
                 </div>
                 <div class="card-body">
                     <div class="card-meta">
-                        <span class="sitemap-badge badge-detail">Detailseite</span>
+                        <span class="sitemap-badge badge-detail">{func:label('Detailseite', 'Detail page')}</span>
                         <xsl:if test="$isTool">
-                            <span class="sitemap-badge badge-tool">🧮 Rechner</span>
+                            <span class="sitemap-badge badge-tool">🧮 {func:label('Rechner', 'Calculator')}</span>
                         </xsl:if>
                         <xsl:if test="$isDiagram">
-                            <span class="sitemap-badge badge-diagram">📈 Diagramm</span>
+                            <span class="sitemap-badge badge-diagram">📈 {func:label('Diagramm', 'Diagram')}</span>
                         </xsl:if>
                     </div>
                     <h4 class="card-title">

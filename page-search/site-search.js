@@ -3,7 +3,7 @@
  *
  * header.js keeps filtering the menu titles in the same input field; this script adds the
  * pages whose text matches below the menu. The index is fetched on first use of the field,
- * so visitors who do not search do not download it. Uses shortenLink() from header.js.
+ * so visitors who do not search do not download it. Uses shortenLink() and uiText() from header.js.
  */
 (function () {
     'use strict';
@@ -141,10 +141,10 @@
             return;
         }
         if (!pages) {
-            showMessage('Suche wird geladen …');
+            showMessage(uiText('Suche wird geladen …', 'Loading search …'));
             loadIndex().then(render, error => {
                 console.error('Unable to load the search index.', error);
-                showMessage('Die Suche ist gerade nicht verfügbar.');
+                showMessage(uiText('Die Suche ist gerade nicht verfügbar.', 'Search is currently unavailable.'));
             });
             return;
         }
@@ -152,12 +152,12 @@
         const terms = query.split(/\s+/).map(spellings);
         const results = search(terms);
         if (results.length === 0) {
-            showMessage('Keine Seite mit diesem Text gefunden.');
+            showMessage(uiText('Keine Seite mit diesem Text gefunden.', 'No page containing this text was found.'));
             return;
         }
         showMessage(results.length > MAX_RESULTS
-            ? `Die ${MAX_RESULTS} besten von ${results.length} Seiten`
-            : results.length === 1 ? '1 Seite gefunden' : `${results.length} Seiten gefunden`);
+            ? uiText(`Die ${MAX_RESULTS} besten von ${results.length} Seiten`, `Top ${MAX_RESULTS} of ${results.length} pages`)
+            : results.length === 1 ? uiText('1 Seite gefunden', '1 page found') : `${results.length} ${uiText('Seiten gefunden', 'pages found')}`);
 
         const list = document.createElement('ul');
         results.slice(0, MAX_RESULTS).forEach(({ page, excerptAt }) => {
