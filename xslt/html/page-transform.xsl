@@ -273,12 +273,6 @@
                     <xsl:with-param name="page" select="$page"/>
                     <xsl:with-param name="rootImg" select="$rootImg"/>
                 </xsl:apply-templates>
-                <!-- Keep page navigation with the article, before generated discovery sections. -->
-                <xsl:if test="not($page/@link = 'index.html')">
-                    <div class="page-nav-container">
-                        <nav class="page-nav" id="pageNav" aria-label="{func:label('Seiten-Navigation', 'Page navigation')}"></nav>
-                    </div>
-                </xsl:if>
                 <xsl:if test="$page/page and not($page/@link = 'index.html')">
                     <h2><xsl:value-of select="func:label('Unterkategorien', 'Subpages')"/></h2>
                     <div class="card-container">
@@ -307,6 +301,13 @@
                             </div>
                         </a>
                         </xsl:for-each>
+                    </div>
+                </xsl:if>
+
+                <!-- Page navigation follows the subpage cards (or the article on leaf pages), before the related topics. -->
+                <xsl:if test="not($page/@link = 'index.html')">
+                    <div class="page-nav-container">
+                        <nav class="page-nav" id="pageNav" aria-label="{func:label('Seiten-Navigation', 'Page navigation')}"></nav>
                     </div>
                 </xsl:if>
 
