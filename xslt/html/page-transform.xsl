@@ -31,6 +31,54 @@
          search-index.json and the page-search/ files referenced here. Without the flag the output is unchanged. -->
     <xsl:variable name="siteSearch" select="normalize-space(/pages/all/siteSearch) = 'true'"/>
 
+    <!-- Table of contents (opt-in per site via <all><tableOfContents minSections="4">true</tableOfContents>).
+         Without the flag headings keep their source markup and no contents list is written. -->
+    <xsl:variable name="tableOfContents" select="normalize-space(/pages/all/tableOfContents) = 'true'"/>
+    <xsl:variable name="tocMinSections" as="xs:integer" select="(/pages/all/tableOfContents/@minSections[. castable as xs:integer]/xs:integer(.), 4)[1]"/>
+
+    <!-- Heading text for the contents list and its anchor. Emoji are dropped because Saxon 13.0 can fail
+         with an ArrayIndexOutOfBoundsException when processing strings that contain them (see search-index.xsl). -->
+    <xsl:function name="func:headingText" as="xs:string">
+        <xsl:param name="text" as="xs:string"/>
+        <xsl:sequence select="normalize-space(translate(codepoints-to-string(string-to-codepoints($text)[. lt 65536]), '&#160;&#173;', ' '))"/>
+    </xsl:function>
+
+    <!-- Readable anchor from heading text: "Größe & CO₂" becomes "groesse-co2". -->
+    <xsl:function name="func:slug" as="xs:string">
+        <xsl:param name="text" as="xs:string"/>
+        <xsl:variable name="german" select="lower-case($text) => replace('ä', 'ae') => replace('ö', 'oe') => replace('ü', 'ue') => replace('ß', 'ss')"/>
+        <xsl:variable name="ascii" select="replace(normalize-unicode($german, 'NFKD'), '\p{M}', '')"/>
+        <xsl:variable name="slug" select="replace(replace($ascii, '[^a-z0-9]+', '-'), '^-|-$', '')"/>
+        <xsl:sequence select="if ($slug != '') then $slug else 'abschnitt'"/>
+    </xsl:function>
+
+    <!-- First free anchor: $slug, else $slug-2, $slug-3 and so on. -->
+    <xsl:function name="func:freeId" as="xs:string">
+        <xsl:param name="slug" as="xs:string"/>
+        <xsl:param name="number" as="xs:integer"/>
+        <xsl:param name="used" as="xs:string*"/>
+        <xsl:variable name="id" select="if ($number = 1) then $slug else concat($slug, '-', $number)"/>
+        <xsl:sequence select="if ($id = $used) then func:freeId($slug, $number + 1, $used) else $id"/>
+    </xsl:function>
+
+    <!-- Anchors of all section headings of a page, keyed by generate-id(). They are assigned together because
+         each one must differ from the others, from every id in the source and from ids of the generated page frame. -->
+    <xsl:function name="func:headingIds" as="map(xs:string, xs:string)">
+        <xsl:param name="body" as="element()"/>
+        <xsl:iterate select="$body//h:h2">
+            <xsl:param name="ids" as="map(xs:string, xs:string)" select="map {}"/>
+            <xsl:param name="used" as="xs:string*" select="root($body)//@id/string(), 'sidebar', 'backdrop', 'related-topics', $tocSubpagesId"/>
+            <xsl:on-completion select="$ids"/>
+            <xsl:variable name="id" select="if (normalize-space(@id) != '') then string(@id) else func:freeId(func:slug(func:headingText(string(.))), 1, $used)"/>
+            <xsl:next-iteration>
+                <xsl:with-param name="ids" select="map:put($ids, generate-id(.), $id)"/>
+                <xsl:with-param name="used" select="$used, $id"/>
+            </xsl:next-iteration>
+        </xsl:iterate>
+    </xsl:function>
+    <!-- Anchor of the generated subpage cards, which are listed as the last section. -->
+    <xsl:variable name="tocSubpagesId" select="func:slug(func:label('Unterkategorien', 'Subpages'))"/>
+
     <!-- Append "?v=hash" to a local CSS/JS URL as seen from the page at $pageLink; other URLs are returned unchanged. -->
     <xsl:function name="func:assetUrl">
         <xsl:param name="url"/>
@@ -247,6 +295,15 @@
         <xsl:param name="page"/>
         <xsl:param name="rootImg"/>
         <xsl:param name="topPages"/>
+        <xsl:variable name="hasSubpages" select="$page/page and not($page/@link = 'index.html')"/>
+        <!-- The home page and the sitemap are navigation themselves; toc="false" on a <page> excludes others. -->
+        <xsl:variable name="tocIds" as="map(xs:string, xs:string)" select="if ($tableOfContents) then func:headingIds(.) else map {}"/>
+        <xsl:variable name="showToc" select="$tableOfContents and .//h:h2 and not($page/@toc = 'false')
+            and not($page/@link = ('index.html', 'sitemap/index.html'))
+            and count(.//h:h2) + (if ($hasSubpages) then 1 else 0) ge $tocMinSections"/>
+        <!-- The list goes before the first section, so the intro stays at the top of the page. The first h2 may
+             be wrapped, therefore this is the body child that contains it. -->
+        <xsl:variable name="firstSection" select="if ($showToc) then *[descendant-or-self::h:h2][1] else ()"/>
         <body class="{if ($page/@link = 'index.html') then 'page-index' else 'page-sub'}">
             <!-- header insert -->
             <xsl:call-template name="menu-header">
@@ -271,14 +328,29 @@
 
             <!-- move former body content into main -->
             <main>
-                <xsl:apply-templates select="@* | node()">
+                <xsl:apply-templates select="@* | node()[empty($firstSection) or . &lt;&lt; $firstSection]">
                     <xsl:with-param name="scriptPrefix" select="$scriptPrefix"/>
                     <xsl:with-param name="all" select="$all"/>
                     <xsl:with-param name="page" select="$page"/>
                     <xsl:with-param name="rootImg" select="$rootImg"/>
+                    <xsl:with-param name="tocIds" select="$tocIds" tunnel="yes"/>
                 </xsl:apply-templates>
-                <xsl:if test="$page/page and not($page/@link = 'index.html')">
-                    <h2><xsl:value-of select="func:label('Unterkategorien', 'Subpages')"/></h2>
+                <xsl:if test="$showToc">
+                    <xsl:call-template name="table-of-contents">
+                        <xsl:with-param name="headings" select=".//h:h2"/>
+                        <xsl:with-param name="tocIds" select="$tocIds"/>
+                        <xsl:with-param name="hasSubpages" select="$hasSubpages"/>
+                    </xsl:call-template>
+                    <xsl:apply-templates select="node()[not(. &lt;&lt; $firstSection)]">
+                        <xsl:with-param name="scriptPrefix" select="$scriptPrefix"/>
+                        <xsl:with-param name="all" select="$all"/>
+                        <xsl:with-param name="page" select="$page"/>
+                        <xsl:with-param name="rootImg" select="$rootImg"/>
+                        <xsl:with-param name="tocIds" select="$tocIds" tunnel="yes"/>
+                    </xsl:apply-templates>
+                </xsl:if>
+                <xsl:if test="$hasSubpages">
+                    <h2><xsl:if test="$tableOfContents"><xsl:attribute name="id" select="$tocSubpagesId"/></xsl:if><xsl:value-of select="func:label('Unterkategorien', 'Subpages')"/></h2>
                     <div class="card-container">
                         <xsl:for-each select="$page/page">
                         <a href="{func:shortenUrl(func:relative-path($page/@link,@link))}">
@@ -319,6 +391,48 @@
             </main>
 
         </body>
+    </xsl:template>
+
+    <!-- Contents list, expanded on load. <details> lets visitors collapse it without JavaScript.
+         data-toc on an h2 supplies a shorter entry than the heading itself. -->
+    <xsl:template name="table-of-contents">
+        <xsl:param name="headings" as="element()*"/>
+        <xsl:param name="tocIds" as="map(xs:string, xs:string)"/>
+        <xsl:param name="hasSubpages" as="xs:boolean"/>
+        <nav class="toc" aria-label="{func:label('Inhalt', 'Contents')}">
+            <details open="open">
+                <summary class="toc-summary">
+                    <span class="toc-title"><xsl:value-of select="func:label('Inhalt', 'Contents')"/></span>
+                    <span class="toc-count"><xsl:value-of select="count($headings) + (if ($hasSubpages) then 1 else 0), func:label('Abschnitte', 'sections')"/></span>
+                </summary>
+                <ol class="toc-list">
+                    <xsl:for-each select="$headings">
+                        <li><a href="#{$tocIds(generate-id(.))}"><xsl:value-of select="func:headingText(string((@data-toc[normalize-space(.) != ''], .)[1]))"/></a></li>
+                    </xsl:for-each>
+                    <xsl:if test="$hasSubpages">
+                        <li><a href="#{$tocSubpagesId}"><xsl:value-of select="func:label('Unterkategorien', 'Subpages')"/></a></li>
+                    </xsl:if>
+                </ol>
+            </details>
+        </nav>
+    </xsl:template>
+
+    <!-- Give section headings their anchor, also on pages without a contents list, so sections can be linked.
+         tocIds is a tunnel parameter because a heading can be nested below elements copied by other templates. -->
+    <xsl:template match="h:h2[$tableOfContents]">
+        <xsl:param name="scriptPrefix"/>
+        <xsl:param name="all"/>
+        <xsl:param name="page"/>
+        <xsl:param name="rootImg"/>
+        <xsl:param name="tocIds" as="map(xs:string, xs:string)" tunnel="yes"/>
+        <h2 id="{$tocIds(generate-id(.))}">
+            <xsl:apply-templates select="(@* except (@id, @data-toc)) | node()">
+                <xsl:with-param name="scriptPrefix" select="$scriptPrefix"/>
+                <xsl:with-param name="all" select="$all"/>
+                <xsl:with-param name="page" select="$page"/>
+                <xsl:with-param name="rootImg" select="$rootImg"/>
+            </xsl:apply-templates>
+        </h2>
     </xsl:template>
 
     <!-- append domain name to page title if not already contained -->

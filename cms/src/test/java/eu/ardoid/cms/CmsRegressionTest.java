@@ -425,6 +425,48 @@ class CmsRegressionTest {
     }
 
     @Test
+    // The contents list is opt-in, needs enough sections, and every entry must point to exactly one anchor.
+    void tableOfContentsIsOptInAndLinksUniqueAnchors() throws Exception {
+        Path index = site.resolve("content/index.xml");
+        String base = Files.readString(index);
+        Path guideSource = site.resolve("content/guide/index.html");
+        Files.writeString(guideSource, Files.readString(guideSource).replace("</body>",
+                "<h2>Gr\u00F6\u00DFe &amp; CO\u2082</h2><p id=\"twice\">x</p>"
+                + "<div><h2 id=\"fixed\" class=\"c\">Kept id</h2></div>"
+                + "<h2>Twice</h2><h2 data-toc=\"Short\">Twice</h2><h2>\u2013\uD83D\uDE97</h2></body>"));
+
+        assertSuccess(runCms(site, "content/index.xml"));
+        String guide = Files.readString(site.resolve("dest/guide/index.html"));
+        assertFalse(guide.contains("class=\"toc"), guide);
+        assertTrue(guide.contains("<h2>Twice</h2>") && guide.contains("data-toc=\"Short\""), "Headings stay unchanged by default.\n" + guide);
+
+        Files.writeString(index, base.replace("</all>", "<tableOfContents>true</tableOfContents></all>"));
+        assertSuccess(runCms(site, "content/index.xml"));
+        guide = Files.readString(site.resolve("dest/guide/index.html"));
+        assertTrue(guide.contains("<details open>") && guide.contains("5 sections"), guide);
+        assertTrue(guide.indexOf("Guide fixture content") < guide.indexOf("class=\"toc\"")
+                && guide.indexOf("class=\"toc\"") < guide.indexOf("<h2"), "The list belongs between intro and first section.\n" + guide);
+        for (String id : List.of("groesse-co2", "fixed", "twice-2", "twice-3", "abschnitt")) {
+            assertTrue(guide.contains("href=\"#" + id + "\""), id + " is not linked.\n" + guide);
+            assertEquals(2, guide.split("\\sid=\"" + id + "\"", -1).length, id + " must exist once.\n" + guide);
+        }
+        assertTrue(guide.contains(">Short</a>") && !guide.contains("data-toc"), guide);
+        for (String page : List.of("index.html", "sitemap/index.html"))
+            assertFalse(Files.readString(site.resolve("dest").resolve(page)).contains("class=\"toc\""), page);
+
+        // Too few sections or toc="false" removes the list, but the anchors stay linkable.
+        for (String config : List.of(
+                base.replace("</all>", "<tableOfContents minSections=\"6\">true</tableOfContents></all>"),
+                base.replace("</all>", "<tableOfContents>true</tableOfContents></all>").replace("link=\"guide/index.html\"", "link=\"guide/index.html\" toc=\"false\""))) {
+            Files.writeString(index, config);
+            assertSuccess(runCms(site, "content/index.xml"));
+            guide = Files.readString(site.resolve("dest/guide/index.html"));
+            assertFalse(guide.contains("class=\"toc\""), guide);
+            assertTrue(guide.contains("id=\"twice-2\""), guide);
+        }
+    }
+
+    @Test
     // Ensures a normal build leaves every fixture source byte-for-byte unchanged.
     void preservesSourceFilesDuringGeneration() throws Exception {
         List<Path> sourceFiles;

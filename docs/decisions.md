@@ -93,6 +93,24 @@ This record summarizes implementation decisions visible in recent Git history an
 
 **Limitations:** Matching is by substring without word stemming, and search result messages exist only in German and English. Searches are not reported to Matomo.
 
+## Optional table of contents
+
+**Changed:** `<all><tableOfContents>true</tableOfContents>` makes `page-transform.xsl` write a contents list before the first `<h2>` and give every `<h2>` an anchor.
+
+**Why:** Most visitors of spare-benzin.de use phones, where long pages are hard to survey, and its headings had no anchors to link to.
+
+**Design:**
+
+- The list is generated at build time as `<details open>`, so it works without JavaScript and its links are in the HTML. It is expanded on load by choice of the site owner; visitors can collapse it.
+- It follows the intro instead of the `<h1>`, so the answer at the top of a page stays visible first.
+- Only `<h2>` is listed. Pages with many `<h3>` would otherwise fill several phone screens.
+- Anchors come from the heading text rather than a counter, so adding a section does not redirect existing links to another section.
+- The styles belong to the site, like its header styles, because every file in `page/` is published by every site.
+
+**Verified:** `tableOfContentsIsOptInAndLinksUniqueAnchors` covers the default, anchors and exclusions.
+
+**Limitations:** Rewording a heading without an explicit `id` changes its anchor. Ids created by scripts in the browser are unknown to the build and are not checked for collisions.
+
 ## Interface language follows the site locale
 
 **Changed:** Generated labels and the JSON-LD `inLanguage` follow `<all><locale>` instead of being hard-coded German and `de-DE`. The JSON-LD `description` now uses the same `index.xml` fallback as the meta description; it was empty for pages without their own meta description.

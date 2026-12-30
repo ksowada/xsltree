@@ -10,6 +10,7 @@ The CMS uses Java for orchestration and helper tasks, and Saxon-HE 13.0 for XSLT
 - Common page metadata, canonical URLs, Open Graph and Twitter metadata, and JSON-LD.
 - Source-based JSON-LD `dateModified` and XML sitemap `<lastmod>` timestamps for indexed XHTML pages; dates are omitted when a source timestamp is unavailable.
 - Optional full-text site search in the sidebar, enabled per site with `<siteSearch>`.
+- Optional table of contents with section anchors, enabled per site with `<tableOfContents>`.
 - Optional Matomo tracking when both its URL and site ID are configured.
 - HTML and XML sitemaps, a browser page index, keyword/related-topic indexes, and shared CSS and JavaScript.
 - Image width and height attributes for indexed images where dimensions can be read.
@@ -81,6 +82,8 @@ The input is an XML document rooted at `<pages>`. Its `<all>` element holds site
     <datePublished>2026-09-26T08:00:00+01:00</datePublished>
     <!-- Optional: full-text site search in the sidebar; off unless "true". -->
     <siteSearch>true</siteSearch>
+    <!-- Optional: contents list on pages with at least minSections sections (default 4); off unless "true". -->
+    <tableOfContents minSections="4">true</tableOfContents>
     <!-- Optional: both values are required to emit Matomo tracking, which runs only on the host of <address>. -->
     <matomo>
       <url>https://stats.example.com/</url>
@@ -132,6 +135,8 @@ Omit `mode` (or use `mode="full"`) to keep full-copy output. `reviewUncertain="t
 JSON-LD `dateModified` and XML sitemap `<lastmod>` use the source page file's last-modified timestamp, formatted as UTC ISO 8601. The generated HTML sitemap has no source page timestamp and receives no date. The CMS does not infer `datePublished` from site-wide metadata.
 
 `<siteSearch>true</siteSearch>` in `<all>` adds a search button to the header and full-text results below the sidebar menu. The index covers the body text of all indexed source pages except the sitemap and 404 pages. Browsers download it only when a visitor uses the search field. Without the element, the generated site is unchanged: the sidebar field filters menu titles only, and no search files are published.
+
+`<tableOfContents>true</tableOfContents>` in `<all>` adds a collapsible contents list, expanded on load, before the first `<h2>` of each page. It links every `<h2>`, including the generated subpage heading. Pages with fewer than `minSections` sections (default 4), the home page and the sitemap get none; `toc="false"` on a `<page>` excludes a page. Each `<h2>` without an `id` receives one made from its text, for example `#groesse-co2`. This anchor changes when the heading is reworded, so set an explicit `id` on sections that are linked from elsewhere. `data-toc="Short title"` on an `<h2>` shortens its entry. The CMS writes only the markup (`.toc`, `.toc-summary`, `.toc-title`, `.toc-count`, `.toc-list`); the site's own stylesheet styles it. Without the element, headings and pages are unchanged.
 
 `<locale>` in `<all>` (for example `en_US`) sets `og:locale`, the JSON-LD `inLanguage` (`en-US`) and the language of all generated interface texts: header, sidebar, breadcrumbs, cards, HTML sitemap, keyword dialogs and site search. English is used for `en` locales and German for all others. Without `<locale>`, texts are German and `inLanguage` is `de-DE`.
 

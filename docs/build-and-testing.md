@@ -41,6 +41,7 @@ The tests cover:
 15. Explicitly included application trees retain hidden files and files omitted by ordinary copy filters; unresolved references inside them are ignored, while the same unresolved reference from an ordinary CMS page remains reported. Staged selective analysis uses the same opaque include rule.
 16. Site search: no search files or markup by default; when enabled, index content, exclusion of the sitemap, scripts and comments, emoji handling, and survival of selective publishing.
 17. Generated labels, JSON-LD `inLanguage` and the ItemList name for an `en_US` locale, a `de_DE` locale and a missing locale, plus the JSON-LD description fallback to `index.xml`.
+18. Table of contents: no list or anchors by default; when enabled, its position, unique anchors, `data-toc`, `minSections`, `toc="false"`, and exclusion of the home page and sitemap.
 
 Keyword scanning warns and continues when an individual page cannot be read; keyword coverage may then be incomplete. Failure to parse the index or write `keywords-data.js` or `keywords.json` fails the CMS process. Likewise, failure to scan image sources or write the required image-dimension XML fails the CMS process; malformed or unsupported individual images are warned about and skipped.
 
