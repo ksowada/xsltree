@@ -28,13 +28,13 @@ This record summarizes implementation decisions visible in recent Git history an
 
 ## No Matomo tracking on local previews
 
-**Changed:** The Matomo snippet returns before loading `matomo.js` when the hostname is `localhost`, `127.0.0.1` or `[::1]`. This applies to every site that configures Matomo.
+**Changed:** The Matomo snippet returns before loading `matomo.js` unless the hostname is the host of the site's `<address>`, with or without `www.`. This applies to every site that configures Matomo.
 
-**Why:** Local previews serve the same generated pages as production, so test visits were sent to the live statistics. The check runs in the browser because the build does not know where its output will be opened.
+**Why:** Local previews serve the same generated pages as production, so test visits were sent to the live statistics. The check runs in the browser because the build does not know where its output will be opened. An earlier version blocked only `localhost`, `127.0.0.1` and `[::1]`, which still counted previews through a LAN address or machine name; allowing only the site's own host needs no such list.
 
 **Verified:** `emitsMatomoOnlyWhenBothSettingsArePresent` checks that the guard is emitted before the tracker is loaded.
 
-**Limitations:** Previews opened through another hostname or a LAN address are still tracked.
+**Limitations:** A site served from a host other than its `<address>`, such as another subdomain, is not tracked. Standalone pages with their own Matomo snippet are not covered.
 
 ## Serialize JSON-LD from XSLT maps
 

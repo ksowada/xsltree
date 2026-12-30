@@ -210,8 +210,10 @@
             </xsl:if>
             <xsl:text>&#10;</xsl:text>
 
-            <!-- Read Matomo settings from this site's index and omit tracking unless both values are configured. -->
-            <xsl:if test="normalize-space($all/matomo/url) != '' and normalize-space($all/matomo/siteId) != ''">
+            <!-- Read Matomo settings from this site's index and omit tracking unless both values are configured.
+                 The host of the site address is required too, because tracking is limited to that host. -->
+            <xsl:variable name="siteHost" select="lower-case(replace(normalize-space($all/address), '^([a-z]+:)?//(www\.)?([^/:]+).*$', '$3', 'i'))"/>
+            <xsl:if test="normalize-space($all/matomo/url) != '' and normalize-space($all/matomo/siteId) != '' and $siteHost != ''">
                 <script defer="defer">
                     var _paq = window._paq = window._paq || [];
                     /* tracker methods like "setCustomDimension" should be called before "trackPageView" */
@@ -224,8 +226,10 @@
                     _paq.push(['enableLinkTracking']);
                     (function() {
                     <!-- Local previews use the same generated pages as production, so the check must run in the
-                         browser. Returning before matomo.js is loaded keeps test visits out of the live statistics. -->
-                    if (/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)) return;
+                         browser. Returning before matomo.js is loaded keeps test visits out of the live statistics.
+                         Only the site's own host is allowed: a list of local names would miss LAN addresses,
+                         machine names and file://. -->
+                    if (location.hostname.replace(/^www\./, '') !== '<xsl:value-of select="$siteHost"/>') return;
                     var u="<xsl:value-of select="$all/matomo/url"/>";
                     _paq.push(['setTrackerUrl', u+'matomo.php']);
                     _paq.push(['setSiteId', '<xsl:value-of select="$all/matomo/siteId"/>']);

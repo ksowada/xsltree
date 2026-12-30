@@ -81,7 +81,7 @@ The input is an XML document rooted at `<pages>`. Its `<all>` element holds site
     <datePublished>2026-09-26T08:00:00+01:00</datePublished>
     <!-- Optional: full-text site search in the sidebar; off unless "true". -->
     <siteSearch>true</siteSearch>
-    <!-- Optional: both values are required to emit Matomo tracking. -->
+    <!-- Optional: both values are required to emit Matomo tracking, which runs only on the host of <address>. -->
     <matomo>
       <url>https://stats.example.com/</url>
       <siteId>42</siteId>
@@ -135,7 +135,7 @@ JSON-LD `dateModified` and XML sitemap `<lastmod>` use the source page file's la
 
 `<locale>` in `<all>` (for example `en_US`) sets `og:locale`, the JSON-LD `inLanguage` (`en-US`) and the language of all generated interface texts: header, sidebar, breadcrumbs, cards, HTML sitemap, keyword dialogs and site search. English is used for `en` locales and German for all others. Without `<locale>`, texts are German and `inLanguage` is `de-DE`.
 
-The Matomo block is optional. Tracking is included only when both `<matomo><url>` and `<matomo><siteId>` are non-empty. The URL should be the Matomo installation base URL, normally ending in `/`. Pages opened on `localhost`, `127.0.0.1` or `[::1]` do not load the tracker, so local previews are not counted.
+The Matomo block is optional. Tracking is included only when both `<matomo><url>` and `<matomo><siteId>` are non-empty. The URL should be the Matomo installation base URL, normally ending in `/`. Pages load the tracker only on the host of `<address>` (with or without `www.`), so previews on `localhost`, a LAN address, a machine name or `file://` are not counted. Without `<address>`, no tracking is emitted.
 
 ## 5. XHTML source file requirements
 
@@ -233,7 +233,7 @@ After the existing diagnostics, the CMS analyzes completed `dest/` files and wri
 - **Missing or untransformed pages:** Check that the `link` path exactly matches a well-formed XHTML source file under the index XML's parent directory. Only indexed pages are transformed.
 - **Image dimensions and diagnostics:** The dimension index is a required build artifact because page generation reads it. Failure to scan source files or write `dest/image-dimensions.xml` fails the CMS invocation with the underlying cause. An individual malformed image is warned about and skipped; unsupported image data or an unavailable reader also produces no index entry. After generation, a best-effort console report checks final HTML `<img>` elements and separates missing local files from existing images whose HTML dimensions are incomplete. This is diagnostic only and does not affect build status. CSS backgrounds are not scanned, and the report does not distinguish unsupported formats from malformed files or unavailable readers. Supported extensions remain JPG/JPEG, PNG, GIF, WebP, AVIF, SVG and BMP.
 - **Keyword source read warning:** An individual generated page that cannot be read during keyword scanning produces a warning and keyword coverage may be incomplete; the scan continues. Failure to parse the index or write either required keyword artifact fails the CMS invocation with a nonzero status and reports the underlying cause.
-- **Matomo absent:** Both URL and site ID must be present and non-empty in `<all>`.
+- **Matomo absent:** URL, site ID and `<address>` must be present and non-empty in `<all>`, and the page must be opened on the host of `<address>`.
 - **`sun.misc.Unsafe` warning:** This warning originates from Guava bundled with the system Maven installation. It is separate from Maven Shade and its duplicate-class warnings.
 - **Shade duplicate-class warnings:** These concern duplicate classes encountered while assembling the shaded JAR, often because an incremental build shaded an artifact that was already shaded. Re-run `mvn clean verify` to build from a clean target directory.
 - **Failure after output clearing:** Input validation protects `dest/` from invalid arguments or a missing input, but later copy or transformation failures can occur after the old `dest/` has been deleted. Keep source content authoritative and deploy only after a successful generation.
