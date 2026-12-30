@@ -8,7 +8,7 @@ This is a personal project that generates the author's own websites. It is publi
 
 ## Quick start
 
-You need Java 26 or newer and Maven. From the root of this repository, build the CMS and then the site in `example/`:
+You need a Java 21 or newer JDK and Maven. From the root of this repository, build the CMS and then the site in `example/`:
 
 ```sh
 ./build.sh
@@ -216,7 +216,7 @@ mvn verify
 
 `mvn clean verify` is also available for a clean full run. `clean` is recommended before full verification because an incremental Shade run can consume an already shaded JAR and shade its dependency classes again, producing duplicate-class warnings.
 
-The Java runtime must support the configured Java release (currently 26), and Maven must be installed. Once built, invoke the CMS with the website as the current working directory:
+A JDK of version 21 or newer and Maven must be installed. Once built, invoke the CMS with the website as the current working directory:
 
 ```sh
 java -jar /path/to/cms/cms/target/cms-1.0-SNAPSHOT.jar content/index.xml

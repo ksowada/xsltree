@@ -161,3 +161,15 @@ This record summarizes implementation decisions visible in recent Git history an
 - It is separate from the test fixture, whose content is chosen for edge cases.
 
 **Verified:** `exampleSiteBuildsWithoutFindings` builds it and rejects missing files, incomplete image dimensions and SEO findings.
+
+## Java 21 as the minimum version
+
+**Changed:** The Maven build targets Java release 21 instead of 26. No source code changed.
+
+**Why:** Nothing in the CMS needs a newer version, and requiring the latest one excluded most potential users. Java 21 is a long-term support release available in common Linux distributions.
+
+**Design:** Java 17 also compiles and is the minimum for Saxon-HE 13.0, but the README quick start uses `jwebserver`, which exists since Java 18.
+
+**Verified:** All tests passed on a Java 21 runtime. Copies of the three sites and the example were built on Java 21 and 26 with identical output.
+
+**Limitations:** The Java 21 checks used classes compiled by a newer JDK with `--release 21`; a build with a Java 21 JDK itself has not been run.

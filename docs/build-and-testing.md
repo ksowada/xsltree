@@ -4,7 +4,7 @@ The Maven project is `cms/` within this repository. Everyday build commands and 
 
 ## Maven lifecycle and package
 
-The project targets Java release 26 and uses Saxon-HE 13.0. Surefire runs JUnit 5 tests in Maven's `test` phase. The Maven Shade plugin runs at `package`, creates the executable `target/cms-1.0-SNAPSHOT.jar`, and writes its dependency-reduced POM to `target/dependency-reduced-pom.xml` so the generated file stays with build output.
+The project targets Java release 21, so any newer JDK can build it too, and uses Saxon-HE 13.0. Surefire runs JUnit 5 tests in Maven's `test` phase. The Maven Shade plugin runs at `package`, creates the executable `target/cms-1.0-SNAPSHOT.jar`, and writes its dependency-reduced POM to `target/dependency-reduced-pom.xml` so the generated file stays with build output.
 
 An additional Surefire execution runs `CmsJarIT` in `integration-test`, after Shade has produced the JAR. The exact lifecycle commands are:
 
