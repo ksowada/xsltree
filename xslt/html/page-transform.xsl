@@ -67,7 +67,7 @@
         <xsl:param name="body" as="element()"/>
         <xsl:iterate select="$body//h:h2">
             <xsl:param name="ids" as="map(xs:string, xs:string)" select="map {}"/>
-            <xsl:param name="used" as="xs:string*" select="root($body)//@id/string(), 'sidebar', 'backdrop', 'related-topics', $tocSubpagesId"/>
+            <xsl:param name="used" as="xs:string*" select="root($body)//@id/string(), 'sidebar', 'backdrop', 'related-topics'"/>
             <xsl:on-completion select="$ids"/>
             <xsl:variable name="id" select="if (normalize-space(@id) != '') then string(@id) else func:freeId(func:slug(func:headingText(string(.))), 1, $used)"/>
             <xsl:next-iteration>
@@ -76,8 +76,6 @@
             </xsl:next-iteration>
         </xsl:iterate>
     </xsl:function>
-    <!-- Anchor of the generated subpage cards, which are listed as the last section. -->
-    <xsl:variable name="tocSubpagesId" select="func:slug(func:label('Unterkategorien', 'Subpages'))"/>
 
     <!-- Append "?v=hash" to a local CSS/JS URL as seen from the page at $pageLink; other URLs are returned unchanged. -->
     <xsl:function name="func:assetUrl">
@@ -295,12 +293,11 @@
         <xsl:param name="page"/>
         <xsl:param name="rootImg"/>
         <xsl:param name="topPages"/>
-        <xsl:variable name="hasSubpages" select="$page/page and not($page/@link = 'index.html')"/>
         <!-- The home page and the sitemap are navigation themselves; toc="false" on a <page> excludes others. -->
         <xsl:variable name="tocIds" as="map(xs:string, xs:string)" select="if ($tableOfContents) then func:headingIds(.) else map {}"/>
         <xsl:variable name="showToc" select="$tableOfContents and .//h:h2 and not($page/@toc = 'false')
             and not($page/@link = ('index.html', 'sitemap/index.html'))
-            and count(.//h:h2) + (if ($hasSubpages) then 1 else 0) ge $tocMinSections"/>
+            and count(.//h:h2) ge $tocMinSections"/>
         <!-- The list goes before the first section, so the intro stays at the top of the page. The first h2 may
              be wrapped, therefore this is the body child that contains it. -->
         <xsl:variable name="firstSection" select="if ($showToc) then *[descendant-or-self::h:h2][1] else ()"/>
@@ -311,7 +308,6 @@
                     <xsl:call-template name="toc-list">
                         <xsl:with-param name="headings" select=".//h:h2"/>
                         <xsl:with-param name="tocIds" select="$tocIds"/>
-                        <xsl:with-param name="hasSubpages" select="$hasSubpages"/>
                     </xsl:call-template>
                 </nav>
             </xsl:if>
@@ -352,7 +348,6 @@
                     <xsl:call-template name="table-of-contents">
                         <xsl:with-param name="headings" select=".//h:h2"/>
                         <xsl:with-param name="tocIds" select="$tocIds"/>
-                        <xsl:with-param name="hasSubpages" select="$hasSubpages"/>
                     </xsl:call-template>
                     <xsl:apply-templates select="node()[not(. &lt;&lt; $firstSection)]">
                         <xsl:with-param name="scriptPrefix" select="$scriptPrefix"/>
@@ -362,8 +357,9 @@
                         <xsl:with-param name="tocIds" select="$tocIds" tunnel="yes"/>
                     </xsl:apply-templates>
                 </xsl:if>
-                <xsl:if test="$hasSubpages">
-                    <h2><xsl:if test="$tableOfContents"><xsl:attribute name="id" select="$tocSubpagesId"/></xsl:if><xsl:value-of select="func:label('Unterkategorien', 'Subpages')"/></h2>
+                <!-- Not a contents list entry: this heading leads to other pages and is no section of the article. -->
+                <xsl:if test="$page/page and not($page/@link = 'index.html')">
+                    <h2><xsl:value-of select="func:label('Unterkategorien', 'Subpages')"/></h2>
                     <div class="card-container">
                         <xsl:for-each select="$page/page">
                         <a href="{func:shortenUrl(func:relative-path($page/@link,@link))}">
@@ -411,17 +407,15 @@
     <xsl:template name="table-of-contents">
         <xsl:param name="headings" as="element()*"/>
         <xsl:param name="tocIds" as="map(xs:string, xs:string)"/>
-        <xsl:param name="hasSubpages" as="xs:boolean"/>
         <nav class="toc" aria-label="{func:label('Inhalt', 'Contents')}">
             <details open="open">
                 <summary class="toc-summary">
                     <span class="toc-title"><xsl:value-of select="func:label('Inhalt', 'Contents')"/></span>
-                    <span class="toc-count"><xsl:value-of select="count($headings) + (if ($hasSubpages) then 1 else 0), func:label('Abschnitte', 'sections')"/></span>
+                    <span class="toc-count"><xsl:value-of select="count($headings), func:label('Abschnitte', 'sections')"/></span>
                 </summary>
                 <xsl:call-template name="toc-list">
                     <xsl:with-param name="headings" select="$headings"/>
                     <xsl:with-param name="tocIds" select="$tocIds"/>
-                    <xsl:with-param name="hasSubpages" select="$hasSubpages"/>
                 </xsl:call-template>
             </details>
         </nav>
@@ -431,14 +425,10 @@
     <xsl:template name="toc-list">
         <xsl:param name="headings" as="element()*"/>
         <xsl:param name="tocIds" as="map(xs:string, xs:string)"/>
-        <xsl:param name="hasSubpages" as="xs:boolean"/>
         <ol class="toc-list">
             <xsl:for-each select="$headings">
                 <li><a href="#{$tocIds(generate-id(.))}"><xsl:value-of select="func:headingText(string((@data-toc[normalize-space(.) != ''], .)[1]))"/></a></li>
             </xsl:for-each>
-            <xsl:if test="$hasSubpages">
-                <li><a href="#{$tocSubpagesId}"><xsl:value-of select="func:label('Unterkategorien', 'Subpages')"/></a></li>
-            </xsl:if>
         </ol>
     </xsl:template>
 

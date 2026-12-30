@@ -440,10 +440,14 @@ class CmsRegressionTest {
         assertFalse(guide.contains("class=\"toc"), guide);
         assertTrue(guide.contains("<h2>Twice</h2>") && guide.contains("data-toc=\"Short\""), "Headings stay unchanged by default.\n" + guide);
 
-        Files.writeString(index, base.replace("</all>", "<tableOfContents>true</tableOfContents></all>"));
+        // The guide gets a child page: the generated subpage heading must not become an entry.
+        Files.copy(site.resolve("content/index.html"), site.resolve("content/guide/child.html"));
+        Files.writeString(index, base.replace("</all>", "<tableOfContents>true</tableOfContents></all>")
+                .replace("description=\"A guide &amp; details\"/>", "description=\"A guide &amp; details\"><page title=\"Child\" link=\"guide/child.html\" description=\"Child page\"/></page>"));
         assertSuccess(runCms(site, "content/index.xml"));
         guide = Files.readString(site.resolve("dest/guide/index.html"));
         assertTrue(guide.contains("<details open>") && guide.contains("5 sections"), guide);
+        assertTrue(guide.contains("<h2>Subpages</h2>") && !guide.contains(">Subpages</a>"), guide);
         assertTrue(guide.indexOf("Guide fixture content") < guide.indexOf("class=\"toc\"")
                 && guide.indexOf("class=\"toc\"") < guide.indexOf("<h2"), "The list belongs between intro and first section.\n" + guide);
         assertTrue(guide.matches("(?s).*<nav class=\"toc-side\"[^>]*>.*?</nav>\\s*<h1>.*"), "The box for wide screens belongs directly before the title.\n" + guide);
