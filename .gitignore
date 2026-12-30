@@ -3,3 +3,6 @@ cms/bin/
 cms/manifest.txt
 cms/DirToXml.jar
 .idea/
+# Generated when the example site is built
+example/dest/
+example/build/

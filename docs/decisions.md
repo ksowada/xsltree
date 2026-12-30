@@ -147,3 +147,17 @@ This record summarizes implementation decisions visible in recent Git history an
 **Verified:** `keywordRulesComeFromSiteConfiguration` and `keywordRulesAreEmptyWithoutConfiguration` cover both cases. Copies of all three sites were built with the previous and the new CMS: HTML was identical except for the `?v=` hashes of the changed scripts, and spare-benzin.de's keyword data gained only `pageCategories`.
 
 **Limitations:** The icons in the HTML sitemap are still chosen from words in page titles, including `fahrweise` and `fahrten`. A site must be built with a CMS JAR that matches its configuration; an older JAR ignores `<keywords>`.
+
+## Example site and license
+
+**Changed:** `example/` contains a small English site, the README has a quick start, and the CMS is under the MIT License.
+
+**Why:** The repository is meant to be usable by others. The only example was a test fixture without styles or images.
+
+**Design:**
+
+- The example has its own short stylesheet, because the CMS generates the header, breadcrumbs, cards and page links without styling them. Adding default styles to `page/` was rejected: every site publishes those files, and they could change the look of existing sites.
+- Its images are simple drawings made for it, so no third-party rights apply.
+- It is separate from the test fixture, whose content is chosen for edge cases.
+
+**Verified:** `exampleSiteBuildsWithoutFindings` builds it and rejects missing files, incomplete image dimensions and SEO findings.

@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Site settings and page tree. All options are described in section 4 of the README. -->
+<pages>
+  <all>
+    <logo>logo.svg</logo>
+    <name>Tea Notes</name>
+    <address>https://example.org/</address>
+    <author>Example Author</author>
+    <copyright>2026</copyright>
+    <locale>en_US</locale>
+    <assetVersioning>true</assetVersioning>
+    <siteSearch>true</siteSearch>
+    <!-- Rules for the keyword popups; keywords are marked in the pages with <span keyword="...">. -->
+    <keywords>
+      <category prefix="brewing/" name="Brewing" color="#4d7c0f"/>
+      <topic keyword="Water temperature">
+        <describedBy>brewing/index.html</describedBy>
+      </topic>
+    </keywords>
+  </all>
+  <!-- The nesting defines menu, breadcrumbs, subpage cards and sitemap. -->
+  <page title="Tea Notes" navtitle="Home" link="index.html" img="pics/tea.svg" imgsmall="pics/tea.svg"
+        description="A small example site for the CMS: how to brew green and black tea.">
+    <page title="How to brew tea" navtitle="Brewing" link="brewing/index.html" img="pics/tea.svg" imgsmall="pics/tea.svg"
+          description="Water temperature and steeping time decide how tea tastes. The basics for every kind of tea.">
+      <page title="Green tea" link="brewing/green-tea/index.html" img="pics/green-tea.svg" imgsmall="pics/green-tea.svg"
+            description="Green tea needs cooler water and a short steeping time, otherwise it turns bitter."/>
+      <page title="Black tea" link="brewing/black-tea/index.html" img="pics/black-tea.svg" imgsmall="pics/black-tea.svg"
+            description="Black tea is brewed with boiling water and steeps for three to five minutes."/>
+    </page>
+  </page>
+  <!-- The CMS generates this page; it has no source file. -->
+  <page title="Sitemap" link="sitemap/index.html" description="Overview of all pages of the Tea Notes example site."/>
+</pages>

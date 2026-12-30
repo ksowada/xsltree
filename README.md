@@ -2,6 +2,28 @@
 
 This repository contains a Java and XSLT static site generator. It copies a website's source content into a deployable `dest/` directory, transforms indexed XHTML pages, and generates shared navigation and search resources.
 
+It suits small, hierarchical content sites and people who like XML and XSLT: pages are hand-written XHTML, one `index.xml` describes the page tree, and no Node.js is needed. It does not support Markdown or exchangeable themes, and its interface texts exist in English and German only.
+
+This is a personal project that generates the author's own websites. It is published as it is, without promised support or stable interfaces.
+
+## Quick start
+
+You need Java 26 or newer and Maven. From the root of this repository, build the CMS and then the site in `example/`:
+
+```sh
+./build.sh
+cd example
+java -jar ../cms/target/cms-1.0-SNAPSHOT.jar content/index.xml
+```
+
+View the result with the web server included in Java, then open <http://127.0.0.1:8000/>:
+
+```sh
+jwebserver -d "$PWD/dest"
+```
+
+To start your own site, copy `example/content/` into a new directory, change `index.xml` and the pages, and run the same `java -jar` command there with the full path to the JAR. Keep the JAR inside this repository, because it reads the neighboring `xslt/`, `page/` and `page-search/` directories. Each build deletes and recreates `dest/` in the current directory, so never keep your own files there.
+
 ## 1. Overview and features
 
 The CMS uses Java for orchestration and helper tasks, and Saxon-HE 13.0 for XSLT 3.0 transformations. It provides:
@@ -49,12 +71,12 @@ cms/
 ├── xslt/
 │   ├── html/                    Page enhancement and HTML sitemap transforms
 │   ├── json/                    Browser-side navigation JSON and full-text search index
-│   ├── js/                      JavaScript-related transforms
 │   ├── xml/                     XML sitemap transform
 │   ├── util/                    Shared XSLT functions
 │   └── redirect/                Supporting redirect transform
-├── build.sh                     Convenience script for clean Maven package
-└── rsync.sh                     Repository deployment helper
+├── example/                     Small example site for the quick start
+├── docs/                        Architecture, testing and design decisions
+└── build.sh                     Convenience script for clean Maven package
 ```
 
 Each website repository supplies its own `content/` tree and `content/index.xml`. Website-specific `cms.sh` scripts may wrap generation and deployment.
@@ -67,51 +89,46 @@ The input is an XML document rooted at `<pages>`. Its `<all>` element holds site
 <?xml version="1.0" encoding="UTF-8"?>
 <pages>
   <all>
-    <logo>logo.png</logo>
-    <name>spare-benzin.de</name>
-    <address>https://spare-benzin.de/</address>
-    <author>Karl Sowada</author>
+    <logo>logo.svg</logo>
+    <name>Tea Notes</name>
+    <address>https://example.org/</address>
+    <author>Example Author</author>
     <copyright>2026</copyright>
-    <locale>de_DE</locale>
-    <twitter_creator>@KarlSounds911</twitter_creator>
+    <locale>en_US</locale>
+    <twitter_creator>@example</twitter_creator>
     <social>
-      <LinkedIn>https://www.linkedin.com/in/karl-sowada-8a7337117/</LinkedIn>
-      <X.com>https://x.com/KarlSounds911</X.com>
-      <Instagram>https://www.instagram.com/karlito.rt/</Instagram>
+      <LinkedIn>https://www.linkedin.com/in/example/</LinkedIn>
+      <Instagram>https://www.instagram.com/example/</Instagram>
     </social>
-    <datePublished>2026-09-26T08:00:00+01:00</datePublished>
+    <!-- Optional: adds a content hash to stylesheet and script URLs; off unless "true". -->
+    <assetVersioning>true</assetVersioning>
     <!-- Optional: full-text site search in the sidebar; off unless "true". -->
     <siteSearch>true</siteSearch>
     <!-- Optional: contents list on pages with at least minSections sections (default 4); off unless "true". -->
     <tableOfContents minSections="4">true</tableOfContents>
     <!-- Optional: rules for keyword popups. -->
     <keywords>
-      <stopword>kraftstoff</stopword>
-      <category prefix="technik/" name="Fahrphysik" color="#059669"/>
-      <topic keyword="Reifendruck">
-        <describedBy>technik/reifen/index.html</describedBy>
+      <stopword>tea</stopword>
+      <category prefix="brewing/" name="Brewing" color="#4d7c0f"/>
+      <topic keyword="Water temperature">
+        <describedBy>brewing/index.html</describedBy>
       </topic>
     </keywords>
     <!-- Optional: both values are required to emit Matomo tracking, which runs only on the host of <address>. -->
     <matomo>
-      <url>https://stats.example.com/</url>
+      <url>https://stats.example.org/</url>
       <siteId>42</siteId>
     </matomo>
   </all>
-  <page title="spare-benzin.de" link="index.html"
-        img="pics/auto-mit-energielinien-vor-kurve.chatgpt.pn.webp"
-        imgsmall="pics/auto-mit-energielinien-vor-kurve.chatgpt.nl.webp"
-        description="Wer spart kommt zu Geld. Diese Seite beschreibt, wie man den Kraftstoffverbrauch senken kann.">
-    <page title="Fahrweise" link="fahrweise/index.html"
-          img="fahrweise/fahrt-auf-landstrasse-mit-tacho.pn.webp"
-          imgsmall="fahrweise/fahrt-auf-landstrasse-mit-tacho.nl.webp"
-          description="Die Fahrweise bestimmt den Verbrauch.">
-      <page title="Warnhinweise" link="fahrweise/warnhinweise/index.html"
-            img="fahrweise/warnhinweise/uluru-warning-sign.pn.webp"
-            imgsmall="fahrweise/warnhinweise/uluru-warning-sign.nl.webp"
-            description="Hinweise zur Nutzung dieser Website."/>
+  <page title="Tea Notes" navtitle="Home" link="index.html" img="pics/tea.svg" imgsmall="pics/tea.svg"
+        description="How to brew green and black tea.">
+    <page title="How to brew tea" navtitle="Brewing" link="brewing/index.html" img="pics/tea.svg" imgsmall="pics/tea.svg"
+          description="Water temperature and steeping time decide how tea tastes.">
+      <page title="Green tea" link="brewing/green-tea/index.html" img="pics/green-tea.svg" imgsmall="pics/green-tea.svg"
+            description="Green tea needs cooler water and a short steeping time."/>
     </page>
   </page>
+  <page title="Sitemap" link="sitemap/index.html" description="Overview of all pages."/>
 </pages>
 ```
 
@@ -142,6 +159,8 @@ Omit `mode` (or use `mode="full"`) to keep full-copy output. `reviewUncertain="t
 
 JSON-LD `dateModified` and XML sitemap `<lastmod>` use the source page file's last-modified timestamp, formatted as UTC ISO 8601. The generated HTML sitemap has no source page timestamp and receives no date. The CMS does not infer `datePublished` from site-wide metadata.
 
+`<assetVersioning>true</assetVersioning>` in `<all>` appends a short content hash to the URLs of local stylesheets and scripts, for example `style.css?v=4ba17c2078`. Browsers then load a changed file at once, even if the web server lets them cache it for long. The generated `keywords-data.js` has no hash.
+
 `<siteSearch>true</siteSearch>` in `<all>` adds a search button to the header and full-text results below the sidebar menu. The index covers the body text of all indexed source pages except the sitemap and 404 pages. Browsers download it only when a visitor uses the search field. Without the element, the generated site is unchanged: the sidebar field filters menu titles only, and no search files are published.
 
 `<tableOfContents>true</tableOfContents>` in `<all>` adds a collapsible contents list, expanded on load, before the first `<h2>` of each page. It links every `<h2>` of the source page, but not the generated subpage heading. Pages with fewer than `minSections` sections (default 4), the home page and the sitemap get none; `toc="false"` on a `<page>` excludes a page. Each `<h2>` without an `id` receives one made from its text, for example `#groesse-co2`. This anchor changes when the heading is reworded, so set an explicit `id` on sections that are linked from elsewhere. `data-toc="Short title"` on an `<h2>` shortens its entry. The CMS writes only the markup; the site's own stylesheet styles it. Pages contain the list twice: `.toc` after the intro for small screens, and `.toc-side` directly before the `<h1>`, which can float beside title and intro on wide screens. The stylesheet must hide one of them at every width. Pages without an `<h1>` before the first section get only `.toc`. Without the element, headings and pages are unchanged.
@@ -162,39 +181,25 @@ The CMS reads source pages as XHTML: use the XHTML namespace on the root `<html>
 
 ```html
 <!DOCTYPE html>
-<html xmlns="http://www.w3.org/1999/xhtml" lang="de">
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en">
 <head>
-  <title>Slots und Wetten</title>
-  <meta name="description" content="Erfahre alles über Fußballwetten, Slot-Automaten und den Hausvorteil." />
+  <meta charset="utf-8" />
+  <title>Green tea: brew it without bitterness</title>
+  <meta name="description" content="Green tea needs cooler water and a short steeping time, otherwise it turns bitter." />
+  <link rel="stylesheet" href="../../style.css" />
 </head>
 <body>
-  <h1>Slots und Wetten</h1>
-  <p>Glücksspiel kann unterhalten, doch langfristig entscheidet der Hausvorteil. Wer spielt, sollte sein Budget schützen und Verluste nicht zurückjagen.</p>
-  <div class="card-container">
-    <div class="card">
-      <img src="Fussballwetten/football-sky-sports-equipment-cloud-plant-ball-1672462-pxhere.com.mn.jpg" class="card-image" alt="Fußball-Vorschaubild" />
-      <div class="card-content">
-        <h2 class="card-title">Fußballwetten</h2>
-        <p class="card-description">Quoten und Kombinationen beeinflussen Gewinnchancen und Buchmacheranteil.</p>
-        <a href="Fussballwetten/Fussballwetten.html" class="card-button">Fußballwetten</a>
-      </div>
-    </div>
-    <div class="card">
-      <img src="Slots/Einleitung/gluckliches-spiel-slot-maschine-mit-fallenden-wurfeln-und-jetons-1099748.mn.jpg" class="card-image" alt="Slots-Vorschaubild" />
-      <div class="card-content">
-        <h2 class="card-title">Glücksspielautomaten</h2>
-        <p class="card-description">Informationen zum Spielen, Einsetzen und Gewinnen.</p>
-        <a href="Slots/Einleitung/Einleitung.html" class="card-button">Glücksspielautomaten</a>
-      </div>
-    </div>
-  </div>
-  <h2>Sprüche</h2>
-  <blockquote>Neues Spiel, neues Glück.</blockquote>
+  <h1>Green tea</h1>
+  <p>Use a <span keyword="Water temperature">water temperature</span> of 70 to 80 °C.</p>
+  <h2>Leaves</h2>
+  <p>Good leaves can be brewed two or three times.</p>
 </body>
 </html>
 ```
 
 Escape XML-sensitive characters in text and attributes (`&amp;`, `&lt;`, `&quot;` where needed). For a non-breaking space, use `&#160;` (or the literal Unicode character); the named HTML entity `&nbsp;` is not predefined in XML. Use self-closing syntax for empty elements such as `<meta />` and `<img />`.
+
+The CMS styles the side menu, search, keyword popups and HTML sitemap. The header, breadcrumbs, subpage cards and previous/next links are generated as markup only; the site's own stylesheet gives them their look. `example/content/style.css` is a small starting point. Pages also refer to `favicon.ico` and `apple-touch-icon.png` in the content root, which each site supplies.
 
 ## 6. Building and running the CMS
 
@@ -219,7 +224,7 @@ java -jar /path/to/cms/cms/target/cms-1.0-SNAPSHOT.jar content/index.xml
 
 The argument is resolved from the website's working directory, so run the command from the website repository root (the directory containing `content/`). Generated files go to that website's `dest/` directory.
 
-The repository's `build.sh` runs `mvn clean package`. It builds the JAR; it does not generate a website. Website-specific scripts such as `spare-benzin.de/cms.sh` can run the JAR and then deploy `dest/` to a local server. Review each site's script before using it because deployment targets and behavior are site-specific.
+The repository's `build.sh` runs `mvn clean package`. It builds the JAR; it does not generate a website. Website-specific scripts such as a `cms.sh` can run the JAR and then deploy `dest/` to a local server. Review each site's script before using it because deployment targets and behavior are site-specific.
 
 ## 7. Automated testing
 
@@ -256,3 +261,7 @@ After the existing diagnostics, the CMS analyzes completed `dest/` files and wri
 - **`sun.misc.Unsafe` warning:** This warning originates from Guava bundled with the system Maven installation. It is separate from Maven Shade and its duplicate-class warnings.
 - **Shade duplicate-class warnings:** These concern duplicate classes encountered while assembling the shaded JAR, often because an incremental build shaded an artifact that was already shaded. Re-run `mvn clean verify` to build from a clean target directory.
 - **Failure after output clearing:** Input validation protects `dest/` from invalid arguments or a missing input, but later copy or transformation failures can occur after the old `dest/` has been deleted. Keep source content authoritative and deploy only after a successful generation.
+
+## 11. License
+
+The CMS is available under the [MIT License](LICENSE). The built JAR also contains Saxon-HE (Mozilla Public License 2.0) and XML Resolver (Apache License 2.0); their terms apply when you distribute it.

@@ -591,6 +591,21 @@ class CmsRegressionTest {
     }
 
     @Test
+    // The README quick start builds this site, so it must stay free of missing files and SEO findings.
+    void exampleSiteBuildsWithoutFindings() throws Exception {
+        Path example = temporaryDirectory.resolve("example");
+        copyTree(CMS_REPOSITORY.resolve("example/content"), example.resolve("content"));
+
+        ProcessResult result = runCms(example, "content/index.xml");
+
+        assertSuccess(result);
+        assertTrue(result.output.contains("Generated 5 HTML pages."), result.output);
+        assertTrue(result.output.contains("\nMissing references: 0"), result.output);
+        assertTrue(result.output.contains("Missing image references: 0\nImages without complete dimensions: 0"), result.output);
+        assertTrue(result.output.contains("HTML pages: 5\nErrors: 0\nWarnings: 0\nNotices: 0"), result.output);
+    }
+
+    @Test
     // Topics, page categories and stopwords come from the site's index.xml and reach both keyword artifacts.
     void keywordRulesComeFromSiteConfiguration() throws Exception {
         writeKeywordSpans();

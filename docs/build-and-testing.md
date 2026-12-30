@@ -43,6 +43,7 @@ The tests cover:
 17. Generated labels, JSON-LD `inLanguage` and the ItemList name for an `en_US` locale, a `de_DE` locale and a missing locale, plus the JSON-LD description fallback to `index.xml`.
 18. Table of contents: no list or anchors by default; when enabled, its position, unique anchors, `data-toc`, `minSections`, `toc="false"`, and exclusion of the home page and sitemap.
 19. Keyword rules: stopwords, page categories, describing pages and warnings from `<all><keywords>`, and no filtering or grouping without it.
+20. The site in `example/`, which the README quick start uses, builds without missing files, incomplete image dimensions or SEO findings.
 
 Keyword scanning warns and continues when an individual page cannot be read; keyword coverage may then be incomplete. Failure to parse the index or write `keywords-data.js` or `keywords.json` fails the CMS process. Likewise, failure to scan image sources or write the required image-dimension XML fails the CMS process; malformed or unsupported individual images are warned about and skipped.
 
