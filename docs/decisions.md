@@ -173,3 +173,11 @@ This record summarizes implementation decisions visible in recent Git history an
 **Verified:** All tests passed on a Java 21 runtime. Copies of the three sites and the example were built on Java 21 and 26 with identical output.
 
 **Limitations:** The Java 21 checks used classes compiled by a newer JDK with `--release 21`; a build with a Java 21 JDK itself has not been run.
+
+## Public name xsltree
+
+**Changed:** The public name is `xsltree`. The Java package, JAR name, `cms/` directory and console output keep "CMS".
+
+**Why:** "CMS" cannot be found in a search and suggests an editor with a login. The new name combines XSLT with the page tree in `index.xml`.
+
+**Design:** Renaming the internals was rejected, because the build scripts of existing sites refer to the JAR by its path.

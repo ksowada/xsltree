@@ -1,10 +1,12 @@
-# CMS
+# xsltree
 
-This repository contains a Java and XSLT static site generator. It copies a website's source content into a deployable `dest/` directory, transforms indexed XHTML pages, and generates shared navigation and search resources.
+xsltree is a static site generator built with Java and XSLT 3.0. It copies a website's source content into a deployable `dest/` directory, transforms indexed XHTML pages, and generates shared navigation and search resources.
 
 It suits small, hierarchical content sites and people who like XML and XSLT: pages are hand-written XHTML, one `index.xml` describes the page tree, and no Node.js is needed. It does not support Markdown or exchangeable themes, and its interface texts exist in English and German only.
 
 This is a personal project that generates the author's own websites. It is published as it is, without promised support or stable interfaces.
+
+The code, console output and documentation call the generator "the CMS", its original name.
 
 ## Quick start
 
@@ -60,7 +62,7 @@ SEO diagnostics inspect every generated `.html` file, including the HTML sitemap
 ## 3. Directory structure
 
 ```text
-cms/
+xsltree/
 ├── cms/                         Maven Java project
 │   ├── pom.xml                  Dependencies, tests, executable shaded JAR
 │   └── src/
@@ -219,7 +221,7 @@ mvn verify
 A JDK of version 21 or newer and Maven must be installed. Once built, invoke the CMS with the website as the current working directory:
 
 ```sh
-java -jar /path/to/cms/cms/target/cms-1.0-SNAPSHOT.jar content/index.xml
+java -jar /path/to/xsltree/cms/target/cms-1.0-SNAPSHOT.jar content/index.xml
 ```
 
 The argument is resolved from the website's working directory, so run the command from the website repository root (the directory containing `content/`). Generated files go to that website's `dest/` directory.
