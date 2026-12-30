@@ -129,3 +129,21 @@ This record summarizes implementation decisions visible in recent Git history an
 **Verified:** Regression tests cover English, German and missing locales. Copies of all three sites were built with the previous and the new CMS: football-better.com HTML was byte-identical, and spare-benzin.de HTML differed only in the `?v=` hashes of the changed scripts.
 
 **Limitations:** The sitemap's calculator/diagram badges and category icons are still chosen from German words in page titles.
+
+## Keyword rules belong to the site
+
+**Changed:** `KeywordIndexer` reads stopwords, page categories and the pages describing a topic from `<all><keywords>` in the site's `index.xml`. The rules of spare-benzin.de, previously constants in the Java class and fixed names in `keywords.js` and `keywords.css`, moved to that site.
+
+**Why:** The CMS is shared. Another site could not define its own rules, and its pages under paths such as `technik/` would have been grouped under spare-benzin.de's names.
+
+**Design:**
+
+- The rules are in `index.xml` rather than a separate file, because all other site settings are there and the paths refer to the same page tree.
+- Describing pages use `<describedBy>` instead of `<page>`, because several stages collect every `<page>` element of the index.
+- Categories without a color use the default marker color. `pageCategories` is written only when categories exist, so sites without rules keep their output.
+- The legal group (`impressum/`, `datenschutz/`, `contact/`) stays in the CMS. It is not specific to one site and excludes pages from related topics.
+- Topic pages missing from the index now cause a warning; they were skipped silently.
+
+**Verified:** `keywordRulesComeFromSiteConfiguration` and `keywordRulesAreEmptyWithoutConfiguration` cover both cases. Copies of all three sites were built with the previous and the new CMS: HTML was identical except for the `?v=` hashes of the changed scripts, and spare-benzin.de's keyword data gained only `pageCategories`.
+
+**Limitations:** The icons in the HTML sitemap are still chosen from words in page titles, including `fahrweise` and `fahrten`. A site must be built with a CMS JAR that matches its configuration; an older JAR ignores `<keywords>`.

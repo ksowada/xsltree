@@ -591,6 +591,57 @@ class CmsRegressionTest {
     }
 
     @Test
+    // Topics, page categories and stopwords come from the site's index.xml and reach both keyword artifacts.
+    void keywordRulesComeFromSiteConfiguration() throws Exception {
+        writeKeywordSpans();
+        Path index = site.resolve("content/index.xml");
+        Files.writeString(index, Files.readString(index).replace("</all>", """
+                <keywords>
+                  <stopword>Filler</stopword>
+                  <category prefix="guide/" name="Manuals" color="#059669"/>
+                  <category prefix="" name="Everything"/>
+                  <topic keyword="Widget"><describedBy>guide/index.html</describedBy><describedBy>gone.html</describedBy></topic>
+                </keywords></all>"""));
+
+        ProcessResult result = runCms(site, "content/index.xml");
+
+        assertSuccess(result);
+        var data = JsonParser.parseString(Files.readString(site.resolve("dest/keywords.json"))).getAsJsonObject();
+        assertEquals(java.util.Set.of("Widget"), data.getAsJsonObject("keywords").keySet(), "Stopwords must be left out regardless of case.");
+        var pages = data.getAsJsonObject("keywords").getAsJsonObject("Widget").getAsJsonArray("describingPages");
+        assertEquals(1, pages.size(), "Only indexed describing pages are used.\n" + pages);
+        assertEquals("guide/index.html", pages.get(0).getAsJsonObject().get("page").getAsString());
+        assertEquals("Manuals", pages.get(0).getAsJsonObject().get("topCategory").getAsString());
+        assertEquals("[{\"name\":\"Manuals\",\"color\":\"#059669\"}]", data.getAsJsonArray("pageCategories").toString());
+        assertTrue(Files.readString(site.resolve("dest/keywords-data.js"))
+                .contains("pageCategories: [\n    { name: \"Manuals\", color: \"#059669\" }\n  ],"));
+        assertTrue(result.output.contains("WARNING: index.xml: keyword topic \"Widget\" names a page that is not indexed: gone.html"), result.output);
+        assertTrue(result.output.contains("WARNING: index.xml: ignored keyword category without prefix or name."), result.output);
+        assertTrue(result.output.contains("Generated 3 HTML pages."), "Rules must not be taken for pages.\n" + result.output);
+    }
+
+    @Test
+    // Rules of one site must not apply to another: without configuration nothing is filtered or grouped.
+    void keywordRulesAreEmptyWithoutConfiguration() throws Exception {
+        writeKeywordSpans();
+
+        ProcessResult result = runCms(site, "content/index.xml");
+
+        assertSuccess(result);
+        var data = JsonParser.parseString(Files.readString(site.resolve("dest/keywords.json"))).getAsJsonObject();
+        assertEquals(java.util.Set.of("filler", "Widget"), data.getAsJsonObject("keywords").keySet());
+        assertTrue(data.getAsJsonObject("keywords").getAsJsonObject("Widget").getAsJsonArray("describingPages").isEmpty());
+        assertFalse(data.has("pageCategories"));
+        assertFalse(Files.readString(site.resolve("dest/keywords-data.js")).contains("pageCategories"));
+    }
+
+    private void writeKeywordSpans() throws IOException {
+        Path home = site.resolve("content/index.html");
+        Files.writeString(home, Files.readString(home).replace("</body>",
+                "<p><span keyword=\"Widget\">widgets</span> <span keyword=\"filler\">filler</span></p></body>"));
+    }
+
+    @Test
     // Required keyword artifacts must make the CMS subprocess fail when an artifact cannot be written.
     void keywordArtifactWriteFailureFailsCmsWithCause() throws Exception {
         Files.createDirectory(site.resolve("content/keywords-data.js"));

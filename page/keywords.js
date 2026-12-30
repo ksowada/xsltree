@@ -211,7 +211,9 @@
 
     let html = `<div style="font-size: 0.85rem; color: #64748b; margin-bottom: 12px; font-weight: 600; letter-spacing: 0.02em;">${uiText('Ausführliche Beschreibung &amp; Inhalte:', 'Detailed description &amp; content:')}</div>`;
 
-    const preferredOrder = ['Fahrweise', 'Fahrphysik', 'Fahrten', 'Allgemein', 'Hauptseite'];
+    // Groups follow the order of the site's <keywords><category> elements; the list is absent without them.
+    const pageCategories = KEYWORDS_DATA.pageCategories || [];
+    const preferredOrder = [...pageCategories.map(c => c.name), uiText('Allgemein', 'General'), uiText('Hauptseite', 'Main page')];
     const sortedCats = Object.keys(groups).sort((a, b) => {
       const idxA = preferredOrder.indexOf(a);
       const idxB = preferredOrder.indexOf(b);
@@ -220,7 +222,8 @@
 
     sortedCats.forEach(catName => {
       const items = groups[catName];
-      html += `<div class="kw-group" data-cat="${escapeHtml(catName)}">`;
+      const color = (pageCategories.find(c => c.name === catName) || {}).color;
+      html += `<div class="kw-group" data-cat="${escapeHtml(catName)}"${color ? ` style="--kw-group-color: ${escapeHtml(color)}"` : ''}>`;
       html += `<div class="kw-group-title">${escapeHtml(catName)} (${items.length})</div>`;
 
       items.forEach(item => {

@@ -394,13 +394,8 @@ span.kw,
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background-color: #0284c7;
-}
-.kw-group[data-cat="Fahrphysik"] .kw-group-title::before {
-  background-color: #059669;
-}
-.kw-group[data-cat="Fahrten"] .kw-group-title::before {
-  background-color: #7c3aed;
+  /* keywords.js sets the variable from the color of the site's <keywords><category>. */
+  background-color: var(--kw-group-color, #0284c7);
 }
 
 /* Result Item Cards */

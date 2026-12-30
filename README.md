@@ -84,6 +84,14 @@ The input is an XML document rooted at `<pages>`. Its `<all>` element holds site
     <siteSearch>true</siteSearch>
     <!-- Optional: contents list on pages with at least minSections sections (default 4); off unless "true". -->
     <tableOfContents minSections="4">true</tableOfContents>
+    <!-- Optional: rules for keyword popups. -->
+    <keywords>
+      <stopword>kraftstoff</stopword>
+      <category prefix="technik/" name="Fahrphysik" color="#059669"/>
+      <topic keyword="Reifendruck">
+        <describedBy>technik/reifen/index.html</describedBy>
+      </topic>
+    </keywords>
     <!-- Optional: both values are required to emit Matomo tracking, which runs only on the host of <address>. -->
     <matomo>
       <url>https://stats.example.com/</url>
@@ -139,6 +147,12 @@ JSON-LD `dateModified` and XML sitemap `<lastmod>` use the source page file's la
 `<tableOfContents>true</tableOfContents>` in `<all>` adds a collapsible contents list, expanded on load, before the first `<h2>` of each page. It links every `<h2>` of the source page, but not the generated subpage heading. Pages with fewer than `minSections` sections (default 4), the home page and the sitemap get none; `toc="false"` on a `<page>` excludes a page. Each `<h2>` without an `id` receives one made from its text, for example `#groesse-co2`. This anchor changes when the heading is reworded, so set an explicit `id` on sections that are linked from elsewhere. `data-toc="Short title"` on an `<h2>` shortens its entry. The CMS writes only the markup; the site's own stylesheet styles it. Pages contain the list twice: `.toc` after the intro for small screens, and `.toc-side` directly before the `<h1>`, which can float beside title and intro on wide screens. The stylesheet must hide one of them at every width. Pages without an `<h1>` before the first section get only `.toc`. Without the element, headings and pages are unchanged.
 
 `<locale>` in `<all>` (for example `en_US`) sets `og:locale`, the JSON-LD `inLanguage` (`en-US`) and the language of all generated interface texts: header, sidebar, breadcrumbs, cards, HTML sitemap, keyword dialogs and site search. English is used for `en` locales and German for all others. Without `<locale>`, texts are German and `inLanguage` is `de-DE`.
+
+`<keywords>` in `<all>` holds the site's rules for keywords, which pages mark with `<span keyword="...">`. All parts are optional:
+
+- `<stopword>` leaves a keyword out of the index, ignoring case.
+- `<category prefix="..." name="..." color="...">` groups pages whose `link` starts with `prefix` in the keyword popups. The first match wins, and groups appear in the configured order. `color` is any CSS color for the group's marker. Other pages are grouped as general, and those under `impressum/`, `datenschutz/` or `contact/` as legal; legal pages get no related topics.
+- `<topic keyword="...">` names the pages that explain a keyword, one `<describedBy>` per page `link`. The keyword must match the marked spelling exactly. Pages missing from the index cause a warning and are skipped. Without a topic, a page is found through `def="true"` on the keyword span or a matching page title or path.
 
 The Matomo block is optional. Tracking is included only when both `<matomo><url>` and `<matomo><siteId>` are non-empty. The URL should be the Matomo installation base URL, normally ending in `/`. Pages load the tracker only on the host of `<address>` (with or without `www.`), so previews on `localhost`, a LAN address, a machine name or `file://` are not counted. Without `<address>`, no tracking is emitted.
 

@@ -9,6 +9,7 @@ import java.util.*;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import javax.xml.parsers.DocumentBuilderFactory;
+import javax.xml.xpath.XPathConstants;
 import javax.xml.xpath.XPathFactory;
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
@@ -73,48 +74,69 @@ public class KeywordIndexer {
         public double score;
     }
 
-    // Ubiquitous stop-words to exclude from keyword indexing
-    private static final Set<String> STOP_KEYWORDS = Set.of(
-        "kraftstoff",
-        "kraftstoffverbrauch",
-        "spritverbrauch",
-        "benzinverbrauch",
-        "treibstoff"
-    );
+    /** A site-defined page group: pages whose link starts with {@code prefix} are listed under {@code name}. */
+    private record PageCategory(String prefix, String name, String color) {}
 
-    // Explicit mapping of canonical keywords to their primary/describing pages
-    private static final Map<String, List<String>> TOPIC_DESCRIBING_PAGES = new HashMap<>();
-    static {
-        // Topics
-        TOPIC_DESCRIBING_PAGES.put("Luftwiderstand", List.of("technik/luftwiderstand/index.html", "technik/verluste/index.html"));
-        TOPIC_DESCRIBING_PAGES.put("Rollwiderstand", List.of("technik/reifen/index.html", "technik/verluste/index.html"));
-        TOPIC_DESCRIBING_PAGES.put("Fahrwiderstand", List.of("technik/verluste/index.html"));
-        TOPIC_DESCRIBING_PAGES.put("Schubabschaltung", List.of("fahrweise/gleiten/motorbremse/index.html"));
-        TOPIC_DESCRIBING_PAGES.put("Leerlauf", List.of("fahrweise/gleiten/leerlaufgang/index.html"));
-        TOPIC_DESCRIBING_PAGES.put("Beschleunigung", List.of("fahrweise/beschleunigen/index.html", "fahrweise/beschleunigen/beschleunigung-diagramm/index.html"));
-        TOPIC_DESCRIBING_PAGES.put("Geschwindigkeit", List.of("fahrweise/geschwindigkeit/index.html", "fahrweise/geschwindigkeit/durchschnittstempo/index.html", "fahrweise/geschwindigkeit/weltmit100/index.html", "fahrweise/geschwindigkeit/autobahn/index.html"));
-        TOPIC_DESCRIBING_PAGES.put("Vorausschauendes Fahren", List.of("fahrweise/vorausschauend/index.html", "fahrweise/vorausschauend/tempoweitnutzen/index.html", "fahrweise/vorausschauend/ampel/index.html"));
-        TOPIC_DESCRIBING_PAGES.put("Verkehrsfluss", List.of("fahrweise/situationen/stau/index.html", "fahrweise/situationen/mitmenschen/index.html"));
-        TOPIC_DESCRIBING_PAGES.put("Kaltstart", List.of("fahrweise/situationen/kaltermotor/index.html"));
-        TOPIC_DESCRIBING_PAGES.put("Kurzstrecke", List.of("fahrweise/situationen/kurzstrecke/index.html"));
-        TOPIC_DESCRIBING_PAGES.put("Rekuperation", List.of("technik/elektroauto/index.html", "technik/bremsen/index.html"));
+    /**
+     * Keyword rules of one site, read from {@code <all><keywords>} in index.xml. They belong to the site because the
+     * CMS is shared: topics and paths of one site have no meaning on another. Without the element all rules are
+     * empty, and describing pages are found only through definitions, page titles and links.
+     */
+    private record KeywordRules(Set<String> stopwords, Map<String, List<String>> topicPages, List<PageCategory> categories) {}
 
-        // Objects & Physical Variables
-        TOPIC_DESCRIBING_PAGES.put("Reifen", List.of("technik/reifen/index.html"));
-        TOPIC_DESCRIBING_PAGES.put("Reifendruck", List.of("technik/reifen/index.html"));
-        TOPIC_DESCRIBING_PAGES.put("Motor", List.of("technik/motor/index.html"));
-        TOPIC_DESCRIBING_PAGES.put("Getriebe", List.of("technik/antrieb/index.html"));
-        TOPIC_DESCRIBING_PAGES.put("Klimaanlage", List.of("technik/klimaanlage/index.html"));
-        TOPIC_DESCRIBING_PAGES.put("Bremse", List.of("technik/bremsen/index.html"));
-        TOPIC_DESCRIBING_PAGES.put("Elektroauto", List.of("technik/elektroauto/index.html"));
-        TOPIC_DESCRIBING_PAGES.put("Batterie", List.of("technik/elektroauto/index.html", "technik/kraftstoffe/index.html"));
-        TOPIC_DESCRIBING_PAGES.put("Fahrzeuggewicht", List.of("technik/gewicht/index.html"));
-        TOPIC_DESCRIBING_PAGES.put("Stromverbraucher", List.of("technik/elektrik/index.html"));
-        TOPIC_DESCRIBING_PAGES.put("Verbrauchsanzeige", List.of("fahrweise/verbrauch/verbrauchsanzeige/index.html"));
-        TOPIC_DESCRIBING_PAGES.put("Wirkungsgrad", List.of("technik/motor/index.html"));
-        TOPIC_DESCRIBING_PAGES.put("Drehmoment", List.of("fahrweise/beschleunigen/beschleunigung-diagramm/index.html"));
-        TOPIC_DESCRIBING_PAGES.put("Drehzahl", List.of("fahrweise/beschleunigen/index.html", "technik/motor/index.html"));
-        TOPIC_DESCRIBING_PAGES.put("CO2-Ausstoß", List.of("fahrweise/verbrauch/index.html", "technik/elektroauto/index.html"));
+    private static KeywordRules readRules(Document indexXml) throws Exception {
+        Set<String> stopwords = new HashSet<>();
+        for (Element e : elements(indexXml, "/pages/all/keywords/stopword")) {
+            stopwords.add(e.getTextContent().trim().toLowerCase());
+        }
+
+        List<PageCategory> categories = new ArrayList<>();
+        for (Element e : elements(indexXml, "/pages/all/keywords/category")) {
+            String prefix = e.getAttribute("prefix").trim();
+            String name = e.getAttribute("name").trim();
+            // A blank prefix would silently match every page of the site.
+            if (prefix.isEmpty() || name.isEmpty()) {
+                System.err.println("WARNING: index.xml: ignored keyword category without prefix or name.");
+                continue;
+            }
+            categories.add(new PageCategory(prefix, name, e.getAttribute("color").trim()));
+        }
+
+        Map<String, List<String>> topicPages = new HashMap<>();
+        for (Element e : elements(indexXml, "/pages/all/keywords/topic")) {
+            String keyword = e.getAttribute("keyword").trim();
+            if (keyword.isEmpty()) {
+                System.err.println("WARNING: index.xml: ignored keyword topic without keyword.");
+                continue;
+            }
+            // The child is not named <page>, because other stages collect every <page> element of the index.
+            List<String> links = topicPages.computeIfAbsent(keyword, k -> new ArrayList<>());
+            NodeList pages = e.getElementsByTagName("describedBy");
+            for (int i = 0; i < pages.getLength(); i++) {
+                links.add(pages.item(i).getTextContent().trim());
+            }
+        }
+        return new KeywordRules(stopwords, topicPages, categories);
+    }
+
+    private static List<Element> elements(Document doc, String path) throws Exception {
+        NodeList nodes = (NodeList) XPathFactory.newInstance().newXPath().evaluate(path, doc, XPathConstants.NODESET);
+        List<Element> result = new ArrayList<>();
+        for (int i = 0; i < nodes.getLength(); i++) {
+            result.add((Element) nodes.item(i));
+        }
+        return result;
+    }
+
+    /** Report describing pages missing from the index, for example after a page was moved; they are skipped. */
+    private static void warnAboutUnknownPages(KeywordRules rules, Map<String, PageMeta> pagesMap) {
+        for (Map.Entry<String, List<String>> topic : new TreeMap<>(rules.topicPages()).entrySet()) {
+            for (String link : topic.getValue()) {
+                if (!pagesMap.containsKey(link)) {
+                    System.err.println("WARNING: index.xml: keyword topic \"" + topic.getKey() + "\" names a page that is not indexed: " + link);
+                }
+            }
+        }
     }
 
     /**
@@ -129,16 +151,18 @@ public class KeywordIndexer {
         try {
             Document indexXml = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(indexXmlFile);
             boolean english = isEnglish(indexXml);
-            Map<String, PageMeta> pagesMap = parseIndexXml(indexXml);
+            KeywordRules rules = readRules(indexXml);
+            Map<String, PageMeta> pagesMap = parseIndexXml(indexXml, rules.categories());
             System.out.println("Pages: " + pagesMap.size());
+            warnAboutUnknownPages(rules, pagesMap);
 
             Map<String, KeywordEntry> keywordIndex = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
 
             // 1. Scan all HTML files in outputDir for keywords (including calculator & diagram spans)
-            scanHtmlFiles(outputDir, pagesMap, keywordIndex);
+            scanHtmlFiles(outputDir, pagesMap, keywordIndex, rules.stopwords());
 
             // 2. Resolve describing pages for each topic/object keyword
-            resolveDescribingPages(pagesMap, keywordIndex);
+            resolveDescribingPages(pagesMap, keywordIndex, rules.topicPages());
 
             System.out.println("Keywords: " + keywordIndex.size());
 
@@ -146,12 +170,12 @@ public class KeywordIndexer {
             Map<String, List<RelatedPage>> relatedMap = computeRelatedPages(pagesMap);
 
             // 5. Export to JS and JSON
-            String jsContent = generateKeywordsDataJs(keywordIndex, relatedMap, english);
+            String jsContent = generateKeywordsDataJs(keywordIndex, relatedMap, rules.categories(), english);
             File jsOut = new File(outputDir, "keywords-data.js");
             Files.writeString(jsOut.toPath(), jsContent, StandardCharsets.UTF_8);
             System.out.println("KeywordIndexer => dest/keywords-data.js");
 
-            String jsonContent = generateKeywordsJson(keywordIndex, relatedMap, english);
+            String jsonContent = generateKeywordsJson(keywordIndex, relatedMap, rules.categories(), english);
             File jsonOut = new File(outputDir, "keywords.json");
             Files.writeString(jsonOut.toPath(), jsonContent, StandardCharsets.UTF_8);
             System.out.println("KeywordIndexer => dest/keywords.json");
@@ -176,7 +200,7 @@ public class KeywordIndexer {
         };
     }
 
-    private static Map<String, PageMeta> parseIndexXml(Document doc) {
+    private static Map<String, PageMeta> parseIndexXml(Document doc, List<PageCategory> categories) {
         Map<String, PageMeta> map = new LinkedHashMap<>();
         doc.getDocumentElement().normalize();
 
@@ -185,13 +209,13 @@ public class KeywordIndexer {
         for (int i = 0; i < childNodes.getLength(); i++) {
             Node n = childNodes.item(i);
             if (n.getNodeType() == Node.ELEMENT_NODE && "page".equals(n.getNodeName())) {
-                traversePages((Element) n, "", map);
+                traversePages((Element) n, "", map, categories);
             }
         }
         return map;
     }
 
-    private static void traversePages(Element pageElem, String parentBreadcrumb, Map<String, PageMeta> map) {
+    private static void traversePages(Element pageElem, String parentBreadcrumb, Map<String, PageMeta> map, List<PageCategory> categories) {
         String link = pageElem.getAttribute("link").trim();
         String title = pageElem.getAttribute("title").trim();
         String desc = pageElem.getAttribute("description").trim();
@@ -207,7 +231,7 @@ public class KeywordIndexer {
         }
 
         String breadcrumb = parentBreadcrumb.isEmpty() ? title : parentBreadcrumb + " > " + title;
-        String topCategory = determineTopCategory(link);
+        String topCategory = determineTopCategory(link, categories);
 
         PageMeta meta = new PageMeta();
         meta.link = link;
@@ -224,25 +248,25 @@ public class KeywordIndexer {
         for (int i = 0; i < children.getLength(); i++) {
             Node n = children.item(i);
             if (n.getNodeType() == Node.ELEMENT_NODE && "page".equals(n.getNodeName())) {
-                traversePages((Element) n, breadcrumb, map);
+                traversePages((Element) n, breadcrumb, map, categories);
             }
         }
     }
 
-    private static String determineTopCategory(String link) {
-        if (link.startsWith("fahrweise/")) {
-            return "Fahrweise";
-        } else if (link.startsWith("technik/")) {
-            return "Fahrphysik";
-        } else if (link.startsWith("fahrten/")) {
-            return "Fahrten";
-        } else if (link.startsWith("impressum/") || link.startsWith("datenschutz/") || link.startsWith("contact/")) {
+    /** The first matching site category wins; the legal group is a CMS default because it controls related topics. */
+    private static String determineTopCategory(String link, List<PageCategory> categories) {
+        for (PageCategory category : categories) {
+            if (link.startsWith(category.prefix())) {
+                return category.name();
+            }
+        }
+        if (link.startsWith("impressum/") || link.startsWith("datenschutz/") || link.startsWith("contact/")) {
             return "Rechtliches";
         }
         return "Allgemein";
     }
 
-    private static void scanHtmlFiles(File outputDir, Map<String, PageMeta> pagesMap, Map<String, KeywordEntry> keywordIndex) {
+    private static void scanHtmlFiles(File outputDir, Map<String, PageMeta> pagesMap, Map<String, KeywordEntry> keywordIndex, Set<String> stopwords) {
         Pattern spanPattern = Pattern.compile("<span\\b([^>]*?)>(.*?)</span>", Pattern.CASE_INSENSITIVE | Pattern.DOTALL);
         Pattern attrKeyword = Pattern.compile("keyword=[\"']([^\"']+)[\"']", Pattern.CASE_INSENSITIVE);
         Pattern attrCategory = Pattern.compile("category=[\"']([^\"']+)[\"']", Pattern.CASE_INSENSITIVE);
@@ -280,7 +304,7 @@ public class KeywordIndexer {
                         continue;
                     }
                     String kw = mKw.group(1).trim();
-                    if (kw.isEmpty() || STOP_KEYWORDS.contains(kw.toLowerCase())) {
+                    if (kw.isEmpty() || stopwords.contains(kw.toLowerCase())) {
                         continue;
                     }
 
@@ -344,13 +368,13 @@ public class KeywordIndexer {
         }
     }
 
-    private static void resolveDescribingPages(Map<String, PageMeta> pagesMap, Map<String, KeywordEntry> keywordIndex) {
+    private static void resolveDescribingPages(Map<String, PageMeta> pagesMap, Map<String, KeywordEntry> keywordIndex, Map<String, List<String>> topicPages) {
         for (Map.Entry<String, KeywordEntry> e : keywordIndex.entrySet()) {
             String kw = e.getKey();
             KeywordEntry entry = e.getValue();
 
-            // Check predefined describing pages map
-            List<String> targetPages = TOPIC_DESCRIBING_PAGES.get(kw);
+            // Describing pages named by the site take part before the title and link fallback below.
+            List<String> targetPages = topicPages.get(kw);
             if (targetPages != null) {
                 for (String pageLink : targetPages) {
                     PageMeta pm = pagesMap.get(pageLink);
@@ -455,7 +479,7 @@ public class KeywordIndexer {
         return result;
     }
 
-    private static String generateKeywordsDataJs(Map<String, KeywordEntry> keywordIndex, Map<String, List<RelatedPage>> relatedMap, boolean english) {
+    private static String generateKeywordsDataJs(Map<String, KeywordEntry> keywordIndex, Map<String, List<RelatedPage>> relatedMap, List<PageCategory> pageCategories, boolean english) {
         StringBuilder sb = new StringBuilder();
         sb.append("// Auto-generated by KeywordIndexer. Do not edit directly.\n");
         sb.append("const KEYWORDS_DATA = {\n");
@@ -465,6 +489,7 @@ public class KeywordIndexer {
         sb.append("    function: { label: '" + (english ? "Calculators & Tools" : "Rechner & Tools") + "', color: '#7c3aed', bg: '#faf5ff', border: '#e9d5ff' },\n");
         sb.append("    object: { label: '" + (english ? "Component & Physics" : "Bauteil & Physik") + "', color: '#059669', bg: '#f0fdf4', border: '#a7f3d0' }\n");
         sb.append("  },\n");
+        appendPageCategories(sb, "pageCategories", "name", "color", pageCategories);
 
         sb.append("  keywords: {\n");
         int kwCount = 0;
@@ -521,7 +546,7 @@ public class KeywordIndexer {
         return sb.toString();
     }
 
-    private static String generateKeywordsJson(Map<String, KeywordEntry> keywordIndex, Map<String, List<RelatedPage>> relatedMap, boolean english) {
+    private static String generateKeywordsJson(Map<String, KeywordEntry> keywordIndex, Map<String, List<RelatedPage>> relatedMap, List<PageCategory> pageCategories, boolean english) {
         StringBuilder sb = new StringBuilder();
         sb.append("{\n");
         sb.append("  \"categories\": {\n");
@@ -529,6 +554,7 @@ public class KeywordIndexer {
         sb.append("    \"function\": { \"label\": \"" + (english ? "Calculators & Tools" : "Rechner & Tools") + "\", \"color\": \"#7c3aed\", \"bg\": \"#faf5ff\", \"border\": \"#e9d5ff\" },\n");
         sb.append("    \"object\": { \"label\": \"" + (english ? "Component & Physics" : "Bauteil & Physik") + "\", \"color\": \"#059669\", \"bg\": \"#f0fdf4\", \"border\": \"#a7f3d0\" }\n");
         sb.append("  },\n");
+        appendPageCategories(sb, "\"pageCategories\"", "\"name\"", "\"color\"", pageCategories);
 
         sb.append("  \"keywords\": {\n");
         int kwCount = 0;
@@ -586,6 +612,22 @@ public class KeywordIndexer {
         sb.append("}\n");
 
         return sb.toString();
+    }
+
+    /**
+     * Write the site's page groups in configured order; keywords.js uses them to sort and color popup groups.
+     * Nothing is written without categories, so other sites keep their previous output.
+     */
+    private static void appendPageCategories(StringBuilder sb, String key, String nameKey, String colorKey, List<PageCategory> categories) {
+        if (categories.isEmpty()) return;
+        sb.append("  ").append(key).append(": [\n");
+        for (int i = 0; i < categories.size(); i++) {
+            PageCategory category = categories.get(i);
+            sb.append("    { ").append(nameKey).append(": ").append(escapeJsString(category.name()))
+              .append(", ").append(colorKey).append(": ").append(escapeJsString(category.color()))
+              .append(" }").append(i < categories.size() - 1 ? "," : "").append("\n");
+        }
+        sb.append("  ],\n");
     }
 
     private static String escapeJsString(String s) {
