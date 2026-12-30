@@ -446,6 +446,7 @@ class CmsRegressionTest {
         assertTrue(guide.contains("<details open>") && guide.contains("5 sections"), guide);
         assertTrue(guide.indexOf("Guide fixture content") < guide.indexOf("class=\"toc\"")
                 && guide.indexOf("class=\"toc\"") < guide.indexOf("<h2"), "The list belongs between intro and first section.\n" + guide);
+        assertTrue(guide.matches("(?s).*<nav class=\"toc-side\"[^>]*>.*?</nav>\\s*<h1>.*"), "The box for wide screens belongs directly before the title.\n" + guide);
         for (String id : List.of("groesse-co2", "fixed", "twice-2", "twice-3", "abschnitt")) {
             assertTrue(guide.contains("href=\"#" + id + "\""), id + " is not linked.\n" + guide);
             assertEquals(2, guide.split("\\sid=\"" + id + "\"", -1).length, id + " must exist once.\n" + guide);
@@ -461,7 +462,7 @@ class CmsRegressionTest {
             Files.writeString(index, config);
             assertSuccess(runCms(site, "content/index.xml"));
             guide = Files.readString(site.resolve("dest/guide/index.html"));
-            assertFalse(guide.contains("class=\"toc\""), guide);
+            assertFalse(guide.contains("class=\"toc"), guide);
             assertTrue(guide.contains("id=\"twice-2\""), guide);
         }
     }

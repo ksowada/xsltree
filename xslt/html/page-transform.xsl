@@ -304,6 +304,18 @@
         <!-- The list goes before the first section, so the intro stays at the top of the page. The first h2 may
              be wrapped, therefore this is the body child that contains it. -->
         <xsl:variable name="firstSection" select="if ($showToc) then *[descendant-or-self::h:h2][1] else ()"/>
+        <xsl:variable name="tocSide" as="element()?">
+            <xsl:if test="$showToc and h:h1[. &lt;&lt; $firstSection]">
+                <nav class="toc-side" aria-label="{func:label('Inhaltsverzeichnis', 'Contents')}">
+                    <div class="toc-side-title"><xsl:value-of select="func:label('Inhaltsverzeichnis', 'Contents')"/></div>
+                    <xsl:call-template name="toc-list">
+                        <xsl:with-param name="headings" select=".//h:h2"/>
+                        <xsl:with-param name="tocIds" select="$tocIds"/>
+                        <xsl:with-param name="hasSubpages" select="$hasSubpages"/>
+                    </xsl:call-template>
+                </nav>
+            </xsl:if>
+        </xsl:variable>
         <body class="{if ($page/@link = 'index.html') then 'page-index' else 'page-sub'}">
             <!-- header insert -->
             <xsl:call-template name="menu-header">
@@ -334,6 +346,7 @@
                     <xsl:with-param name="page" select="$page"/>
                     <xsl:with-param name="rootImg" select="$rootImg"/>
                     <xsl:with-param name="tocIds" select="$tocIds" tunnel="yes"/>
+                    <xsl:with-param name="tocSide" select="$tocSide" tunnel="yes"/>
                 </xsl:apply-templates>
                 <xsl:if test="$showToc">
                     <xsl:call-template name="table-of-contents">
@@ -405,16 +418,48 @@
                     <span class="toc-title"><xsl:value-of select="func:label('Inhalt', 'Contents')"/></span>
                     <span class="toc-count"><xsl:value-of select="count($headings) + (if ($hasSubpages) then 1 else 0), func:label('Abschnitte', 'sections')"/></span>
                 </summary>
-                <ol class="toc-list">
-                    <xsl:for-each select="$headings">
-                        <li><a href="#{$tocIds(generate-id(.))}"><xsl:value-of select="func:headingText(string((@data-toc[normalize-space(.) != ''], .)[1]))"/></a></li>
-                    </xsl:for-each>
-                    <xsl:if test="$hasSubpages">
-                        <li><a href="#{$tocSubpagesId}"><xsl:value-of select="func:label('Unterkategorien', 'Subpages')"/></a></li>
-                    </xsl:if>
-                </ol>
+                <xsl:call-template name="toc-list">
+                    <xsl:with-param name="headings" select="$headings"/>
+                    <xsl:with-param name="tocIds" select="$tocIds"/>
+                    <xsl:with-param name="hasSubpages" select="$hasSubpages"/>
+                </xsl:call-template>
             </details>
         </nav>
+    </xsl:template>
+
+    <!-- Entries shared by the list after the intro and the box beside the title. -->
+    <xsl:template name="toc-list">
+        <xsl:param name="headings" as="element()*"/>
+        <xsl:param name="tocIds" as="map(xs:string, xs:string)"/>
+        <xsl:param name="hasSubpages" as="xs:boolean"/>
+        <ol class="toc-list">
+            <xsl:for-each select="$headings">
+                <li><a href="#{$tocIds(generate-id(.))}"><xsl:value-of select="func:headingText(string((@data-toc[normalize-space(.) != ''], .)[1]))"/></a></li>
+            </xsl:for-each>
+            <xsl:if test="$hasSubpages">
+                <li><a href="#{$tocSubpagesId}"><xsl:value-of select="func:label('Unterkategorien', 'Subpages')"/></a></li>
+            </xsl:if>
+        </ol>
+    </xsl:template>
+
+    <!-- Put the contents box for wide screens directly before the page title, so that it can float beside the
+         title, the intro and the first sections. The site's stylesheet shows either this box or the list after
+         the intro: a float cannot move up in the page, and on phones the title must come first. -->
+    <xsl:template match="h:body/h:h1[$tableOfContents]">
+        <xsl:param name="scriptPrefix"/>
+        <xsl:param name="all"/>
+        <xsl:param name="page"/>
+        <xsl:param name="rootImg"/>
+        <xsl:param name="tocSide" as="element()?" tunnel="yes"/>
+        <xsl:if test="not(preceding-sibling::h:h1)">
+            <xsl:copy-of select="$tocSide"/>
+        </xsl:if>
+        <xsl:next-match>
+            <xsl:with-param name="scriptPrefix" select="$scriptPrefix"/>
+            <xsl:with-param name="all" select="$all"/>
+            <xsl:with-param name="page" select="$page"/>
+            <xsl:with-param name="rootImg" select="$rootImg"/>
+        </xsl:next-match>
     </xsl:template>
 
     <!-- Give section headings their anchor, also on pages without a contents list, so sections can be linked.

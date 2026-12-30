@@ -26,6 +26,9 @@
     const anchorId = window.location.hash.substring(1);
     if (!anchorId) return;
     const targetEl = document.getElementById(anchorId);
+    // Contents list entries: the browser has already put the section heading below the header, and :target
+    // highlights it. Centering it as for keywords would visibly move the page a second time.
+    if (targetEl && targetEl.tagName === 'H2' && document.querySelector('nav.toc')) return;
     if (targetEl) {
       setTimeout(() => {
         targetEl.scrollIntoView({ behavior: 'smooth', block: 'center' });

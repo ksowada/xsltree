@@ -103,11 +103,13 @@ This record summarizes implementation decisions visible in recent Git history an
 
 - The list is generated at build time as `<details open>`, so it works without JavaScript and its links are in the HTML. It is expanded on load by choice of the site owner; visitors can collapse it.
 - It follows the intro instead of the `<h1>`, so the answer at the top of a page stays visible first.
+- Wide screens show a second copy, `.toc-side`, floated beside title and intro. A float only affects content that follows it, so it must precede the `<h1>`, while on phones the title and intro must come first. A grid around the intro was rejected: most intros are much shorter than the list, which would leave large gaps. Only one copy is displayed, so assistive technology also sees one.
+- `keywords.js` centers jump targets because keywords sit inside running text. It skips section headings on pages with a contents list, where the browser's own jump already places the heading below the header.
 - Only `<h2>` is listed. Pages with many `<h3>` would otherwise fill several phone screens.
 - Anchors come from the heading text rather than a counter, so adding a section does not redirect existing links to another section.
 - The styles belong to the site, like its header styles, because every file in `page/` is published by every site.
 
-**Verified:** `tableOfContentsIsOptInAndLinksUniqueAnchors` covers the default, anchors and exclusions.
+**Verified:** `tableOfContentsIsOptInAndLinksUniqueAnchors` covers the default, positions, anchors and exclusions.
 
 **Limitations:** Rewording a heading without an explicit `id` changes its anchor. Ids created by scripts in the browser are unknown to the build and are not checked for collisions.
 
